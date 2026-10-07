@@ -18,3 +18,14 @@ Monorepo pnpm et Turborepo. `apps/web` Next.js. `apps/api` NestJS. `packages/sha
 - Le modèle ne lit pas le bucket.
 - Pas de secret dans Git.
 - Pas de page Outils dans le MVP.
+
+## Agent skills
+
+### Issue tracker
+
+Issues et specs vivent dans GitHub Issues (`Saybz/Ordo`), via `gh`. Voir `docs/agents/issue-tracker.md`.
+
+### Domain docs
+
+Single-context : `GLOSSARY.md` à la racine, ADRs dans `docs/adr/`. Voir `docs/agents/domain.md`.
+
