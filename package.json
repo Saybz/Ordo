@@ -1,0 +1,27 @@
+{
+  "name": "ordo",
+  "private": true,
+  "packageManager": "pnpm@10.15.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node scripts/run-turbo.mjs dev",
+    "build": "node scripts/run-turbo.mjs build",
+    "lint": "node scripts/run-turbo.mjs lint",
+    "typecheck": "node scripts/run-turbo.mjs typecheck",
+    "test": "node scripts/run-turbo.mjs test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "prettier --check . && node scripts/run-turbo.mjs lint typecheck test"
+  },
+  "devDependencies": {
+    "prettier": "^3.9.9",
+    "turbo": "^2.11.7"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@parcel/watcher"
+    ]
+  }
+}

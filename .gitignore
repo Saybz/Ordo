@@ -1,0 +1,12 @@
+node_modules
+.pnpm-store
+dist
+.next
+out
+coverage
+.turbo
+.env
+.env.local
+*.log
+*.tsbuildinfo
+.DS_Store

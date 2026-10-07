@@ -1,0 +1,4 @@
+#!/bin/sh
+# Lets Turborepo find pnpm when Corepack has no global shim.
+export COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+exec corepack pnpm "$@"
