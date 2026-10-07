@@ -1,0 +1,17 @@
+---
+description: Modules Nest, validation, et métier hors des contrôleurs
+globs: apps/api/**/*.ts
+alwaysApply: false
+---
+
+# API
+
+- Un contrôleur reçoit la requête, appelle un service, renvoie le résultat.
+- Valide les entrées côté API, même si le web les valide aussi.
+- Le statut d'un fichier (`en analyse`, `prêt`, `illisible`) vient du traitement, pas du nom du fichier.
+- Écoute sur le port 3001 pour laisser 3000 au web.
+
+```ts
+// Mauvais : le contrôleur ouvre MinIO et décide seul du propriétaire
+// Bon : le contrôleur appelle un service qui vérifie le propriétaire puis lit
+```

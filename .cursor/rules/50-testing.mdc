@@ -1,0 +1,16 @@
+---
+description: Un test par comportement, pas par ligne de code
+globs: "**/*.{spec,test}.ts"
+alwaysApply: false
+---
+
+# Tests
+
+- Un test porte un comportement observable : `GET /health` répond `{ status: 'ok' }`.
+- Pas de test qui ne fait qu'affirmer `true`.
+- Le test du contrat partagé vit à côté du type. Le test HTTP vit à côté du contrôleur.
+
+```ts
+// Mauvais : expect(controller).toBeDefined()
+// Bon : expect(controller.getHealth()).toEqual({ status: 'ok' })
+```

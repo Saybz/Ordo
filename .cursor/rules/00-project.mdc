@@ -1,0 +1,19 @@
+---
+description: Périmètre Ordo, nom du produit, et obligation d'expliquer chaque changement
+alwaysApply: true
+---
+
+# Ordo
+
+Ordo est un assistant administratif personnel : une bibliothèque de fichiers, pas un chatbot générique.
+
+Le MVP comprend l'accueil (alertes et récents), la liste et le détail d'un document. Il n'inclut pas la page Outils PDF, ni une entité Démarche.
+
+- Explique le pourquoi du changement, les fichiers touchés, et ce qui reste à faire.
+- N'ajoute pas de dépendance sans dire pourquoi.
+- Si le comportement n'est pas explicable à voix haute, il n'est pas terminé.
+
+```txt
+// Mauvais : une feature livrée sans dire quel fichier décide du statut « Illisible »
+// Bon : « Illisible » vient de l'échec d'extraction dans l'API, affiché par le web
+```

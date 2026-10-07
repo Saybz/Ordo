@@ -1,0 +1,17 @@
+---
+description: UI Ordo sans logique métier, avec les états de chargement, vide et erreur
+globs: apps/web/**/*.{ts,tsx}
+alwaysApply: false
+---
+
+# Web
+
+- Un composant affiche des données déjà préparées. Le tri, le statut et les droits se décident dans l'API ou un module dédié.
+- Chaque écran prévoit loading, empty, error et success.
+- Le français de l'interface reste celui des maquettes : « En analyse », « Illisible », « À vérifier ».
+- « Prêt » n'a pas de pastille.
+
+```tsx
+// Mauvais : le composant décide qu'un fichier est illisible en lisant son extension
+// Bon : il affiche le statut déjà renvoyé par l'API
+```

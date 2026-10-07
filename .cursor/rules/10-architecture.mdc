@@ -1,0 +1,16 @@
+---
+description: Frontières du monorepo Ordo, web, API et types partagés
+alwaysApply: true
+---
+
+# Architecture
+
+- `apps/web` affiche. Il ne parle ni à Postgres, ni à MinIO, ni à Redis.
+- `apps/api` décide. Les contrôleurs délèguent, ils ne contiennent pas le métier.
+- `packages/shared-types` porte les contrats. Le web et l'API s'en servent, ils ne se copient pas les types.
+
+Le LLM n'a pas de clé de stockage. L'API choisit les extraits autorisés, puis appelle le modèle.
+
+```txt
+apps/web  --HTTP-->  apps/api  -->  Postgres / MinIO / Redis
+```

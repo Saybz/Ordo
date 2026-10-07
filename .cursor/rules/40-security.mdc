@@ -1,0 +1,17 @@
+---
+description: Secrets, autorisation des fichiers, et limite d'accès du modèle
+alwaysApply: true
+---
+
+# Sécurité
+
+- Aucune clé MinIO, aucun mot de passe, aucune URL signée dans le web ou dans les logs.
+- `.env` reste local. Seul `.env.example` est versionné, avec des valeurs de machine locale.
+- Chaque lecture, téléchargement ou suppression de fichier vérifie que l'utilisateur en est le propriétaire.
+- Le modèle ne reçoit que des extraits déjà filtrés. Il n'exécute pas de commande sur le disque.
+- Une alerte cite le document et la page. Elle ne dit pas qu'une clause est illégale.
+
+```ts
+// Mauvais : le web télécharge avec une clé MinIO
+// Bon : le web demande à l'API, qui vérifie le propriétaire puis signe une URL courte
+```
