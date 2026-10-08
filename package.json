@@ -1,7 +1,7 @@
 {
   "name": "ordo",
   "private": true,
-  "packageManager": "pnpm@10.15.0",
+  "packageManager": "pnpm@10.34.6",
   "engines": {
     "node": ">=22"
   },
@@ -13,6 +13,9 @@
     "test": "node scripts/run-turbo.mjs test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "check:quality": "prettier --check . && node scripts/run-turbo.mjs lint typecheck",
+    "test:unit": "node scripts/run-turbo.mjs test",
+    "test:cov": "corepack pnpm --filter @ordo/api test:cov",
     "check": "prettier --check . && node scripts/run-turbo.mjs lint typecheck test"
   },
   "devDependencies": {
@@ -22,6 +25,9 @@
   "pnpm": {
     "onlyBuiltDependencies": [
       "@parcel/watcher"
-    ]
+    ],
+    "minimumReleaseAge": 10080,
+    "trustPolicy": "no-downgrade",
+    "blockExoticSubdeps": true
   }
 }
