@@ -29,23 +29,49 @@ corepack pnpm dev
 - API : http://localhost:3001/health répond `{ "status": "ok" }`
 - Console MinIO : http://localhost:9001
 
-`corepack pnpm check` lance Prettier, lint, types et tests.
+`corepack pnpm check` lance Prettier, lint, types et tests.  
+`check:quality` = format + lint + types. `test:unit` / `test:cov` = tests et couverture API.
+
+## Workflow Git
+
+```text
+feat/…  ──PR (+ CI + review)──►  dev  ──PR promote (CI verify)──►  main
+```
+
+1. Brancher depuis `dev` : `feat/<issue>-<slug>`
+2. Ouvrir une **PR vers `dev`** : c’est le garde-fou (CI + review du code)
+3. Quand `dev` est prêt : **PR `dev` → `main`** pour promouvoir (CI de vérification, pas de re-review ligne à ligne)
+
+`main` = snapshot stable (démo / entretien). `dev` = intégration déjà relue.
 
 ## CI
 
-Chaque push et chaque PR sur `main` ou `dev` lance le workflow GitHub Actions **CI** (job `check`) : Node 22, Corepack pnpm, `pnpm install --frozen-lockfile`, puis `pnpm check`. Fichier : `.github/workflows/ci.yml`.
+Chaque **pull request** vers `dev` ou `main` lance le workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) :
 
-### Protection de `main` (manuel)
+| Job       | Rôle                                                       |
+| --------- | ---------------------------------------------------------- |
+| `quality` | Prettier, lint, typecheck                                  |
+| `unit`    | Tests monorepo + couverture API (seuil sur le code métier) |
+| `semgrep` | Scan sémantique (OWASP Top 10 + secrets)                   |
 
-Sur un dépôt personnel, la protection de branche se configure dans GitHub :
+La review humaine et les propositions d’amélioration se font sur les **PR vers `dev`**.
 
-1. Repo → **Settings** → **Branches** → **Add branch protection rule** (ou Rulesets)
-2. Branch name pattern : `main`
-3. Activer **Require a pull request before merging** (recommandé)
-4. Activer **Require status checks to pass before merging** → sélectionner le check **`check`** (après au moins un run CI réussi, le nom apparaît dans la liste)
-5. Optionnel : **Do not allow bypassing the above settings**
+### Protection des branches (manuel)
 
-Sans cette règle, la CI tourne quand même ; elle n'empêche pas un merge forcé.
+Repo → **Settings** → **Branches** (ou Rulesets) :
+
+**`dev`**
+
+1. Require a pull request before merging
+2. Require status checks : `quality`, `unit`, `semgrep` (après un premier run vert)
+
+**`main`**
+
+1. Require a pull request before merging (depuis `dev`)
+2. Require status checks : `quality`, `unit`, `semgrep`
+3. Pas de push direct
+
+Sans ces règles, la CI tourne quand même ; elle n’empêche pas un merge forcé.
 
 Docker Desktop est installé dans `~/Applications/Docker.app`. Son binaire n'est pas dans le `PATH` tant que l'application n'a pas créé le lien système. En attendant :
 

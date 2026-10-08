@@ -1,21 +1,20 @@
 name: CI
 
+# Porte dev  : PR vers `dev`  → quality + unit(+cov) + semgrep (+ review humaine)
+# Porte main : PR vers `main` → même vérif (promotion, pas de re-review)
 on:
-  push:
-    branches: [main, dev]
   pull_request:
-    branches: [main, dev]
+    branches: [dev, main]
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  check:
-    name: check
+  quality:
+    name: quality
     runs-on: ubuntu-latest
     timeout-minutes: 15
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -31,5 +30,43 @@ jobs:
       - name: Install dependencies
         run: corepack pnpm install --frozen-lockfile
 
-      - name: check (Prettier, lint, types, tests)
-        run: corepack pnpm check
+      - name: Prettier, lint, typecheck
+        run: corepack pnpm check:quality
+
+  unit:
+    name: unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Install dependencies
+        run: corepack pnpm install --frozen-lockfile
+
+      - name: Unit tests (all packages)
+        run: corepack pnpm test:unit
+
+      - name: API coverage gate
+        run: corepack pnpm test:cov
+
+  semgrep:
+    name: semgrep
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: semgrep/semgrep
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Semgrep scan
+        run: semgrep scan --config p/owasp-top-ten --config p/secrets --error --quiet .

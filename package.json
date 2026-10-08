@@ -13,6 +13,9 @@
     "test": "node scripts/run-turbo.mjs test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "check:quality": "prettier --check . && node scripts/run-turbo.mjs lint typecheck",
+    "test:unit": "node scripts/run-turbo.mjs test",
+    "test:cov": "corepack pnpm --filter @ordo/api test:cov",
     "check": "prettier --check . && node scripts/run-turbo.mjs lint typecheck test"
   },
   "devDependencies": {
