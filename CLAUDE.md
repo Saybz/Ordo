@@ -32,4 +32,3 @@ Single-context : `GLOSSARY.md` à la racine, ADRs dans `docs/adr/`. Voir `docs/a
 ### Journal de bord
 
 Chaque fin de tranche : entrée impersonnelle dans `docs/journal/` (miroir Notion optionnel). Voir `docs/journal/README.md`.
-

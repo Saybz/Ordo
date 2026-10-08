@@ -31,6 +31,22 @@ corepack pnpm dev
 
 `corepack pnpm check` lance Prettier, lint, types et tests.
 
+## CI
+
+Chaque push et chaque PR sur `main` ou `dev` lance le workflow GitHub Actions **CI** (job `check`) : Node 22, Corepack pnpm, `pnpm install --frozen-lockfile`, puis `pnpm check`. Fichier : `.github/workflows/ci.yml`.
+
+### Protection de `main` (manuel)
+
+Sur un dépôt personnel, la protection de branche se configure dans GitHub :
+
+1. Repo → **Settings** → **Branches** → **Add branch protection rule** (ou Rulesets)
+2. Branch name pattern : `main`
+3. Activer **Require a pull request before merging** (recommandé)
+4. Activer **Require status checks to pass before merging** → sélectionner le check **`check`** (après au moins un run CI réussi, le nom apparaît dans la liste)
+5. Optionnel : **Do not allow bypassing the above settings**
+
+Sans cette règle, la CI tourne quand même ; elle n'empêche pas un merge forcé.
+
 Docker Desktop est installé dans `~/Applications/Docker.app`. Son binaire n'est pas dans le `PATH` tant que l'application n'a pas créé le lien système. En attendant :
 
 ```sh

@@ -14,9 +14,10 @@ Compte rendu par tranche : ce qui a été livré, pourquoi, et quels problèmes 
 
 ## Index
 
-| Fichier | Tranche | Issues |
-|---------|---------|--------|
-| [000-socle.md](./000-socle.md) | Socle monorepo, Docker, règles, cadrage produit | — (avant le backlog GitHub) |
+| Fichier                        | Tranche                                         | Issues                                       |
+| ------------------------------ | ----------------------------------------------- | -------------------------------------------- |
+| [000-socle.md](./000-socle.md) | Socle monorepo, Docker, règles, cadrage produit | — (avant le backlog GitHub)                  |
+| [001-ci.md](./001-ci.md)       | CI GitHub Actions (`pnpm check`)                | [#1](https://github.com/Saybz/Ordo/issues/1) |
 
 ## Template
 
