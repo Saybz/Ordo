@@ -1,7 +1,7 @@
 {
   "name": "ordo",
   "private": true,
-  "packageManager": "pnpm@10.15.0",
+  "packageManager": "pnpm@10.34.6",
   "engines": {
     "node": ">=22"
   },
@@ -25,6 +25,9 @@
   "pnpm": {
     "onlyBuiltDependencies": [
       "@parcel/watcher"
-    ]
+    ],
+    "minimumReleaseAge": 10080,
+    "trustPolicy": "no-downgrade",
+    "blockExoticSubdeps": true
   }
 }
