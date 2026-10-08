@@ -1,0 +1,61 @@
+# Journal de bord Ordo
+
+Compte rendu par tranche : ce qui a été livré, pourquoi, et quels problèmes ont freiné. Rédigé pour un lecteur externe (recruteur, pair) et pour relire le projet avant un entretien.
+
+## Convention
+
+- **Source de vérité** : ce dossier dans le dépôt Git.
+- **Miroir** : Notion (même contenu, lecture confortable). Voir [Notion](#notion) ci-dessous.
+- **Voix** : impersonnelle (« L’API expose… », pas « Tu as mis… »).
+- **Langue** : français.
+- **Longueur** : plus qu’une page courte, moins de deux pages denses (~800–1500 mots).
+- **Auteur** : l’agent, en fin de tranche (`ordo-feature`), après que `pnpm check` (ou la partie utile) passe.
+- **Numérotation** : `NNN-slug.md` (`000` = socle, puis `001`, `002`…).
+
+## Index
+
+| Fichier | Tranche | Issues |
+|---------|---------|--------|
+| [000-socle.md](./000-socle.md) | Socle monorepo, Docker, règles, cadrage produit | — (avant le backlog GitHub) |
+
+## Template
+
+Chaque entrée suit la structure de `000-socle.md` :
+
+1. Métadonnées (date, issues, commits)
+2. Contexte
+3. Livré
+4. Choix techniques et architecturaux
+5. Approche produit / découpe en tranches
+6. Problèmes rencontrés
+7. Comment l’expliquer (oral)
+8. Suite
+
+Lier les ADR (`docs/adr/`), le glossaire (`GLOSSARY.md`) et les Issues GitHub plutôt que de tout recopier.
+
+## Notion
+
+L’API Notion **n’accepte pas le mot de passe du compte**. Il faut une **intégration interne** (token secret) et une page parente partagée avec cette intégration.
+
+### Première mise en place (compte gratuit)
+
+1. Créer (ou ouvrir) l’espace Notion personnel.
+2. Créer une page racine **Ordo — Journal de bord**.
+3. Aller sur [notion.so/my-integrations](https://www.notion.so/my-integrations) → **New integration** → nom `Ordo Journal` → workspace = le tien → Capabilities : Read + Update + Insert content.
+4. Copier le **Internal Integration Secret** (commence par `ntn_` ou `secret_`).
+5. Sur la page **Ordo — Journal de bord** → `···` → **Connections** → connecter `Ordo Journal`.
+6. Copier l’ID de page (dans l’URL : `notion.so/Workspace/Titre-<32caractèreshex>` → les 32 caractères, avec tirets `8-4-4-4-12`).
+7. Ajouter en local seulement (jamais committer) dans `.env` :
+
+```env
+NOTION_TOKEN=ntn_...
+NOTION_JOURNAL_PARENT_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+```
+
+### Sync
+
+```sh
+node scripts/sync-journal-to-notion.mjs docs/journal/000-socle.md --replace
+```
+
+`--replace` archive l’ancienne page Notion du même titre avant de recréer. Prérequis : `.env` avec `NOTION_TOKEN` et `NOTION_JOURNAL_PARENT_ID` (page connectée à l’intégration).

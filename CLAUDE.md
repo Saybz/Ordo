@@ -29,3 +29,7 @@ Issues et specs vivent dans GitHub Issues (`Saybz/Ordo`), via `gh`. Voir `docs/a
 
 Single-context : `GLOSSARY.md` à la racine, ADRs dans `docs/adr/`. Voir `docs/agents/domain.md`.
 
+### Journal de bord
+
+Chaque fin de tranche : entrée impersonnelle dans `docs/journal/` (miroir Notion optionnel). Voir `docs/journal/README.md`.
+

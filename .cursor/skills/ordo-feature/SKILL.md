@@ -26,3 +26,5 @@ Ne code pas tant que l'architecture n'est pas validée.
 ## Fin
 
 Résume le pourquoi, pas seulement la liste des fichiers. Si le flux ne s'explique pas sans relire le code, le travail n'est pas fini.
+
+Ensuite, rédige (ou mets à jour) une entrée dans `docs/journal/NNN-slug.md` : voix impersonnelle, français, structure du template dans `docs/journal/README.md`, liens Issues / commits / ADR. Mets à jour l'index du README du journal. Si `NOTION_TOKEN` et `NOTION_JOURNAL_PARENT_ID` sont dans `.env`, synchronise aussi vers Notion ; sinon rappelle le collage manuel.
