@@ -7,9 +7,9 @@ apps/web (Next.js, port 3000)
         |
         |  HTTP, plus tard
         v
-apps/api (NestJS, port 3001) ---- packages/shared-types
+apps/api (NestJS + Prisma, port 3001) ---- packages/shared-types
         |
-        |  pas encore branché
+        |  Postgres (Prisma) · MinIO / Redis plus tard
         v
 Postgres    MinIO    Redis
 ```
@@ -21,9 +21,13 @@ Node 22. pnpm passe par Corepack, parce que le lien global dans `/usr/local/bin`
 ```sh
 corepack pnpm install
 cp .env.example .env
+ln -sf ../../.env apps/api/.env
 docker compose up -d
+corepack pnpm --filter @ordo/api prisma:migrate:deploy
 corepack pnpm dev
 ```
+
+Prisma lit `apps/api/.env` (d’où le lien vers le `.env` racine, gitignored).
 
 - Web : http://localhost:3000
 - API : http://localhost:3001/health répond `{ "status": "ok" }`

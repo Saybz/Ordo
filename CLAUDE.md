@@ -6,11 +6,11 @@ Assistant administratif personnel. L'application range les documents, signale ce
 
 Accueil, liste de documents, détail. Bibliothèque de fichiers, alertes, recherche, comparaison.
 
-Absent pour l'instant : page Outils PDF, entité Démarche, auth, upload, OCR, IA, Prisma.
+Absent pour l'instant : page Outils PDF, entité Démarche, auth, upload, OCR, IA.
 
 ## Stack
 
-Monorepo pnpm et Turborepo. `apps/web` Next.js. `apps/api` NestJS. `packages/shared-types` pour les contrats. Postgres, MinIO et Redis via Docker, pas encore branchés au code.
+Monorepo pnpm et Turborepo. `apps/web` Next.js. `apps/api` NestJS + Prisma (User, Document, Folder). `packages/shared-types` pour les contrats. Postgres, MinIO et Redis via Docker ; Prisma parle à Postgres, auth Redis et MinIO pas encore branchés.
 
 ## Interdits
 

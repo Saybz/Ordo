@@ -1,0 +1,77 @@
+// Modèle de données Ordo (glossaire : Document, Folder, User, Corbeille).
+// Alerte et storage MinIO arrivent dans des issues ultérieures.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ReadingStatus {
+  en_analyse
+  pret
+  illisible
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  displayName  String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  documents Document[]
+  folders   Folder[]
+}
+
+model Document {
+  id            String        @id @default(cuid())
+  ownerId       String
+  title         String
+  readingStatus ReadingStatus @default(en_analyse)
+  favori        Boolean       @default(false)
+  /// Soft-delete Corbeille (ADR 003). Purge = deletedAt + 30 jours (#5).
+  deletedAt     DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  owner   User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  folders DocumentFolder[]
+
+  @@index([ownerId])
+  @@index([deletedAt])
+}
+
+model Folder {
+  id        String   @id @default(cuid())
+  ownerId   String
+  name      String
+  parentId  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  owner     User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  parent    Folder?          @relation("FolderTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children  Folder[]         @relation("FolderTree")
+  documents DocumentFolder[]
+
+  @@index([ownerId])
+  @@index([parentId])
+}
+
+/// Lien M2M explicite Document ↔ Folder (liste = liens directs, pas le sous-arbre).
+model DocumentFolder {
+  documentId String
+  folderId   String
+  createdAt  DateTime @default(now())
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  folder   Folder   @relation(fields: [folderId], references: [id], onDelete: Cascade)
+
+  @@id([documentId, folderId])
+  @@index([folderId])
+}
