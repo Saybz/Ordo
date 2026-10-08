@@ -27,7 +27,8 @@
       "@parcel/watcher",
       "@prisma/client",
       "@prisma/engines",
-      "prisma"
+      "prisma",
+      "argon2"
     ],
     "minimumReleaseAge": 10080,
     "trustPolicy": "no-downgrade",

@@ -7,9 +7,9 @@ apps/web (Next.js, port 3000)
         |
         |  HTTP, plus tard
         v
-apps/api (NestJS + Prisma, port 3001) ---- packages/shared-types
+apps/api (NestJS + Prisma + auth, port 3001) ---- packages/shared-types
         |
-        |  Postgres (Prisma) · MinIO / Redis plus tard
+        |  Postgres (Prisma) · Redis (sessions) · MinIO plus tard
         v
 Postgres    MinIO    Redis
 ```
@@ -31,6 +31,7 @@ Prisma lit `apps/api/.env` (d’où le lien vers le `.env` racine, gitignored).
 
 - Web : http://localhost:3000
 - API : http://localhost:3001/health répond `{ "status": "ok" }`
+- Auth : `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` (cookie HTTP-only Redis)
 - Console MinIO : http://localhost:9001
 
 `corepack pnpm check` lance Prettier, lint, types et tests.  
