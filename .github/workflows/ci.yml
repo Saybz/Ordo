@@ -15,6 +15,9 @@ jobs:
     name: quality
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Prisma generate (lint/typecheck) lit DATABASE_URL sans ouvrir la base.
+    env:
+      DATABASE_URL: postgresql://ordo:ordo-local@localhost:5432/ordo?schema=public
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -37,6 +40,8 @@ jobs:
     name: unit
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      DATABASE_URL: postgresql://ordo:ordo-local@localhost:5432/ordo?schema=public
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2

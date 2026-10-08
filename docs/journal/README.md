@@ -19,6 +19,7 @@ Compte rendu par tranche : ce qui a été livré, pourquoi, et quels problèmes 
 | [000-socle.md](./000-socle.md)             | Socle monorepo, Docker, règles, cadrage produit          | — (avant le backlog GitHub)                  |
 | [001-ci.md](./001-ci.md)                   | CI GitHub Actions (`pnpm check`)                         | [#1](https://github.com/Saybz/Ordo/issues/1) |
 | [002-ci-pipeline.md](./002-ci-pipeline.md) | Pipeline feature → dev → main (quality / unit / semgrep) | suite de #1                                  |
+| [003-prisma.md](./003-prisma.md)           | Prisma User / Document / Folder + M2M                    | [#2](https://github.com/Saybz/Ordo/issues/2) |
 
 ## Template
 

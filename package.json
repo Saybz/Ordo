@@ -24,7 +24,10 @@
   },
   "pnpm": {
     "onlyBuiltDependencies": [
-      "@parcel/watcher"
+      "@parcel/watcher",
+      "@prisma/client",
+      "@prisma/engines",
+      "prisma"
     ],
     "minimumReleaseAge": 10080,
     "trustPolicy": "no-downgrade",
