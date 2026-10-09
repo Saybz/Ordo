@@ -40,7 +40,13 @@ function formatValue(type, value, path) {
     const a = value.alpha;
     if (a != null && a < 1) {
       const h = value.hex.replace('#', '');
-      const full = h.length === 3 ? h.split('').map((c) => c + c).join('') : h;
+      const full =
+        h.length === 3
+          ? h
+              .split('')
+              .map((c) => c + c)
+              .join('')
+          : h;
       const n = parseInt(full, 16);
       const r = (n >> 16) & 255;
       const g = (n >> 8) & 255;

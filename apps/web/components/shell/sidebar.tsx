@@ -2,13 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import {
-  Clock,
-  Folder,
-  LayoutGrid,
-  Star,
-  type LucideIcon,
-} from 'lucide-react';
+import { Clock, Folder, LayoutGrid, Star, type LucideIcon } from 'lucide-react';
 
 const NAV: ReadonlyArray<{
   href: string;
@@ -50,7 +44,9 @@ export function Sidebar({ aVerifierCount = 0 }: SidebarProps) {
               <Icon
                 aria-hidden
                 className={`h-4 w-4 shrink-0 ${
-                  active ? 'text-[var(--icon-brand)]' : 'text-[var(--icon-default)]'
+                  active
+                    ? 'text-[var(--icon-brand)]'
+                    : 'text-[var(--icon-default)]'
                 }`}
                 strokeWidth={1.75}
               />
