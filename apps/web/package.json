@@ -11,6 +11,8 @@
     "test": "node --experimental-strip-types --test test/**/*.test.ts"
   },
   "dependencies": {
+    "@ordo/shared-types": "workspace:*",
+    "lucide-react": "^1.50.0",
     "next": "16.4.0",
     "react": "19.3.0",
     "react-dom": "19.3.0"

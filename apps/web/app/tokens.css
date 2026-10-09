@@ -1,0 +1,89 @@
+/* Generated from Figma variable exports — do not edit by hand.
+ * Sources:
+ *   docs/design/exports/primitives/ordo-primitives.tokens.json
+ *   docs/design/exports/semantic/ordo-semantic.tokens.json
+ * Regenerate: node scripts/figma-tokens-to-css.mjs
+ */
+
+:root {
+  /* Semantic */
+  --background-default: #faf8f5; /* → color/neutral/50 — Fond d’écran app */
+  --background-subtle: #f3f0ea; /* → color/neutral/100 — Sidebar / zones secondaires */
+  --background-elevated: #ffffff; /* → color/neutral/0 — Cards, top-bar, rows */
+  --background-selected: #e5e2dc; /* → color/brand/50 — Item nav actif */
+  --text-primary: #2c2c2c; /* → color/neutral/900 — Titres & labels */
+  --text-secondary: #62615d; /* → color/neutral/600 — Descriptions */
+  --text-tertiary: #96948f; /* → color/neutral/500 — Meta / placeholder */
+  --text-on-brand: #ffffff; /* → color/neutral/0 — Texte sur bouton primaire */
+  --text-brand: #4a8e8e; /* → color/brand/500 — Liens / nav active */
+  --border-default: #e5e2dc; /* → color/neutral/200 — Contours UI */
+  --border-strong: #62615d; /* → color/neutral/600 — Icônes outline */
+  --action-primary: #4a8e8e; /* → color/brand/500 — CTA primaire */
+  --action-primary-hover: #3c7979; /* → color/brand/600 — Hover CTA */
+  --icon-default: #62615d; /* → color/neutral/600 — Icônes nav */
+  --icon-brand: #4a8e8e; /* → color/brand/500 — Icônes actives */
+  --icon-on-brand: #ffffff; /* → color/neutral/0 — Icônes sur fond brand */
+  --ai-default: #9b8ec4; /* → color/ai/500 — Accent IA */
+  --ai-subtle: #f3f1f7; /* → color/ai/50 — Fond pastilles IA */
+  --ai-border: #9b8ec4; /* → color/ai/500 — Contour chat input */
+  --status-success: #3c7979; /* → color/brand/600 — Texte succès */
+  --status-success-subtle: #ebf3f3; /* → color/brand/50 — Fond badge succès */
+  --status-warning: #b4832e; /* → color/warning/600 — Texte warning */
+  --status-warning-subtle: #fef9ec; /* → color/warning/50 — Fond badge warning */
+  --status-warning-accent: #e59b5c; /* → color/warning/400 — Dot procédure */
+  --status-error: #c25d5d; /* → color/error/500 — Texte erreur */
+  --status-error-subtle: #fdf2f2; /* → color/error/50 — Fond badge erreur */
+
+  /* Primitive */
+  --color-neutral-0: #ffffff; /* Surfaces élevées (top-bar, cards, rows, chat) */
+  --color-neutral-50: #faf8f5; /* Fond de page — canvas chaud Ordo */
+  --color-neutral-100: #f3f0ea; /* Surface secondaire (sidebar, bandeau) — absorbe #F4F2EB */
+  --color-neutral-200: #e5e2dc; /* Bordures & séparateurs neutres */
+  --color-neutral-500: #96948f; /* Texte tertiaire / métadonnées */
+  --color-neutral-600: #62615d; /* Texte secondaire & icônes UI */
+  --color-neutral-900: #2c2c2c; /* Texte primaire / titres */
+  --color-neutral-950: #3c3228; /* Teinte ombre chaude (shadows) */
+  --color-brand-50: #ebf3f3; /* Fond brand / succès subtil — absorbe #EDF7F7 */
+  --color-brand-500: #4a8e8e; /* Action primaire & accent navigation */
+  --color-brand-600: #3c7979; /* Brand foncé — statut positif texte */
+  --color-ai-50: #f3f1f7; /* Fond icônes / chips IA */
+  --color-ai-500: #9b8ec4; /* Accent IA (stroke, dots, glow) */
+  --color-warning-50: #fef9ec; /* Fond alerte warning */
+  --color-warning-400: #e59b5c; /* Accent warning / procédure */
+  --color-warning-600: #b4832e; /* Texte warning */
+  --color-error-50: #fdf2f2; /* Fond alerte erreur / échéance */
+  --color-error-500: #c25d5d; /* Texte erreur / urgence */
+  --spacing-2: 2px; /* Micro-padding badges */
+  --spacing-4: 4px; /* Gaps serrés, chips */
+  --spacing-8: 8px; /* Unité de base — absorbe 6px et 10px */
+  --spacing-12: 12px; /* Gap items / padding listes */
+  --spacing-16: 16px; /* Padding horizontal standard */
+  --spacing-20: 20px; /* Padding cards action */
+  --spacing-24: 24px; /* Gap sections / sidebar pad-y */
+  --spacing-32: 32px; /* Padding top-bar / gap main */
+  --spacing-40: 40px; /* Padding page main-content */
+  --radius-xs: 4px; /* Badges / chips compacts */
+  --radius-sm: 8px; /* Contrôles, nav items, listes — absorbe 6px */
+  --radius-md: 12px; /* Cards action */
+  --radius-full: 999px; /* Pills, avatar, chat input (ex-100px) */
+  --border-width-1: 1px; /* Contours UI par défaut */
+  --border-width-2: 2px; /* Icônes stroke + emphase — absorbe 1.5px */
+  --font-family-sans:
+    'Inter', system-ui, sans-serif; /* Famille unique de l’export */
+  --font-size-xs: 12px; /* Caption / meta / body small */
+  --font-size-sm: 13px; /* Body & labels dominants */
+  --font-size-md: 15px; /* Titres de section */
+  --font-size-lg: 18px; /* Wordmark / titre page */
+  --font-size-xl: 32px; /* Display greeting */
+  --font-weight-regular: 400px; /* Corps & meta */
+  --font-weight-medium: 500px; /* Labels nav, boutons, display */
+  --font-weight-semibold: 600px; /* Titres cards & sections */
+  --font-weight-bold: 700px; /* Wordmark uniquement */
+  --font-line-height-xs: 16px; /* Pairé à font/size/xs (12) */
+  --font-line-height-sm: 18px; /* Pairé à font/size/sm (13) */
+  --font-line-height-md: 20px; /* Pairé à font/size/md (15) */
+  --font-line-height-lg: 24px; /* Pairé à font/size/lg (18) — remplace auto */
+  --font-line-height-xl: 40px; /* Pairé à font/size/xl (32) */
+  --shadow-sm: 0 2px 6px #3c3228; /* Élévation cards — créer aussi un Effect style */
+  --shadow-ai: 0 4px 16px #9b8ec4; /* Glow chat IA — créer aussi un Effect style */
+}
