@@ -1,0 +1,41 @@
+{
+  "_type": "export",
+  "__export_format": 4,
+  "__export_date": "2026-10-09T12:00:00.000Z",
+  "__export_source": "ordo.manual",
+  "resources": [
+    {
+      "_id": "wrk_ordo_corbeille",
+      "_type": "workspace",
+      "name": "Ordo · Corbeille purge",
+      "description": "POST internal purge (#5). Header X-Ordo-Purge-Secret = PURGE_SECRET. Pas de cookie session.",
+      "scope": "collection"
+    },
+    {
+      "_id": "env_ordo_corbeille",
+      "_type": "environment",
+      "parentId": "wrk_ordo_corbeille",
+      "name": "Base Environment",
+      "data": {
+        "base_url": "http://localhost:3001",
+        "purge_secret": "ordo-local-purge"
+      }
+    },
+    {
+      "_id": "req_corbeille_purge",
+      "_type": "request",
+      "parentId": "wrk_ordo_corbeille",
+      "name": "POST internal/corbeille/purge",
+      "method": "POST",
+      "url": "{{ _.base_url }}/internal/corbeille/purge",
+      "body": {},
+      "headers": [
+        {
+          "name": "X-Ordo-Purge-Secret",
+          "value": "{{ _.purge_secret }}"
+        }
+      ],
+      "parameters": []
+    }
+  ]
+}
