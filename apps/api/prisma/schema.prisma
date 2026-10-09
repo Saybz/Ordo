@@ -29,19 +29,25 @@ model User {
 }
 
 model Document {
-  id            String        @id @default(cuid())
-  ownerId       String
-  title         String
-  readingStatus ReadingStatus @default(en_analyse)
-  favori        Boolean       @default(false)
+  id               String        @id @default(cuid())
+  ownerId          String
+  title            String
+  readingStatus    ReadingStatus @default(en_analyse)
+  favori           Boolean       @default(false)
+  /// Clé objet MinIO (interne — jamais exposée au web).
+  storageKey       String
+  mimeType         String
+  sizeBytes        Int
+  originalFilename String
   /// Soft-delete Corbeille (ADR 003). Purge = deletedAt + 30 jours (#5).
-  deletedAt     DateTime?
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  deletedAt        DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
 
   owner   User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   folders DocumentFolder[]
 
+  @@unique([storageKey])
   @@index([ownerId])
   @@index([deletedAt])
 }

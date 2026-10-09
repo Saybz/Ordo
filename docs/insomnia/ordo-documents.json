@@ -1,0 +1,90 @@
+{
+  "_type": "export",
+  "__export_format": 4,
+  "__export_date": "2026-10-09T11:00:00.000Z",
+  "__export_source": "ordo.manual",
+  "resources": [
+    {
+      "_id": "wrk_ordo_documents",
+      "_type": "workspace",
+      "name": "Ordo · Documents",
+      "description": "Upload / list / get / download (#7). Cookie jar + session auth déjà ouverts. Env: base_url, document_id.",
+      "scope": "collection"
+    },
+    {
+      "_id": "env_ordo_documents",
+      "_type": "environment",
+      "parentId": "wrk_ordo_documents",
+      "name": "Base Environment",
+      "data": {
+        "base_url": "http://localhost:3001",
+        "document_id": "REPLACE_DOCUMENT_ID"
+      }
+    },
+    {
+      "_id": "fld_documents_only",
+      "_type": "request_group",
+      "parentId": "wrk_ordo_documents",
+      "name": "Documents",
+      "environment": {}
+    },
+    {
+      "_id": "req_doc_upload",
+      "_type": "request",
+      "parentId": "fld_documents_only",
+      "name": "POST documents (multipart)",
+      "method": "POST",
+      "url": "{{ _.base_url }}/documents",
+      "body": {
+        "mimeType": "multipart/form-data",
+        "params": [
+          {
+            "name": "file",
+            "type": "file",
+            "fileName": ""
+          },
+          {
+            "name": "title",
+            "value": "Bail",
+            "type": "text"
+          }
+        ]
+      },
+      "headers": [],
+      "parameters": []
+    },
+    {
+      "_id": "req_doc_list",
+      "_type": "request",
+      "parentId": "fld_documents_only",
+      "name": "GET documents",
+      "method": "GET",
+      "url": "{{ _.base_url }}/documents",
+      "body": {},
+      "headers": [],
+      "parameters": []
+    },
+    {
+      "_id": "req_doc_get",
+      "_type": "request",
+      "parentId": "fld_documents_only",
+      "name": "GET documents/:id",
+      "method": "GET",
+      "url": "{{ _.base_url }}/documents/{{ _.document_id }}",
+      "body": {},
+      "headers": [],
+      "parameters": []
+    },
+    {
+      "_id": "req_doc_download",
+      "_type": "request",
+      "parentId": "fld_documents_only",
+      "name": "GET documents/:id/download",
+      "method": "GET",
+      "url": "{{ _.base_url }}/documents/{{ _.document_id }}/download",
+      "body": {},
+      "headers": [],
+      "parameters": []
+    }
+  ]
+}
