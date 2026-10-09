@@ -1,0 +1,633 @@
+{
+  "action name": {
+    "$type": "string",
+    "$value": "Comprendre un document",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:2084:1549",
+      "com.figma.scopes": ["ALL_SCOPES"],
+      "com.figma.type": "string"
+    }
+  },
+  "state": {
+    "$type": "string",
+    "$value": "String value",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:2244:7673",
+      "com.figma.scopes": ["ALL_SCOPES"],
+      "com.figma.type": "string"
+    }
+  },
+  "Etat": {
+    "$type": "string",
+    "$value": "String value",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:2244:7683",
+      "com.figma.scopes": ["ALL_SCOPES"],
+      "com.figma.type": "string"
+    }
+  },
+  "color": {
+    "neutral": {
+      "0": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [1, 1, 1],
+          "alpha": 1,
+          "hex": "#FFFFFF"
+        },
+        "$description": "Surfaces élevées (top-bar, cards, rows, chat)",
+        "$extensions": {
+          "com.figma.variableId": "VariableID:2006:437"
+        }
+      },
+      "50": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.9803921580314636, 0.9725490212440491, 0.9607843160629272
+          ],
+          "alpha": 1,
+          "hex": "#FAF8F5"
+        },
+        "$description": "Fond de page — canvas chaud Ordo",
+        "$extensions": {
+          "com.figma.variableId": "VariableID:2006:438"
+        }
+      },
+      "100": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.9529411792755127, 0.9411764740943909, 0.9176470637321472
+          ],
+          "alpha": 1,
+          "hex": "#F3F0EA"
+        },
+        "$description": "Surface secondaire (sidebar, bandeau) — absorbe #F4F2EB",
+        "$extensions": {
+          "com.figma.variableId": "VariableID:2006:439"
+        }
+      },
+      "200": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.8980392217636108, 0.886274516582489, 0.8627451062202454
+          ],
+          "alpha": 1,
+          "hex": "#E5E2DC"
+        },
+        "$description": "Bordures & séparateurs neutres",
+        "$extensions": {
+          "com.figma.variableId": "VariableID:2006:440"
+        }
+      },
+      "500": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.5882353186607361, 0.5803921818733215, 0.5607842803001404
+          ],
+          "alpha": 1,
+          "hex": "#96948F"
+        },
+        "$description": "Texte tertiaire / métadonnées",
+        "$extensions": {
+          "com.figma.variableId": "VariableID:2006:441"
+        }
+      },
+      "600": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.3843137323856354, 0.3803921639919281, 0.364705890417099
+          ],
+          "alpha": 1,
+          "hex": "#62615D"
+        },
+        "$description": "Texte secondaire & icônes UI",
+        "$extensions": {
+          "com.figma.variableId": "VariableID:2006:442"
+        }
+      },
+      "900": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.1725490242242813, 0.1725490242242813, 0.1725490242242813
+          ],
+          "alpha": 1,
+          "hex": "#2C2C2C"
+        },
+        "$description": "Texte primaire / titres",
+        "$extensions": {
+          "com.figma.variableId": "VariableID:2006:443"
+        }
+      },
+      "950": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.23529411852359772, 0.19607843458652496, 0.1568627506494522
+          ],
+          "alpha": 1,
+          "hex": "#3C3228"
+        },
+        "$description": "Teinte ombre chaude (shadows)",
+        "$extensions": {
+          "com.figma.variableId": "VariableID:2006:444"
+        }
+      }
+    },
+    "brand": {
+      "50": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.9215686321258545, 0.9529411792755127, 0.9529411792755127
+          ],
+          "alpha": 1,
+          "hex": "#EBF3F3"
+        },
+        "$description": "Fond brand / succès subtil — absorbe #EDF7F7",
+        "$extensions": {
+          "com.figma.variableId": "VariableID:2006:445",
+          "com.figma.scopes": ["ALL_SCOPES"]
+        }
+      },
+      "500": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.29019609093666077, 0.5568627715110779, 0.5568627715110779
+          ],
+          "alpha": 1,
+          "hex": "#4A8E8E"
+        },
+        "$description": "Action primaire & accent navigation",
+        "$extensions": {
+          "com.figma.variableId": "VariableID:2006:446",
+          "com.figma.scopes": ["ALL_SCOPES"]
+        }
+      },
+      "600": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.23529411852359772, 0.4745098054409027, 0.4745098054409027
+          ],
+          "alpha": 1,
+          "hex": "#3C7979"
+        },
+        "$description": "Brand foncé — statut positif texte",
+        "$extensions": {
+          "com.figma.variableId": "VariableID:2006:447",
+          "com.figma.scopes": ["ALL_SCOPES"]
+        }
+      }
+    },
+    "ai": {
+      "50": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.9529411792755127, 0.9450980424880981, 0.9686274528503418
+          ],
+          "alpha": 1,
+          "hex": "#F3F1F7"
+        },
+        "$description": "Fond icônes / chips IA",
+        "$extensions": {
+          "com.figma.variableId": "VariableID:2006:448",
+          "com.figma.scopes": ["ALL_SCOPES"]
+        }
+      },
+      "500": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.6078431606292725, 0.5568627715110779, 0.7686274647712708
+          ],
+          "alpha": 1,
+          "hex": "#9B8EC4"
+        },
+        "$description": "Accent IA (stroke, dots, glow)",
+        "$extensions": {
+          "com.figma.variableId": "VariableID:2006:449",
+          "com.figma.scopes": ["ALL_SCOPES"]
+        }
+      }
+    },
+    "warning": {
+      "50": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.9960784316062927, 0.9764705896377563, 0.9254902005195618
+          ],
+          "alpha": 1,
+          "hex": "#FEF9EC"
+        },
+        "$description": "Fond alerte warning",
+        "$extensions": {
+          "com.figma.variableId": "VariableID:2006:450",
+          "com.figma.scopes": ["ALL_SCOPES"]
+        }
+      },
+      "400": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.8980392217636108, 0.6078431606292725, 0.3607843220233917
+          ],
+          "alpha": 1,
+          "hex": "#E59B5C"
+        },
+        "$description": "Accent warning / procédure",
+        "$extensions": {
+          "com.figma.variableId": "VariableID:2006:451",
+          "com.figma.scopes": ["ALL_SCOPES"]
+        }
+      },
+      "600": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.7058823704719543, 0.5137255191802979, 0.18039216101169586
+          ],
+          "alpha": 1,
+          "hex": "#B4832E"
+        },
+        "$description": "Texte warning",
+        "$extensions": {
+          "com.figma.variableId": "VariableID:2006:452",
+          "com.figma.scopes": ["ALL_SCOPES"]
+        }
+      }
+    },
+    "error": {
+      "50": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.9921568632125854, 0.9490196108818054, 0.9490196108818054
+          ],
+          "alpha": 1,
+          "hex": "#FDF2F2"
+        },
+        "$description": "Fond alerte erreur / échéance",
+        "$extensions": {
+          "com.figma.variableId": "VariableID:2006:453",
+          "com.figma.scopes": ["ALL_SCOPES"]
+        }
+      },
+      "500": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.7607843279838562, 0.364705890417099, 0.364705890417099
+          ],
+          "alpha": 1,
+          "hex": "#C25D5D"
+        },
+        "$description": "Texte erreur / urgence",
+        "$extensions": {
+          "com.figma.variableId": "VariableID:2006:454",
+          "com.figma.scopes": ["ALL_SCOPES"]
+        }
+      }
+    }
+  },
+  "spacing": {
+    "2": {
+      "$type": "number",
+      "$value": 2,
+      "$description": "Micro-padding badges",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:2006:455",
+        "com.figma.scopes": ["ALL_SCOPES"]
+      }
+    },
+    "4": {
+      "$type": "number",
+      "$value": 4,
+      "$description": "Gaps serrés, chips",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:2006:456",
+        "com.figma.scopes": ["ALL_SCOPES"]
+      }
+    },
+    "8": {
+      "$type": "number",
+      "$value": 8,
+      "$description": "Unité de base — absorbe 6px et 10px",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:2006:457",
+        "com.figma.scopes": ["ALL_SCOPES"]
+      }
+    },
+    "12": {
+      "$type": "number",
+      "$value": 12,
+      "$description": "Gap items / padding listes",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:2006:458",
+        "com.figma.scopes": ["ALL_SCOPES"]
+      }
+    },
+    "16": {
+      "$type": "number",
+      "$value": 16,
+      "$description": "Padding horizontal standard",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:2006:459",
+        "com.figma.scopes": ["ALL_SCOPES"]
+      }
+    },
+    "20": {
+      "$type": "number",
+      "$value": 20,
+      "$description": "Padding cards action",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:2006:460",
+        "com.figma.scopes": ["ALL_SCOPES"]
+      }
+    },
+    "24": {
+      "$type": "number",
+      "$value": 24,
+      "$description": "Gap sections / sidebar pad-y",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:2006:461",
+        "com.figma.scopes": ["ALL_SCOPES"]
+      }
+    },
+    "32": {
+      "$type": "number",
+      "$value": 32,
+      "$description": "Padding top-bar / gap main",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:2006:462",
+        "com.figma.scopes": ["ALL_SCOPES"]
+      }
+    },
+    "40": {
+      "$type": "number",
+      "$value": 40,
+      "$description": "Padding page main-content",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:2006:463",
+        "com.figma.scopes": ["ALL_SCOPES"]
+      }
+    }
+  },
+  "radius": {
+    "xs": {
+      "$type": "number",
+      "$value": 4,
+      "$description": "Badges / chips compacts",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:2006:464",
+        "com.figma.scopes": ["ALL_SCOPES"]
+      }
+    },
+    "sm": {
+      "$type": "number",
+      "$value": 8,
+      "$description": "Contrôles, nav items, listes — absorbe 6px",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:2006:465",
+        "com.figma.scopes": ["ALL_SCOPES"]
+      }
+    },
+    "md": {
+      "$type": "number",
+      "$value": 12,
+      "$description": "Cards action",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:2006:466",
+        "com.figma.scopes": ["ALL_SCOPES"]
+      }
+    },
+    "full": {
+      "$type": "number",
+      "$value": 999,
+      "$description": "Pills, avatar, chat input (ex-100px)",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:2006:467",
+        "com.figma.scopes": ["ALL_SCOPES"]
+      }
+    }
+  },
+  "border": {
+    "width": {
+      "1": {
+        "$type": "number",
+        "$value": 1,
+        "$description": "Contours UI par défaut",
+        "$extensions": {
+          "com.figma.variableId": "VariableID:2006:468",
+          "com.figma.scopes": ["ALL_SCOPES"]
+        }
+      },
+      "2": {
+        "$type": "number",
+        "$value": 2,
+        "$description": "Icônes stroke + emphase — absorbe 1.5px",
+        "$extensions": {
+          "com.figma.variableId": "VariableID:2006:469",
+          "com.figma.scopes": ["ALL_SCOPES"]
+        }
+      }
+    }
+  },
+  "font": {
+    "family": {
+      "sans": {
+        "$type": "string",
+        "$value": "Inter",
+        "$description": "Famille unique de l’export",
+        "$extensions": {
+          "com.figma.variableId": "VariableID:2006:470",
+          "com.figma.scopes": ["ALL_SCOPES"],
+          "com.figma.type": "string"
+        }
+      }
+    },
+    "size": {
+      "xs": {
+        "$type": "number",
+        "$value": 12,
+        "$description": "Caption / meta / body small",
+        "$extensions": {
+          "com.figma.variableId": "VariableID:2006:471",
+          "com.figma.scopes": ["ALL_SCOPES"]
+        }
+      },
+      "sm": {
+        "$type": "number",
+        "$value": 13,
+        "$description": "Body & labels dominants",
+        "$extensions": {
+          "com.figma.variableId": "VariableID:2006:472",
+          "com.figma.scopes": ["ALL_SCOPES"]
+        }
+      },
+      "md": {
+        "$type": "number",
+        "$value": 15,
+        "$description": "Titres de section",
+        "$extensions": {
+          "com.figma.variableId": "VariableID:2006:473",
+          "com.figma.scopes": ["ALL_SCOPES"]
+        }
+      },
+      "lg": {
+        "$type": "number",
+        "$value": 18,
+        "$description": "Wordmark / titre page",
+        "$extensions": {
+          "com.figma.variableId": "VariableID:2006:474",
+          "com.figma.scopes": ["ALL_SCOPES"]
+        }
+      },
+      "xl": {
+        "$type": "number",
+        "$value": 32,
+        "$description": "Display greeting",
+        "$extensions": {
+          "com.figma.variableId": "VariableID:2006:475",
+          "com.figma.scopes": ["ALL_SCOPES"]
+        }
+      }
+    },
+    "weight": {
+      "regular": {
+        "$type": "number",
+        "$value": 400,
+        "$description": "Corps & meta",
+        "$extensions": {
+          "com.figma.variableId": "VariableID:2006:476",
+          "com.figma.scopes": ["ALL_SCOPES"]
+        }
+      },
+      "medium": {
+        "$type": "number",
+        "$value": 500,
+        "$description": "Labels nav, boutons, display",
+        "$extensions": {
+          "com.figma.variableId": "VariableID:2006:477",
+          "com.figma.scopes": ["ALL_SCOPES"]
+        }
+      },
+      "semibold": {
+        "$type": "number",
+        "$value": 600,
+        "$description": "Titres cards & sections",
+        "$extensions": {
+          "com.figma.variableId": "VariableID:2006:478",
+          "com.figma.scopes": ["ALL_SCOPES"]
+        }
+      },
+      "bold": {
+        "$type": "number",
+        "$value": 700,
+        "$description": "Wordmark uniquement",
+        "$extensions": {
+          "com.figma.variableId": "VariableID:2006:479",
+          "com.figma.scopes": ["ALL_SCOPES"]
+        }
+      }
+    },
+    "line-height": {
+      "xs": {
+        "$type": "number",
+        "$value": 16,
+        "$description": "Pairé à font/size/xs (12)",
+        "$extensions": {
+          "com.figma.variableId": "VariableID:2006:480",
+          "com.figma.scopes": ["ALL_SCOPES"]
+        }
+      },
+      "sm": {
+        "$type": "number",
+        "$value": 18,
+        "$description": "Pairé à font/size/sm (13)",
+        "$extensions": {
+          "com.figma.variableId": "VariableID:2006:481",
+          "com.figma.scopes": ["ALL_SCOPES"]
+        }
+      },
+      "md": {
+        "$type": "number",
+        "$value": 20,
+        "$description": "Pairé à font/size/md (15)",
+        "$extensions": {
+          "com.figma.variableId": "VariableID:2006:482",
+          "com.figma.scopes": ["ALL_SCOPES"]
+        }
+      },
+      "lg": {
+        "$type": "number",
+        "$value": 24,
+        "$description": "Pairé à font/size/lg (18) — remplace auto",
+        "$extensions": {
+          "com.figma.variableId": "VariableID:2006:483",
+          "com.figma.scopes": ["ALL_SCOPES"]
+        }
+      },
+      "xl": {
+        "$type": "number",
+        "$value": 40,
+        "$description": "Pairé à font/size/xl (32)",
+        "$extensions": {
+          "com.figma.variableId": "VariableID:2006:484",
+          "com.figma.scopes": ["ALL_SCOPES"]
+        }
+      }
+    }
+  },
+  "shadow": {
+    "sm": {
+      "$type": "string",
+      "$value": "0 2px 6px #3C3228",
+      "$description": "Élévation cards — créer aussi un Effect style",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:2006:485",
+        "com.figma.scopes": ["ALL_SCOPES"],
+        "com.figma.type": "string"
+      }
+    },
+    "ai": {
+      "$type": "string",
+      "$value": "0 4px 16px #9B8EC4",
+      "$description": "Glow chat IA — créer aussi un Effect style",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:2006:486",
+        "com.figma.scopes": ["ALL_SCOPES"],
+        "com.figma.type": "string"
+      }
+    }
+  },
+  "$extensions": {
+    "com.figma.modeName": "ordo-primitives"
+  }
+}

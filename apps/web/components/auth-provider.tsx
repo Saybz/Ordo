@@ -1,0 +1,81 @@
+'use client';
+
+import type { AuthUser } from '@ordo/shared-types';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import * as authApi from '@/lib/api/auth';
+import { isUnauthorized } from '@/lib/api/client';
+import { useWhen } from '@/lib/use-when';
+
+type AuthState = {
+  user: AuthUser | null;
+  loading: boolean;
+  refresh: () => Promise<void>;
+  setUser: (user: AuthUser | null) => void;
+  signOut: () => Promise<void>;
+};
+
+const AuthContext = createContext<AuthState | null>(null);
+
+const PUBLIC_PATHS = new Set(['/login']);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [loading, setLoading] = useState(true);
+  const router = useRouter();
+  const pathname = usePathname();
+
+  const refresh = useCallback(async () => {
+    try {
+      const me = await authApi.me();
+      setUser(me);
+    } catch (err) {
+      setUser(null);
+      if (!isUnauthorized(err)) {
+        console.error(err);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useWhen(true, refresh);
+
+  useEffect(() => {
+    if (loading) return;
+    const isPublic = PUBLIC_PATHS.has(pathname);
+    if (!user && !isPublic) {
+      router.replace('/login');
+    } else if (user && isPublic) {
+      router.replace('/');
+    }
+  }, [loading, user, pathname, router]);
+
+  const signOut = useCallback(async () => {
+    try {
+      await authApi.logout();
+    } finally {
+      setUser(null);
+      router.replace('/login');
+    }
+  }, [router]);
+
+  return (
+    <AuthContext.Provider value={{ user, loading, refresh, setUser, signOut }}>
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth(): AuthState {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth must be used within AuthProvider');
+  return ctx;
+}
