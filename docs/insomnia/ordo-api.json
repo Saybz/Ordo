@@ -68,9 +68,7 @@
         "mimeType": "application/json",
         "text": "{\n  \"email\": \"{{ _.email }}\",\n  \"password\": \"{{ _.password }}\",\n  \"displayName\": \"{{ _.displayName }}\"\n}"
       },
-      "headers": [
-        { "name": "Content-Type", "value": "application/json" }
-      ],
+      "headers": [{ "name": "Content-Type", "value": "application/json" }],
       "parameters": []
     },
     {
@@ -84,9 +82,7 @@
         "mimeType": "application/json",
         "text": "{\n  \"email\": \"{{ _.email }}\",\n  \"password\": \"{{ _.password }}\"\n}"
       },
-      "headers": [
-        { "name": "Content-Type", "value": "application/json" }
-      ],
+      "headers": [{ "name": "Content-Type", "value": "application/json" }],
       "parameters": []
     },
     {
@@ -122,9 +118,7 @@
         "mimeType": "application/json",
         "text": "{\n  \"name\": \"Bail\"\n}"
       },
-      "headers": [
-        { "name": "Content-Type", "value": "application/json" }
-      ],
+      "headers": [{ "name": "Content-Type", "value": "application/json" }],
       "parameters": []
     },
     {
@@ -138,9 +132,7 @@
         "mimeType": "application/json",
         "text": "{\n  \"name\": \"Annexes\",\n  \"parentId\": \"{{ _.folder_id }}\"\n}"
       },
-      "headers": [
-        { "name": "Content-Type", "value": "application/json" }
-      ],
+      "headers": [{ "name": "Content-Type", "value": "application/json" }],
       "parameters": []
     },
     {
@@ -176,9 +168,7 @@
         "mimeType": "application/json",
         "text": "{\n  \"name\": \"Bail 2024\"\n}"
       },
-      "headers": [
-        { "name": "Content-Type", "value": "application/json" }
-      ],
+      "headers": [{ "name": "Content-Type", "value": "application/json" }],
       "parameters": []
     },
     {
@@ -192,9 +182,7 @@
         "mimeType": "application/json",
         "text": "{\n  \"parentId\": null\n}"
       },
-      "headers": [
-        { "name": "Content-Type", "value": "application/json" }
-      ],
+      "headers": [{ "name": "Content-Type", "value": "application/json" }],
       "parameters": []
     },
     {
@@ -208,9 +196,7 @@
         "mimeType": "application/json",
         "text": "{\n  \"parentId\": \"{{ _.folder_child_id }}\"\n}"
       },
-      "headers": [
-        { "name": "Content-Type", "value": "application/json" }
-      ],
+      "headers": [{ "name": "Content-Type", "value": "application/json" }],
       "parameters": []
     },
     {
