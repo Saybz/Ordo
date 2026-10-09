@@ -74,3 +74,28 @@ export type UpdateFolderRequest = {
   name?: string;
   parentId?: string | null;
 };
+
+export const documentPaths = {
+  root: 'documents',
+  byId: (id: string) => `documents/${id}`,
+  download: (id: string) => `documents/${id}/download`,
+} as const;
+
+export type ReadingStatus = 'en_analyse' | 'pret' | 'illisible';
+
+/** Document exposé au client — jamais storageKey ni credentials MinIO. */
+export type DocumentSummary = {
+  id: string;
+  title: string;
+  readingStatus: ReadingStatus;
+  favori: boolean;
+  mimeType: string;
+  sizeBytes: number;
+  originalFilename: string;
+  createdAt: string;
+};
+
+export type DocumentDownloadResponse = {
+  url: string;
+  expiresAt: string;
+};

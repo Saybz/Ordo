@@ -8,7 +8,7 @@
       "_id": "wrk_ordo",
       "_type": "workspace",
       "name": "Ordo API",
-      "description": "Auth + Folders (MVP). Activer le cookie jar.",
+      "description": "Auth + Folders + Documents (MVP). Activer le cookie jar.",
       "scope": "collection"
     },
     {
@@ -20,6 +20,7 @@
         "base_url": "http://localhost:3001",
         "folder_id": "REPLACE_FOLDER_ID",
         "folder_child_id": "REPLACE_CHILD_FOLDER_ID",
+        "document_id": "REPLACE_DOCUMENT_ID",
         "email": "ada@example.com",
         "password": "password1",
         "displayName": "Ada"
@@ -46,6 +47,72 @@
       "name": "2 · Folders",
       "environment": {}
     },
+    {
+      "_id": "fld_documents",
+      "_type": "request_group",
+      "parentId": "wrk_ordo",
+      "name": "3 · Documents",
+      "environment": {}
+    },
+    {
+      "_id": "req_document_upload",
+      "_type": "request",
+      "parentId": "fld_documents",
+      "name": "POST documents (multipart)",
+      "method": "POST",
+      "url": "{{ _.base_url }}/documents",
+      "body": {
+        "mimeType": "multipart/form-data",
+        "params": [
+          {
+            "name": "file",
+            "type": "file",
+            "fileName": ""
+          },
+          {
+            "name": "title",
+            "value": "Bail",
+            "type": "text"
+          }
+        ]
+      },
+      "headers": [],
+      "parameters": []
+    },
+    {
+      "_id": "req_document_list",
+      "_type": "request",
+      "parentId": "fld_documents",
+      "name": "GET documents",
+      "method": "GET",
+      "url": "{{ _.base_url }}/documents",
+      "body": {},
+      "headers": [],
+      "parameters": []
+    },
+    {
+      "_id": "req_document_get",
+      "_type": "request",
+      "parentId": "fld_documents",
+      "name": "GET documents/:id",
+      "method": "GET",
+      "url": "{{ _.base_url }}/documents/{{ _.document_id }}",
+      "body": {},
+      "headers": [],
+      "parameters": []
+    },
+    {
+      "_id": "req_document_download",
+      "_type": "request",
+      "parentId": "fld_documents",
+      "name": "GET documents/:id/download",
+      "method": "GET",
+      "url": "{{ _.base_url }}/documents/{{ _.document_id }}/download",
+      "body": {},
+      "headers": [],
+      "parameters": []
+    },
+
     {
       "_id": "req_health",
       "_type": "request",
