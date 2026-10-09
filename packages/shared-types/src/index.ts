@@ -40,3 +40,37 @@ export function toAuthUser(user: AuthUser): AuthUser {
     displayName: user.displayName,
   };
 }
+
+export const folderPaths = {
+  root: 'folders',
+  byId: (id: string) => `folders/${id}`,
+} as const;
+
+/** Folder exposé en liste (pas le sous-arbre Documents). */
+export type FolderSummary = {
+  id: string;
+  name: string;
+  parentId: string | null;
+};
+
+/** Document lié directement à un Folder (liste = liens directs). */
+export type FolderDocumentSummary = {
+  id: string;
+  title: string;
+};
+
+/** Détail Folder : enfants Folder directs + Documents liés en direct. */
+export type FolderDetail = FolderSummary & {
+  children: FolderSummary[];
+  documents: FolderDocumentSummary[];
+};
+
+export type CreateFolderRequest = {
+  name: string;
+  parentId?: string | null;
+};
+
+export type UpdateFolderRequest = {
+  name?: string;
+  parentId?: string | null;
+};
