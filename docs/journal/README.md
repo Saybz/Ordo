@@ -23,6 +23,7 @@ Compte rendu par tranche : ce qui a été livré, pourquoi, et quels problèmes 
 | [004-auth-redis.md](./004-auth-redis.md)           | Auth email/mot de passe + sessions Redis                 | [#3](https://github.com/Saybz/Ordo/issues/3) |
 | [005-folders-cascade.md](./005-folders-cascade.md) | CRUD Folder + cascade → Corbeille                        | [#4](https://github.com/Saybz/Ordo/issues/4) |
 | [006-upload-minio.md](./006-upload-minio.md)       | Upload Document → MinIO                                  | [#7](https://github.com/Saybz/Ordo/issues/7) |
+| [007-corbeille-purge.md](./007-corbeille-purge.md) | Job destruction Corbeille 30 jours                       | [#5](https://github.com/Saybz/Ordo/issues/5) |
 
 ## Template
 

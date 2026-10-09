@@ -1,0 +1,1 @@
+export const CORBEILLE_CONFIG = Symbol('CORBEILLE_CONFIG');

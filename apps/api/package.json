@@ -83,7 +83,8 @@
       "!**/redis.constants.ts",
       "!**/session.tokens.ts",
       "!**/storage.tokens.ts",
-      "!**/s3-compatible.client.ts"
+      "!**/s3-compatible.client.ts",
+      "!**/corbeille.tokens.ts"
     ],
     "coverageDirectory": "../coverage",
     "coverageThreshold": {

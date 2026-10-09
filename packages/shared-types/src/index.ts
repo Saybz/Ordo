@@ -99,3 +99,12 @@ export type DocumentDownloadResponse = {
   url: string;
   expiresAt: string;
 };
+
+export const corbeillePaths = {
+  purge: 'internal/corbeille/purge',
+} as const;
+
+export type CorbeillePurgeResponse = {
+  purged: number;
+  failed: number;
+};
