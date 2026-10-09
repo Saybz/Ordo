@@ -87,6 +87,19 @@ describe('DocumentsService', () => {
     });
   });
 
+  it('lists À vérifier as Documents with at least one open Alerte', async () => {
+    prisma.document.findMany.mockResolvedValue([]);
+    await service.listAVerifier('u1');
+    expect(prisma.document.findMany).toHaveBeenCalledWith({
+      where: {
+        ownerId: 'u1',
+        deletedAt: null,
+        alertes: { some: { dismissedAt: null } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  });
+
   it('download checks ownership then returns a short URL without logging secrets', async () => {
     prisma.document.findFirst.mockResolvedValue({
       id: 'd1',

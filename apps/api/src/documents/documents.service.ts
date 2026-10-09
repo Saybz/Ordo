@@ -89,6 +89,19 @@ export class DocumentsService {
     return documents.map((d) => this.toSummary(d));
   }
 
+  /** Documents avec ≥ 1 Alerte ouverte — vue « À vérifier » / « À votre attention ». */
+  async listAVerifier(ownerId: string): Promise<DocumentSummary[]> {
+    const documents = await this.prisma.document.findMany({
+      where: {
+        ownerId,
+        deletedAt: null,
+        alertes: { some: { dismissedAt: null } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+    return documents.map((d) => this.toSummary(d));
+  }
+
   async get(ownerId: string, documentId: string): Promise<DocumentSummary> {
     const document = await this.requireOwnedActive(ownerId, documentId);
     return this.toSummary(document);

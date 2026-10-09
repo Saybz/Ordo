@@ -79,6 +79,7 @@ export const documentPaths = {
   root: 'documents',
   byId: (id: string) => `documents/${id}`,
   download: (id: string) => `documents/${id}/download`,
+  aVerifier: 'documents/a-verifier',
 } as const;
 
 export type ReadingStatus = 'en_analyse' | 'pret' | 'illisible';
@@ -107,4 +108,25 @@ export const corbeillePaths = {
 export type CorbeillePurgeResponse = {
   purged: number;
   failed: number;
+};
+
+export const alertePaths = {
+  root: 'alertes',
+  dismiss: (id: string) => `alertes/${id}/dismiss`,
+} as const;
+
+/** Alerte exposée au client — cite Document + page, pas de jugement juridique. */
+export type AlerteSummary = {
+  id: string;
+  documentId: string;
+  page: number;
+  message: string;
+  dismissedAt: string | null;
+  createdAt: string;
+};
+
+export type CreateAlerteRequest = {
+  documentId: string;
+  page: number;
+  message: string;
 };

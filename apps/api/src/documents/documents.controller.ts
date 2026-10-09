@@ -43,6 +43,12 @@ export class DocumentsController {
     return this.documents.list(user.id);
   }
 
+  /** Avant `:id` pour ne pas capturer « a-verifier » comme id. */
+  @Get(documentPaths.aVerifier)
+  listAVerifier(@CurrentUser() user: AuthUser): Promise<DocumentSummary[]> {
+    return this.documents.listAVerifier(user.id);
+  }
+
   @Get(`${documentPaths.root}/:id`)
   get(
     @CurrentUser() user: AuthUser,

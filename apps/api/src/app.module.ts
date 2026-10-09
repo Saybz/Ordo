@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AlertesModule } from './alertes/alertes.module';
 import { AuthModule } from './auth/auth.module';
 import { CorbeilleModule } from './corbeille/corbeille.module';
 import { DocumentsModule } from './documents/documents.module';
@@ -16,6 +17,7 @@ import { StorageModule } from './storage/storage.module';
     AuthModule,
     FoldersModule,
     DocumentsModule,
+    AlertesModule,
     CorbeilleModule,
     HealthModule,
   ],
