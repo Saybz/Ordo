@@ -1,5 +1,4 @@
-// Modèle de données Ordo (glossaire : Document, Folder, User, Corbeille).
-// Alerte et storage MinIO arrivent dans des issues ultérieures.
+// Modèle de données Ordo (glossaire : Document, Folder, User, Corbeille, Alerte).
 
 generator client {
   provider = "prisma-client-js"
@@ -26,6 +25,7 @@ model User {
 
   documents Document[]
   folders   Folder[]
+  alertes   Alerte[]
 }
 
 model Document {
@@ -46,6 +46,7 @@ model Document {
 
   owner   User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   folders DocumentFolder[]
+  alertes Alerte[]
 
   @@unique([storageKey])
   @@index([ownerId])
@@ -80,4 +81,22 @@ model DocumentFolder {
 
   @@id([documentId, folderId])
   @@index([folderId])
+}
+
+/// Signal lié à un Document + page. Ouverte = dismissedAt null → Document dans « À vérifier ».
+model Alerte {
+  id          String    @id @default(cuid())
+  documentId  String
+  ownerId     String
+  page        Int
+  message     String
+  dismissedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  owner    User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId, dismissedAt])
+  @@index([documentId])
 }

@@ -4,6 +4,7 @@ describe('DocumentsController', () => {
   const documents = {
     upload: jest.fn(),
     list: jest.fn(),
+    listAVerifier: jest.fn(),
     get: jest.fn(),
     download: jest.fn(),
   };
@@ -33,6 +34,12 @@ describe('DocumentsController', () => {
     await controller.get(user, 'd1');
     expect(documents.list).toHaveBeenCalledWith('u1');
     expect(documents.get).toHaveBeenCalledWith('u1', 'd1');
+  });
+
+  it('lists À vérifier Documents for the current user', async () => {
+    documents.listAVerifier.mockResolvedValue([]);
+    await controller.listAVerifier(user);
+    expect(documents.listAVerifier).toHaveBeenCalledWith('u1');
   });
 
   it('issues a download URL for the current user', async () => {
