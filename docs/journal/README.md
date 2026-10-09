@@ -14,9 +14,17 @@ Compte rendu par tranche : ce qui a été livré, pourquoi, et quels problèmes 
 
 ## Index
 
-| Fichier | Tranche | Issues |
-|---------|---------|--------|
-| [000-socle.md](./000-socle.md) | Socle monorepo, Docker, règles, cadrage produit | — (avant le backlog GitHub) |
+| Fichier                                            | Tranche                                                  | Issues                                       |
+| -------------------------------------------------- | -------------------------------------------------------- | -------------------------------------------- |
+| [000-socle.md](./000-socle.md)                     | Socle monorepo, Docker, règles, cadrage produit          | — (avant le backlog GitHub)                  |
+| [001-ci.md](./001-ci.md)                           | CI GitHub Actions (`pnpm check`)                         | [#1](https://github.com/Saybz/Ordo/issues/1) |
+| [002-ci-pipeline.md](./002-ci-pipeline.md)         | Pipeline feature → dev → main (quality / unit / semgrep) | suite de #1                                  |
+| [003-prisma.md](./003-prisma.md)                   | Prisma User / Document / Folder + M2M                    | [#2](https://github.com/Saybz/Ordo/issues/2) |
+| [004-auth-redis.md](./004-auth-redis.md)           | Auth email/mot de passe + sessions Redis                 | [#3](https://github.com/Saybz/Ordo/issues/3) |
+| [005-folders-cascade.md](./005-folders-cascade.md) | CRUD Folder + cascade → Corbeille                        | [#4](https://github.com/Saybz/Ordo/issues/4) |
+| [006-upload-minio.md](./006-upload-minio.md)       | Upload Document → MinIO                                  | [#7](https://github.com/Saybz/Ordo/issues/7) |
+| [007-corbeille-purge.md](./007-corbeille-purge.md) | Job destruction Corbeille 30 jours                       | [#5](https://github.com/Saybz/Ordo/issues/5) |
+| [008-alertes.md](./008-alertes.md)                 | Alerte + endpoints À vérifier                            | [#6](https://github.com/Saybz/Ordo/issues/6) |
 
 ## Template
 

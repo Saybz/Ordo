@@ -39,4 +39,3 @@ _Avoid_: À vérifier (ce n'est pas un statut de lecture)
 **User**:
 Personne propriétaire de ses Documents et Folders. S'authentifie avec email et mot de passe. A un `displayName` à l'inscription. L'inscription est ouverte (self-register) ; la vérification d'email n'est pas requise en MVP.
 _Avoid_: Compte Particulier, Client, Account
-

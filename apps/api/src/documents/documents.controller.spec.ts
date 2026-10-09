@@ -1,0 +1,53 @@
+import { DocumentsController } from './documents.controller';
+
+describe('DocumentsController', () => {
+  const documents = {
+    upload: jest.fn(),
+    list: jest.fn(),
+    listAVerifier: jest.fn(),
+    get: jest.fn(),
+    download: jest.fn(),
+  };
+  const controller = new DocumentsController(documents as never);
+  const user = { id: 'u1', email: 'ada@example.com', displayName: 'Ada' };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('uploads for the current user', async () => {
+    documents.upload.mockResolvedValue({ id: 'd1', title: 'Bail' });
+    const file = {
+      originalname: 'bail.pdf',
+      mimetype: 'application/pdf',
+      size: 3,
+      buffer: Buffer.from('pdf'),
+    };
+    await controller.upload(user, file, 'Bail');
+    expect(documents.upload).toHaveBeenCalledWith('u1', file, 'Bail');
+  });
+
+  it('lists and gets Documents for the current user', async () => {
+    documents.list.mockResolvedValue([]);
+    documents.get.mockResolvedValue({ id: 'd1' });
+    await controller.list(user);
+    await controller.get(user, 'd1');
+    expect(documents.list).toHaveBeenCalledWith('u1');
+    expect(documents.get).toHaveBeenCalledWith('u1', 'd1');
+  });
+
+  it('lists À vérifier Documents for the current user', async () => {
+    documents.listAVerifier.mockResolvedValue([]);
+    await controller.listAVerifier(user);
+    expect(documents.listAVerifier).toHaveBeenCalledWith('u1');
+  });
+
+  it('issues a download URL for the current user', async () => {
+    documents.download.mockResolvedValue({
+      url: 'http://example/presigned',
+      expiresAt: '2026-10-09T10:01:00.000Z',
+    });
+    await controller.download(user, 'd1');
+    expect(documents.download).toHaveBeenCalledWith('u1', 'd1');
+  });
+});

@@ -7,9 +7,9 @@ apps/web (Next.js, port 3000)
         |
         |  HTTP, plus tard
         v
-apps/api (NestJS, port 3001) ---- packages/shared-types
+apps/api (NestJS + Prisma + auth, port 3001) ---- packages/shared-types
         |
-        |  pas encore branché
+        |  Postgres (Prisma) · Redis (sessions) · MinIO plus tard
         v
 Postgres    MinIO    Redis
 ```
@@ -21,15 +21,62 @@ Node 22. pnpm passe par Corepack, parce que le lien global dans `/usr/local/bin`
 ```sh
 corepack pnpm install
 cp .env.example .env
+ln -sf ../../.env apps/api/.env
 docker compose up -d
+corepack pnpm --filter @ordo/api prisma:migrate:deploy
 corepack pnpm dev
 ```
 
+Prisma lit `apps/api/.env` (d’où le lien vers le `.env` racine, gitignored).
+
 - Web : http://localhost:3000
 - API : http://localhost:3001/health répond `{ "status": "ok" }`
+- Auth : `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` (cookie HTTP-only Redis)
 - Console MinIO : http://localhost:9001
 
-`corepack pnpm check` lance Prettier, lint, types et tests.
+`corepack pnpm check` lance Prettier, lint, types et tests.  
+`check:quality` = format + lint + types. `test:unit` / `test:cov` = tests et couverture API.
+
+## Workflow Git
+
+```text
+feat/…  ──PR (+ CI + review)──►  dev  ──PR promote (CI verify)──►  main
+```
+
+1. Brancher depuis `dev` : `feat/<issue>-<slug>`
+2. Ouvrir une **PR vers `dev`** : c’est le garde-fou (CI + review du code)
+3. Quand `dev` est prêt : **PR `dev` → `main`** pour promouvoir (CI de vérification, pas de re-review ligne à ligne)
+
+`main` = snapshot stable (démo / entretien). `dev` = intégration déjà relue.
+
+## CI
+
+Chaque **pull request** vers `dev` ou `main` lance le workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) :
+
+| Job       | Rôle                                                       |
+| --------- | ---------------------------------------------------------- |
+| `quality` | Prettier, lint, typecheck                                  |
+| `unit`    | Tests monorepo + couverture API (seuil sur le code métier) |
+| `semgrep` | Scan sémantique (OWASP Top 10 + secrets)                   |
+
+La review humaine et les propositions d’amélioration se font sur les **PR vers `dev`**.
+
+### Protection des branches (manuel)
+
+Repo → **Settings** → **Branches** (ou Rulesets) :
+
+**`dev`**
+
+1. Require a pull request before merging
+2. Require status checks : `quality`, `unit`, `semgrep` (après un premier run vert)
+
+**`main`**
+
+1. Require a pull request before merging (depuis `dev`)
+2. Require status checks : `quality`, `unit`, `semgrep`
+3. Pas de push direct
+
+Sans ces règles, la CI tourne quand même ; elle n’empêche pas un merge forcé.
 
 Docker Desktop est installé dans `~/Applications/Docker.app`. Son binaire n'est pas dans le `PATH` tant que l'application n'a pas créé le lien système. En attendant :
 
