@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto';
 import type {
   DocumentDownloadResponse,
   DocumentSummary,
+  UpdateDocumentRequest,
 } from '@ordo/shared-types';
 import { PrismaService } from '../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
@@ -104,6 +105,19 @@ export class DocumentsService {
 
   async get(ownerId: string, documentId: string): Promise<DocumentSummary> {
     const document = await this.requireOwnedActive(ownerId, documentId);
+    return this.toSummary(document);
+  }
+
+  async update(
+    ownerId: string,
+    documentId: string,
+    dto: UpdateDocumentRequest,
+  ): Promise<DocumentSummary> {
+    await this.requireOwnedActive(ownerId, documentId);
+    const document = await this.prisma.document.update({
+      where: { id: documentId },
+      data: { favori: dto.favori },
+    });
     return this.toSummary(document);
   }
 

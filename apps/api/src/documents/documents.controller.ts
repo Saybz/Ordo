@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   Param,
+  Patch,
   Post,
   UploadedFile,
   UseGuards,
@@ -17,6 +18,7 @@ import {
 } from '@ordo/shared-types';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { SessionGuard } from '../auth/session.guard';
+import { UpdateDocumentDto } from './dto/update-document.dto';
 import { DocumentsService, type UploadFile } from './documents.service';
 
 @Controller()
@@ -55,6 +57,15 @@ export class DocumentsController {
     @Param('id') id: string,
   ): Promise<DocumentSummary> {
     return this.documents.get(user.id, id);
+  }
+
+  @Patch(`${documentPaths.root}/:id`)
+  update(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() body: UpdateDocumentDto,
+  ): Promise<DocumentSummary> {
+    return this.documents.update(user.id, id, body);
   }
 
   @Get(`${documentPaths.root}/:id/download`)

@@ -7,6 +7,7 @@ describe('DocumentsController', () => {
     listAVerifier: jest.fn(),
     get: jest.fn(),
     download: jest.fn(),
+    update: jest.fn(),
   };
   const controller = new DocumentsController(documents as never);
   const user = { id: 'u1', email: 'ada@example.com', displayName: 'Ada' };
@@ -40,6 +41,14 @@ describe('DocumentsController', () => {
     documents.listAVerifier.mockResolvedValue([]);
     await controller.listAVerifier(user);
     expect(documents.listAVerifier).toHaveBeenCalledWith('u1');
+  });
+
+  it('updates favori for the current user', async () => {
+    documents.update.mockResolvedValue({ id: 'd1', favori: true });
+    await controller.update(user, 'd1', { favori: true });
+    expect(documents.update).toHaveBeenCalledWith('u1', 'd1', {
+      favori: true,
+    });
   });
 
   it('issues a download URL for the current user', async () => {

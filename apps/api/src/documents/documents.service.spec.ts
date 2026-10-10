@@ -7,6 +7,7 @@ describe('DocumentsService', () => {
       create: jest.fn(),
       findMany: jest.fn(),
       findFirst: jest.fn(),
+      update: jest.fn(),
     },
   };
   const storage = {
@@ -130,5 +131,49 @@ describe('DocumentsService', () => {
     await expect(service.get('u1', 'missing')).rejects.toBeInstanceOf(
       NotFoundException,
     );
+  });
+
+  it('updates favori after ownership check', async () => {
+    prisma.document.findFirst.mockResolvedValue({
+      id: 'd1',
+      title: 'Bail',
+      readingStatus: 'pret',
+      favori: false,
+      mimeType: 'application/pdf',
+      sizeBytes: 12,
+      originalFilename: 'bail.pdf',
+      storageKey: 'users/u1/documents/d1',
+      createdAt: new Date('2026-10-09T10:00:00.000Z'),
+    });
+    prisma.document.update.mockResolvedValue({
+      id: 'd1',
+      title: 'Bail',
+      readingStatus: 'pret',
+      favori: true,
+      mimeType: 'application/pdf',
+      sizeBytes: 12,
+      originalFilename: 'bail.pdf',
+      createdAt: new Date('2026-10-09T10:00:00.000Z'),
+    });
+
+    const result = await service.update('u1', 'd1', { favori: true });
+
+    expect(prisma.document.findFirst).toHaveBeenCalledWith({
+      where: { id: 'd1', ownerId: 'u1', deletedAt: null },
+    });
+    expect(prisma.document.update).toHaveBeenCalledWith({
+      where: { id: 'd1' },
+      data: { favori: true },
+    });
+    expect(result.favori).toBe(true);
+    expect(result).not.toHaveProperty('storageKey');
+  });
+
+  it('returns 404 when toggling favori on a missing Document', async () => {
+    prisma.document.findFirst.mockResolvedValue(null);
+    await expect(
+      service.update('u1', 'missing', { favori: true }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.document.update).not.toHaveBeenCalled();
   });
 });

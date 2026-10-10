@@ -26,6 +26,7 @@ Compte rendu par tranche : ce qui a été livré, pourquoi, et quels problèmes 
 | [007-corbeille-purge.md](./007-corbeille-purge.md) | Job destruction Corbeille 30 jours                       | [#5](https://github.com/Saybz/Ordo/issues/5)   |
 | [008-alertes.md](./008-alertes.md)                 | Alerte + endpoints À vérifier                            | [#6](https://github.com/Saybz/Ordo/issues/6)   |
 | [009-web-mvp-ui.md](./009-web-mvp-ui.md)           | UI web MVP (login, bibliothèque, accueil, upload)        | [#17](https://github.com/Saybz/Ordo/issues/17) |
+| [010-favori-toggle.md](./010-favori-toggle.md)     | Favori : PATCH Document + toggle UI détail               | [#23](https://github.com/Saybz/Ordo/issues/23) |
 
 ## Template
 

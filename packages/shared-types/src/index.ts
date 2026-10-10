@@ -101,6 +101,10 @@ export type DocumentDownloadResponse = {
   expiresAt: string;
 };
 
+export type UpdateDocumentRequest = {
+  favori: boolean;
+};
+
 export const corbeillePaths = {
   purge: 'internal/corbeille/purge',
 } as const;
