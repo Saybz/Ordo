@@ -1,0 +1,57 @@
+/**
+ * Chapitrage du journal (Git + miroir Notion).
+ * Une tranche NNN appartient à la première phase dont `to` ≥ NNN.
+ */
+
+/** @typedef {{ id: string; title: string; from: number; to: number; blurb: string }} Phase */
+
+/** @type {ReadonlyArray<Phase>} */
+export const JOURNAL_PHASES = [
+  {
+    id: 'phase-0-socle',
+    title: 'Phase 0 — Socle',
+    from: 0,
+    to: 0,
+    blurb: 'Monorepo, Docker, règles Cursor, cadrage produit.',
+  },
+  {
+    id: 'phase-1-fondations-api',
+    title: 'Phase 1 — Fondations API',
+    from: 1,
+    to: 8,
+    blurb:
+      'CI, Prisma, auth Redis, Folders, MinIO, purge Corbeille, Alertes (#1–#7).',
+  },
+  {
+    id: 'phase-2-ui-mvp',
+    title: 'Phase 2 — UI web MVP',
+    from: 9,
+    to: 9,
+    blurb: 'Shell, login, bibliothèque lecture, accueil, upload (#17).',
+  },
+  {
+    id: 'phase-3-bibliotheque',
+    title: 'Phase 3 — Bibliothèque complète',
+    from: 10,
+    to: 14,
+    blurb:
+      'Favori, Folders CRUD, emplacement unique, responsive, Corbeille UI (#20).',
+  },
+];
+
+/** @param {string} filename ex. `012-document-folder-link.md` */
+export function trancheNumber(filename) {
+  const m = basenameSafe(filename).match(/^(\d{3})-/);
+  if (!m) return null;
+  return Number(m[1]);
+}
+
+/** @param {number} n */
+export function phaseForTranche(n) {
+  return JOURNAL_PHASES.find((p) => n >= p.from && n <= p.to) ?? null;
+}
+
+function basenameSafe(path) {
+  const parts = path.replace(/\\/g, '/').split('/');
+  return parts[parts.length - 1] ?? path;
+}
