@@ -15,7 +15,7 @@ export function BottomNav({ aVerifierCount = 0 }: BottomNavProps) {
   return (
     <nav
       aria-label="Onglets"
-      className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-30 grid grid-cols-4 gap-1 rounded-3xl border border-[var(--border-default)] bg-[var(--background-elevated)]/95 p-1.5 shadow-lg backdrop-blur md:hidden"
+      className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-30 mx-auto grid max-w-sm grid-cols-4 gap-1 rounded-3xl border border-[var(--border-default)] bg-[var(--background-elevated)]/95 p-1.5 shadow-lg backdrop-blur md:hidden"
     >
       {NAV_ITEMS.map((item) => {
         const active = isNavItemActive(item.href, pathname);
