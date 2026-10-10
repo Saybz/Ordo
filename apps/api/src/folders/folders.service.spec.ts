@@ -1,6 +1,9 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { FoldersService } from './folders.service';
 
+const at = new Date('2026-10-09T10:00:00.000Z');
+const atIso = '2026-10-09T10:00:00.000Z';
+
 describe('FoldersService', () => {
   const tx = {
     folder: {
@@ -43,6 +46,7 @@ describe('FoldersService', () => {
         name: 'Bail',
         parentId: null,
         ownerId: 'u1',
+        updatedAt: at,
       });
 
       const result = await service.create('u1', { name: ' Bail ' });
@@ -50,7 +54,12 @@ describe('FoldersService', () => {
       expect(prisma.folder.create).toHaveBeenCalledWith({
         data: { ownerId: 'u1', name: 'Bail', parentId: null },
       });
-      expect(result).toEqual({ id: 'f1', name: 'Bail', parentId: null });
+      expect(result).toEqual({
+        id: 'f1',
+        name: 'Bail',
+        parentId: null,
+        updatedAt: atIso,
+      });
     });
 
     it('rejects a parent that is not owned by the user', async () => {
@@ -66,32 +75,48 @@ describe('FoldersService', () => {
   describe('list', () => {
     it('returns only the owner Folders as summaries', async () => {
       prisma.folder.findMany.mockResolvedValue([
-        { id: 'f1', name: 'A', parentId: null },
-        { id: 'f2', name: 'B', parentId: 'f1' },
+        { id: 'f1', name: 'A', parentId: null, updatedAt: at },
+        { id: 'f2', name: 'B', parentId: 'f1', updatedAt: at },
       ]);
 
       await expect(service.list('u1')).resolves.toEqual([
-        { id: 'f1', name: 'A', parentId: null },
-        { id: 'f2', name: 'B', parentId: 'f1' },
+        { id: 'f1', name: 'A', parentId: null, updatedAt: atIso },
+        { id: 'f2', name: 'B', parentId: 'f1', updatedAt: atIso },
       ]);
       expect(prisma.folder.findMany).toHaveBeenCalledWith({
         where: { ownerId: 'u1' },
-        select: { id: true, name: true, parentId: true },
+        select: { id: true, name: true, parentId: true, updatedAt: true },
         orderBy: { name: 'asc' },
       });
     });
   });
 
   describe('get', () => {
+    const docFields = {
+      readingStatus: 'pret' as const,
+      favori: false,
+      mimeType: 'application/pdf',
+      sizeBytes: 2048,
+      originalFilename: 'contrat.pdf',
+      createdAt: at,
+      updatedAt: at,
+    };
+
     it('returns direct children and direct Documents only', async () => {
       prisma.folder.findFirst.mockResolvedValue({
         id: 'f1',
         name: 'Root',
         parentId: null,
-        children: [{ id: 'f2', name: 'Child', parentId: 'f1' }],
+        updatedAt: at,
+        children: [{ id: 'f2', name: 'Child', parentId: 'f1', updatedAt: at }],
         documents: [
           {
-            document: { id: 'd1', title: 'Contrat', deletedAt: null },
+            document: {
+              id: 'd1',
+              title: 'Contrat',
+              ...docFields,
+              deletedAt: null,
+            },
           },
         ],
       });
@@ -100,8 +125,23 @@ describe('FoldersService', () => {
         id: 'f1',
         name: 'Root',
         parentId: null,
-        children: [{ id: 'f2', name: 'Child', parentId: 'f1' }],
-        documents: [{ id: 'd1', title: 'Contrat' }],
+        updatedAt: atIso,
+        children: [
+          { id: 'f2', name: 'Child', parentId: 'f1', updatedAt: atIso },
+        ],
+        documents: [
+          {
+            id: 'd1',
+            title: 'Contrat',
+            readingStatus: 'pret',
+            favori: false,
+            mimeType: 'application/pdf',
+            sizeBytes: 2048,
+            originalFilename: 'contrat.pdf',
+            createdAt: atIso,
+            updatedAt: atIso,
+          },
+        ],
       });
     });
 
@@ -110,23 +150,44 @@ describe('FoldersService', () => {
         id: 'f1',
         name: 'Root',
         parentId: null,
+        updatedAt: at,
         children: [],
         documents: [
           {
             document: {
               id: 'd-gone',
               title: 'Corbeille',
+              ...docFields,
+              originalFilename: 'gone.pdf',
               deletedAt: new Date('2026-01-01'),
             },
           },
           {
-            document: { id: 'd-ok', title: 'Actif', deletedAt: null },
+            document: {
+              id: 'd-ok',
+              title: 'Actif',
+              ...docFields,
+              originalFilename: 'actif.pdf',
+              deletedAt: null,
+            },
           },
         ],
       });
 
       const detail = await service.get('u1', 'f1');
-      expect(detail.documents).toEqual([{ id: 'd-ok', title: 'Actif' }]);
+      expect(detail.documents).toEqual([
+        {
+          id: 'd-ok',
+          title: 'Actif',
+          readingStatus: 'pret',
+          favori: false,
+          mimeType: 'application/pdf',
+          sizeBytes: 2048,
+          originalFilename: 'actif.pdf',
+          createdAt: atIso,
+          updatedAt: atIso,
+        },
+      ]);
     });
 
     it('returns 404 when the Folder is missing or not owned', async () => {
@@ -149,11 +210,17 @@ describe('FoldersService', () => {
         id: 'f1',
         name: 'New',
         parentId: null,
+        updatedAt: at,
       });
 
       await expect(
         service.update('u1', 'f1', { name: ' New ' }),
-      ).resolves.toEqual({ id: 'f1', name: 'New', parentId: null });
+      ).resolves.toEqual({
+        id: 'f1',
+        name: 'New',
+        parentId: null,
+        updatedAt: atIso,
+      });
     });
 
     it('rejects moving a Folder under its own descendant', async () => {

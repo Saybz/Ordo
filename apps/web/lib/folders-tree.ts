@@ -26,3 +26,25 @@ export function collectDescendantIds(
   }
   return blocked;
 }
+
+/** Ancêtres du dossier, de la racine vers le parent immédiat (sans le dossier courant). */
+export function buildFolderAncestors(
+  folders: FolderSummary[],
+  folderId: string,
+): FolderSummary[] {
+  const byId = new Map(folders.map((f) => [f.id, f]));
+  const current = byId.get(folderId);
+  if (!current) return [];
+
+  const chain: FolderSummary[] = [];
+  let parentId = current.parentId;
+  const seen = new Set<string>();
+  while (parentId != null && !seen.has(parentId)) {
+    seen.add(parentId);
+    const parent = byId.get(parentId);
+    if (!parent) break;
+    chain.unshift(parent);
+    parentId = parent.parentId;
+  }
+  return chain;
+}

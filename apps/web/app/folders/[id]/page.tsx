@@ -2,10 +2,11 @@
 
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { useCallback, useState } from 'react';
-import { File as FileIcon, Folder, FolderPlus } from 'lucide-react';
+import { useCallback, useMemo, useState } from 'react';
+import { FolderPlus, Search } from 'lucide-react';
 import type { FolderDetail, FolderSummary } from '@ordo/shared-types';
 import { useAuth } from '@/components/auth-provider';
+import { DocumentsTable } from '@/components/documents/documents-table';
 import {
   DeleteFolderDialog,
   FolderNameDialog,
@@ -19,6 +20,7 @@ import {
   listFolders,
   updateFolder,
 } from '@/lib/api/folders';
+import { buildFolderAncestors } from '@/lib/folders-tree';
 import { useWhen } from '@/lib/use-when';
 
 export default function FolderDetailPage() {
@@ -27,6 +29,7 @@ export default function FolderDetailPage() {
   const { user } = useAuth();
   const [folder, setFolder] = useState<FolderDetail | null>(null);
   const [allFolders, setAllFolders] = useState<FolderSummary[]>([]);
+  const [query, setQuery] = useState('');
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [error, setError] = useState<string | null>(null);
   const [renameOpen, setRenameOpen] = useState(false);
@@ -50,27 +53,31 @@ export default function FolderDetailPage() {
 
   useWhen(Boolean(user), load);
 
-  const parentHref =
-    folder?.parentId != null ? `/folders/${folder.parentId}` : '/documents';
+  const ancestors = useMemo(
+    () => (folder ? buildFolderAncestors(allFolders, folder.id) : []),
+    [allFolders, folder],
+  );
+
+  const filteredChildren = useMemo(() => {
+    if (!folder) return [];
+    const q = query.trim().toLowerCase();
+    if (!q) return folder.children;
+    return folder.children.filter((c) => c.name.toLowerCase().includes(q));
+  }, [folder, query]);
+
+  const filteredDocs = useMemo(() => {
+    if (!folder) return [];
+    const q = query.trim().toLowerCase();
+    if (!q) return folder.documents;
+    return folder.documents.filter(
+      (d) =>
+        d.title.toLowerCase().includes(q) ||
+        d.originalFilename.toLowerCase().includes(q),
+    );
+  }, [folder, query]);
 
   return (
     <AppShell onRefresh={() => void load()}>
-      <p className="mb-4 text-sm text-[var(--text-tertiary)]">
-        <Link href="/documents" className="hover:text-[var(--text-brand)]">
-          Documents
-        </Link>
-        {folder?.parentId != null ? (
-          <>
-            {' '}
-            /{' '}
-            <Link href={parentHref} className="hover:text-[var(--text-brand)]">
-              …
-            </Link>
-          </>
-        ) : null}
-        {folder ? ` / ${folder.name}` : null}
-      </p>
-
       {state === 'loading' ? (
         <p className="text-[var(--text-tertiary)]">Chargement…</p>
       ) : state === 'error' || !folder ? (
@@ -79,7 +86,35 @@ export default function FolderDetailPage() {
         </p>
       ) : (
         <>
-          <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+          <nav
+            aria-label="Fil d'Ariane"
+            className="mb-3 text-sm text-[var(--text-tertiary)]"
+          >
+            <Link href="/documents" className="hover:text-[var(--text-brand)]">
+              Documents
+            </Link>
+            {ancestors.map((a) => (
+              <span key={a.id}>
+                {' '}
+                /{' '}
+                <Link
+                  href={`/folders/${a.id}`}
+                  className="hover:text-[var(--text-brand)]"
+                >
+                  {a.name}
+                </Link>
+              </span>
+            ))}
+            <span>
+              {' '}
+              /{' '}
+              <span className="text-[var(--text-secondary)]">
+                {folder.name}
+              </span>
+            </span>
+          </nav>
+
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
             <h1 className="text-3xl font-semibold text-[var(--text-primary)]">
               {folder.name}
             </h1>
@@ -87,102 +122,68 @@ export default function FolderDetailPage() {
               <button
                 type="button"
                 onClick={() => setCreateChildOpen(true)}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 py-2 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]"
+                className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-4 py-2.5 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]"
               >
                 <FolderPlus
                   className="h-4 w-4"
                   strokeWidth={1.75}
                   aria-hidden
                 />
-                Sous-dossier
+                Créer un dossier
               </button>
               <button
                 type="button"
                 onClick={() => setRenameOpen(true)}
-                className="rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 py-2 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]"
+                className="rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 py-2.5 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]"
               >
                 Renommer
               </button>
               <button
                 type="button"
                 onClick={() => setMoveOpen(true)}
-                className="rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 py-2 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]"
+                className="rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 py-2.5 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]"
               >
                 Déplacer
               </button>
               <button
                 type="button"
                 onClick={() => setDeleteOpen(true)}
-                className="rounded-xl border border-[var(--status-error)] px-3 py-2 text-sm font-medium text-[var(--status-error)] hover:bg-[var(--status-error-subtle)]"
+                className="rounded-xl border border-[var(--status-error)] px-3 py-2.5 text-sm font-medium text-[var(--status-error)] hover:bg-[var(--status-error-subtle)]"
               >
                 Supprimer
               </button>
             </div>
           </div>
 
-          <section className="mb-8">
-            <h2 className="mb-3 text-sm font-semibold text-[var(--text-secondary)]">
-              Sous-dossiers
-            </h2>
-            {folder.children.length === 0 ? (
-              <p className="text-sm text-[var(--text-tertiary)]">Aucun</p>
-            ) : (
-              <ul className="space-y-2">
-                {folder.children.map((c) => (
-                  <li key={c.id}>
-                    <Link
-                      href={`/folders/${c.id}`}
-                      className="inline-flex items-center gap-2 text-[var(--text-brand)]"
-                    >
-                      <Folder
-                        aria-hidden
-                        className="h-4 w-4"
-                        strokeWidth={1.75}
-                      />
-                      {c.name}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+          <div className="mb-6 flex flex-wrap gap-3">
+            <label className="flex min-w-[240px] flex-1 items-center gap-2 rounded-full border border-[var(--border-default)] bg-[var(--background-elevated)] px-4 py-2.5 text-sm">
+              <Search
+                aria-hidden
+                className="h-4 w-4 shrink-0 text-[var(--icon-default)]"
+                strokeWidth={1.75}
+              />
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Rechercher dans ce dossier…"
+                className="w-full bg-transparent outline-none focus:outline-none"
+              />
+            </label>
+          </div>
 
-          <section>
-            <h2 className="mb-3 text-sm font-semibold text-[var(--text-secondary)]">
-              Documents
-            </h2>
-            {folder.documents.length === 0 ? (
-              <p className="text-sm text-[var(--text-tertiary)]">
-                Aucun document lié directement à ce dossier.
-              </p>
-            ) : (
-              <ul className="space-y-2">
-                {folder.documents.map((d) => (
-                  <li key={d.id}>
-                    <Link
-                      href={`/documents/${d.id}`}
-                      className="inline-flex items-center gap-3 text-[var(--text-primary)] hover:text-[var(--text-brand)]"
-                    >
-                      <span
-                        aria-hidden
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--status-success-subtle)]"
-                      >
-                        <FileIcon
-                          className="h-4 w-4 text-[var(--icon-brand)]"
-                          strokeWidth={1.75}
-                        />
-                      </span>
-                      {d.title}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+          <DocumentsTable
+            folders={filteredChildren}
+            documents={filteredDocs}
+            emptyMessage={
+              folder.children.length === 0 && folder.documents.length === 0
+                ? 'Ce dossier est vide. Créez un sous-dossier ou liez un document (#22).'
+                : 'Aucun résultat pour cette recherche.'
+            }
+          />
 
           <FolderNameDialog
             open={createChildOpen}
-            title="Créer un sous-dossier"
+            title="Créer un dossier"
             submitLabel="Créer"
             onClose={() => setCreateChildOpen(false)}
             onSubmit={async (name) => {

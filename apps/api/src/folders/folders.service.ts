@@ -40,7 +40,7 @@ export class FoldersService {
   async list(ownerId: string): Promise<FolderSummary[]> {
     const folders = await this.prisma.folder.findMany({
       where: { ownerId },
-      select: { id: true, name: true, parentId: true },
+      select: { id: true, name: true, parentId: true, updatedAt: true },
       orderBy: { name: 'asc' },
     });
     return folders.map((f) => this.toSummary(f));
@@ -53,14 +53,31 @@ export class FoldersService {
         id: true,
         name: true,
         parentId: true,
+        updatedAt: true,
         children: {
-          select: { id: true, name: true, parentId: true },
+          select: {
+            id: true,
+            name: true,
+            parentId: true,
+            updatedAt: true,
+          },
           orderBy: { name: 'asc' },
         },
         documents: {
           select: {
             document: {
-              select: { id: true, title: true, deletedAt: true },
+              select: {
+                id: true,
+                title: true,
+                readingStatus: true,
+                favori: true,
+                mimeType: true,
+                sizeBytes: true,
+                originalFilename: true,
+                createdAt: true,
+                updatedAt: true,
+                deletedAt: true,
+              },
             },
           },
         },
@@ -74,12 +91,20 @@ export class FoldersService {
       id: folder.id,
       name: folder.name,
       parentId: folder.parentId,
+      updatedAt: folder.updatedAt.toISOString(),
       children: folder.children.map((c) => this.toSummary(c)),
       documents: folder.documents
         .filter((link) => link.document.deletedAt === null)
         .map((link) => ({
           id: link.document.id,
           title: link.document.title,
+          readingStatus: link.document.readingStatus,
+          favori: link.document.favori,
+          mimeType: link.document.mimeType,
+          sizeBytes: link.document.sizeBytes,
+          originalFilename: link.document.originalFilename,
+          createdAt: link.document.createdAt.toISOString(),
+          updatedAt: link.document.updatedAt.toISOString(),
         })),
     };
   }
@@ -159,10 +184,15 @@ export class FoldersService {
   private async requireOwnedFolder(
     ownerId: string,
     folderId: string,
-  ): Promise<{ id: string; name: string; parentId: string | null }> {
+  ): Promise<{
+    id: string;
+    name: string;
+    parentId: string | null;
+    updatedAt: Date;
+  }> {
     const folder = await this.prisma.folder.findFirst({
       where: { id: folderId, ownerId },
-      select: { id: true, name: true, parentId: true },
+      select: { id: true, name: true, parentId: true, updatedAt: true },
     });
     if (!folder) {
       throw new NotFoundException('Folder not found');
@@ -227,11 +257,13 @@ export class FoldersService {
     id: string;
     name: string;
     parentId: string | null;
+    updatedAt: Date;
   }): FolderSummary {
     return {
       id: folder.id,
       name: folder.name,
       parentId: folder.parentId,
+      updatedAt: folder.updatedAt.toISOString(),
     };
   }
 }

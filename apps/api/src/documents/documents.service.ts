@@ -148,6 +148,7 @@ export class DocumentsService {
     originalFilename: string;
     storageKey: string;
     createdAt: Date;
+    updatedAt: Date;
   }> {
     const document = await this.prisma.document.findFirst({
       where: { id: documentId, ownerId, deletedAt: null },
@@ -167,6 +168,7 @@ export class DocumentsService {
     sizeBytes: number;
     originalFilename: string;
     createdAt: Date;
+    updatedAt: Date;
   }): DocumentSummary {
     return {
       id: document.id,
@@ -177,6 +179,7 @@ export class DocumentsService {
       sizeBytes: document.sizeBytes,
       originalFilename: document.originalFilename,
       createdAt: document.createdAt.toISOString(),
+      updatedAt: document.updatedAt.toISOString(),
     };
   }
 }

@@ -18,8 +18,9 @@ L’API Folders (#4) et la navigation lecture (#17) existaient ; le client web n
 
 - Client `createFolder` / `updateFolder` / `deleteFolder` (`folderPaths` shared-types)
 - Mes documents : bouton « Créer un dossier » → redirection vers le nouveau dossier
-- Détail dossier : sous-dossier, renommer, déplacer (liste filtrée anti-descendant), supprimer (confirmation par nom + texte Corbeille)
-- Composants modales (`Modal`, `folder-dialogs`) · helper `collectDescendantIds` + test unitaire web
+- Détail dossier : même tableau bibliothèque (Nom / Statut / Taille / Date) + recherche ; fil d’Ariane selon la profondeur ; créer / renommer / déplacer / supprimer
+- `FolderDetail.documents` expose un `DocumentSummary` complet (colonnes alignées)
+- Composants modales (`Modal`, `folder-dialogs`) · helpers arbre Folder + tests web
 
 ## Choix techniques
 

@@ -1,9 +1,8 @@
 'use client';
 
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useMemo, useState } from 'react';
-import { Folder, FolderPlus, Search } from 'lucide-react';
+import { FolderPlus, Search } from 'lucide-react';
 import type { DocumentSummary, FolderSummary } from '@ordo/shared-types';
 import { useAuth } from '@/components/auth-provider';
 import { DocumentsTable } from '@/components/documents/documents-table';
@@ -38,7 +37,13 @@ export default function DocumentsPage() {
 
   useWhen(Boolean(user), load);
 
-  const filtered = useMemo(() => {
+  const filteredFolders = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return folders;
+    return folders.filter((f) => f.name.toLowerCase().includes(q));
+  }, [folders, query]);
+
+  const filteredDocs = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return docs;
     return docs.filter(
@@ -47,30 +52,6 @@ export default function DocumentsPage() {
         d.originalFilename.toLowerCase().includes(q),
     );
   }, [docs, query]);
-
-  const folderRows =
-    folders.length > 0
-      ? folders.map((f) => (
-          <tr
-            key={`folder-${f.id}`}
-            className="border-b border-[var(--border-default)]"
-          >
-            <td className="px-5 py-3" colSpan={4}>
-              <Link
-                href={`/folders/${f.id}`}
-                className="inline-flex items-center gap-2 font-medium text-[var(--text-primary)] hover:text-[var(--text-brand)]"
-              >
-                <Folder
-                  aria-hidden
-                  className="h-4 w-4 text-[var(--icon-brand)]"
-                  strokeWidth={1.75}
-                />
-                {f.name}
-              </Link>
-            </td>
-          </tr>
-        ))
-      : null;
 
   return (
     <AppShell onRefresh={() => void load()}>
@@ -112,8 +93,8 @@ export default function DocumentsPage() {
         </p>
       ) : (
         <DocumentsTable
-          documents={filtered}
-          prefixRows={folderRows}
+          folders={filteredFolders}
+          documents={filteredDocs}
           emptyMessage="Aucun document. Importez-en un depuis la barre du haut."
         />
       )}
