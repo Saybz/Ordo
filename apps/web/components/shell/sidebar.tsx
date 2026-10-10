@@ -6,6 +6,7 @@ import {
   CORBEILLE_ITEM,
   NAV_ITEMS,
   isNavItemActive,
+  navIconFillClass,
   type NavItem,
 } from '@/components/shell/nav-items';
 
@@ -94,7 +95,7 @@ function SidebarLink({
         aria-hidden
         className={`h-4 w-4 shrink-0 ${
           active ? 'text-[var(--icon-brand)]' : 'text-[var(--icon-default)]'
-        }`}
+        } ${navIconFillClass(item, active)}`}
         strokeWidth={1.75}
       />
       <span className={rail ? 'sr-only flex-1 lg:not-sr-only' : 'flex-1'}>

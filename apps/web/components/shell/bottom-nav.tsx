@@ -2,7 +2,11 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { NAV_ITEMS, isNavItemActive } from '@/components/shell/nav-items';
+import {
+  NAV_ITEMS,
+  isNavItemActive,
+  navIconFillClass,
+} from '@/components/shell/nav-items';
 
 type BottomNavProps = {
   aVerifierCount?: number;
@@ -39,7 +43,7 @@ export function BottomNav({ aVerifierCount = 0 }: BottomNavProps) {
                   active
                     ? 'text-[var(--icon-brand)]'
                     : 'text-[var(--icon-default)]'
-                }`}
+                } ${navIconFillClass(item, active)}`}
                 strokeWidth={1.75}
               />
               {count > 0 ? (
