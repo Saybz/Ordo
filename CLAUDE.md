@@ -4,13 +4,20 @@ Assistant administratif personnel. L'application range les documents, signale ce
 
 ## Périmètre du MVP
 
-Accueil, liste de documents, détail. Bibliothèque de fichiers, alertes, recherche, comparaison.
+Livré (`dev`) :
 
-Absent pour l'instant : page Outils PDF, entité Démarche, upload, OCR, IA.
+- **Accueil** : alertes « À votre attention » et documents récents.
+- **Bibliothèque** : « Mes documents » (racine) et Folders en arbre. Un Document a un seul Emplacement ; on le déplace ou on le copie (ADR 004).
+- **Document** : détail, import (PDF, PNG, JPEG, WebP, 20 Mo) vers MinIO, téléchargement par URL signée courte fournie par l'API.
+- **Favoris**, **À vérifier** (Documents avec une Alerte ouverte).
+- **Corbeille** : suppression d'un Document ou d'un Folder, restauration pendant 30 jours, puis destruction par un job d'ops (ADR 003).
+- **Responsive** : ordinateur, tablette (rail), mobile (onglets + tiroir) — `docs/design/responsive.md`.
+
+Absent pour l'instant : OCR, IA (dont « Demander à Ordo »), entité Démarche, page Outils PDF, aperçu PDF intégré, recherche côté serveur (la recherche filtre la page affichée), comparaison.
 
 ## Stack
 
-Monorepo pnpm et Turborepo. `apps/web` Next.js. `apps/api` NestJS + Prisma (User, Document, Folder) + auth sessions Redis. `packages/shared-types` pour les contrats. Postgres, MinIO et Redis via Docker ; MinIO pas encore branché.
+Monorepo pnpm et Turborepo. `apps/web` Next.js. `apps/api` NestJS + Prisma (User, Document, Folder, Alerte) + auth sessions Redis. `packages/shared-types` pour les contrats. Postgres, MinIO et Redis via Docker ; seule l'API parle à MinIO (envoi, copie, URL signées, purge).
 
 ## Interdits
 
@@ -23,11 +30,15 @@ Monorepo pnpm et Turborepo. `apps/web` Next.js. `apps/api` NestJS + Prisma (User
 
 ### Issue tracker
 
-Issues et specs vivent dans GitHub Issues (`Saybz/Ordo`), via `gh`. Voir `docs/agents/issue-tracker.md`.
+Issues et specs vivent dans GitHub Issues (`Saybz/Ordo`), via `gh`. Voir `docs/agents/issue-tracker.md`. Les PR visent `dev` ; `main` étant la branche par défaut, fermer le ticket à la main après le merge.
 
 ### Domain docs
 
-Single-context : `GLOSSARY.md` à la racine, ADRs dans `docs/adr/`. Voir `docs/agents/domain.md`.
+Single-context : `GLOSSARY.md` à la racine, ADRs dans `docs/adr/` (001 monorepo, 002 sessions Redis, 003 cascade Folder et Corbeille, 004 emplacement unique). Voir `docs/agents/domain.md`.
+
+### Design
+
+`docs/design/` : ancrage Figma (`figma.md`), tokens, composants, convention responsive. Skill `ordo-ui` pour tout écran.
 
 ### Journal de bord
 

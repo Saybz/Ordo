@@ -1,15 +1,15 @@
 # Ordo
 
-Assistant administratif personnel. Ce dépôt est le socle : deux applications, trois services locaux, et les règles pour la suite.
+Assistant administratif personnel : une bibliothèque de documents qui signale ce qui compte. Deux applications, trois services locaux, et les règles pour la suite. Périmètre livré et à venir : [`CLAUDE.md`](./CLAUDE.md).
 
 ```text
 apps/web (Next.js, port 3000)
         |
-        |  HTTP, plus tard
+        |  HTTP + cookie de session
         v
 apps/api (NestJS + Prisma + auth, port 3001) ---- packages/shared-types
         |
-        |  Postgres (Prisma) · Redis (sessions) · MinIO plus tard
+        |  Postgres (Prisma) · Redis (sessions) · MinIO (fichiers)
         v
 Postgres    MinIO    Redis
 ```
@@ -104,4 +104,4 @@ Les règles dans `.cursor/rules/` rappellent les interdits à chaque session : p
 
 ## Ce qui est volontairement absent
 
-Pas d'auth, pas d'upload, pas d'OCR, pas d'IA, pas de Prisma, pas de page Outils PDF. Le healthcheck prouve que le socle tourne. La fonctionnalité vient après, une tranche à la fois.
+Pas d'OCR, pas d'IA, pas d'entité Démarche, pas de page Outils PDF. Chaque fonctionnalité arrive en tranche, avec son ticket et son entrée dans [`docs/journal/`](./docs/journal/README.md).
