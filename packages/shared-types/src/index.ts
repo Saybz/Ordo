@@ -51,18 +51,14 @@ export type FolderSummary = {
   id: string;
   name: string;
   parentId: string | null;
-};
-
-/** Document lié directement à un Folder (liste = liens directs). */
-export type FolderDocumentSummary = {
-  id: string;
-  title: string;
+  updatedAt: string;
 };
 
 /** Détail Folder : enfants Folder directs + Documents liés en direct. */
 export type FolderDetail = FolderSummary & {
   children: FolderSummary[];
-  documents: FolderDocumentSummary[];
+  /** Documents liés directement (pas le sous-arbre) — même forme que la bibliothèque. */
+  documents: DocumentSummary[];
 };
 
 export type CreateFolderRequest = {
@@ -94,6 +90,7 @@ export type DocumentSummary = {
   sizeBytes: number;
   originalFilename: string;
   createdAt: string;
+  updatedAt: string;
 };
 
 export type DocumentDownloadResponse = {

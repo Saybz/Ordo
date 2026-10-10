@@ -40,6 +40,7 @@ describe('DocumentsService', () => {
       originalFilename: 'bail.pdf',
       storageKey: 'users/u1/documents/d1',
       createdAt: new Date('2026-10-09T10:00:00.000Z'),
+      updatedAt: new Date('2026-10-09T10:00:00.000Z'),
     });
 
     const result = await service.upload('u1', file, ' Bail ');
@@ -58,6 +59,7 @@ describe('DocumentsService', () => {
       sizeBytes: 12,
       originalFilename: 'bail.pdf',
       createdAt: '2026-10-09T10:00:00.000Z',
+      updatedAt: '2026-10-09T10:00:00.000Z',
     });
     expect(result).not.toHaveProperty('storageKey');
   });
@@ -112,6 +114,7 @@ describe('DocumentsService', () => {
       originalFilename: 'bail.pdf',
       storageKey: 'users/u1/documents/d1',
       createdAt: new Date('2026-10-09T10:00:00.000Z'),
+      updatedAt: new Date('2026-10-09T10:00:00.000Z'),
     });
     storage.presignGetObject.mockReturnValue({
       url: 'http://127.0.0.1:9000/ordo/users/u1/documents/d1?X-Amz-Signature=abc',
@@ -144,6 +147,7 @@ describe('DocumentsService', () => {
       originalFilename: 'bail.pdf',
       storageKey: 'users/u1/documents/d1',
       createdAt: new Date('2026-10-09T10:00:00.000Z'),
+      updatedAt: new Date('2026-10-09T10:00:00.000Z'),
     });
     prisma.document.update.mockResolvedValue({
       id: 'd1',
@@ -154,6 +158,7 @@ describe('DocumentsService', () => {
       sizeBytes: 12,
       originalFilename: 'bail.pdf',
       createdAt: new Date('2026-10-09T10:00:00.000Z'),
+      updatedAt: new Date('2026-10-09T11:00:00.000Z'),
     });
 
     const result = await service.update('u1', 'd1', { favori: true });

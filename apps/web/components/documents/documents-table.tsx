@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { File as FileIcon } from 'lucide-react';
-import type { DocumentSummary } from '@ordo/shared-types';
+import { File as FileIcon, Folder } from 'lucide-react';
+import type { DocumentSummary, FolderSummary } from '@ordo/shared-types';
 import { StatusBadge } from '@/components/ui/status-badge';
 
 function formatBytes(n: number): string {
@@ -18,86 +18,148 @@ function formatDate(iso: string): string {
   });
 }
 
-function DocumentTableRow({ doc }: { doc: DocumentSummary }) {
+const iconPastilleClass =
+  'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg';
+
+type LibraryRowShellProps = {
+  href: string;
+  variant: 'folder' | 'document';
+  icon: ReactNode;
+  title: string;
+  subtitle?: string;
+  status: ReactNode;
+  size: ReactNode;
+  updatedAt: string;
+};
+
+function LibraryRowShell({
+  href,
+  variant,
+  icon,
+  title,
+  subtitle,
+  status,
+  size,
+  updatedAt,
+}: LibraryRowShellProps) {
+  const cardClass =
+    variant === 'folder'
+      ? 'border border-[var(--border-default)] bg-[var(--background-elevated)]'
+      : 'border border-[var(--border-default)] bg-transparent';
+
   return (
-    <tr className="border-b border-[var(--border-default)] last:border-0">
-      <td className="px-5 py-3">
-        <div className="flex items-center gap-3">
+    <Link
+      href={href}
+      className={`grid grid-cols-[minmax(0,1fr)_7rem_5.5rem_7.5rem] items-center gap-3 rounded-2xl px-4 py-3 text-sm transition-colors hover:border-[var(--text-brand)]/40 ${cardClass}`}
+    >
+      <div className="flex min-w-0 items-center gap-3">
+        {icon}
+        <span className="min-w-0">
           <span
-            aria-hidden
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--status-success-subtle)]"
+            className={`block truncate ${
+              variant === 'folder'
+                ? 'font-semibold text-[var(--text-primary)]'
+                : 'font-medium text-[var(--text-primary)]'
+            }`}
           >
-            <FileIcon size={16} strokeWidth={1.75} color="var(--icon-brand)" />
+            {title}
           </span>
-          <Link
-            href={`/documents/${doc.id}`}
-            className="min-w-0 font-medium text-[var(--text-primary)] hover:text-[var(--text-brand)]"
-          >
-            <span className="block truncate">{doc.title}</span>
+          {subtitle ? (
             <span className="mt-0.5 block truncate text-xs font-normal text-[var(--text-tertiary)]">
-              {doc.originalFilename}
+              {subtitle}
             </span>
-          </Link>
-        </div>
-      </td>
-      <td className="px-5 py-3">
-        <StatusBadge status={doc.readingStatus} />
-      </td>
-      <td className="px-5 py-3 text-[var(--text-secondary)]">
-        {formatBytes(doc.sizeBytes)}
-      </td>
-      <td className="px-5 py-3 text-[var(--text-secondary)]">
-        {formatDate(doc.createdAt)}
-      </td>
-    </tr>
+          ) : null}
+        </span>
+      </div>
+      <div className="text-[var(--text-secondary)]">{status}</div>
+      <div className="text-[var(--text-secondary)]">{size}</div>
+      <div className="text-[var(--text-secondary)]">
+        {formatDate(updatedAt)}
+      </div>
+    </Link>
+  );
+}
+
+function FolderLibraryRow({ folder }: { folder: FolderSummary }) {
+  return (
+    <LibraryRowShell
+      href={`/folders/${folder.id}`}
+      variant="folder"
+      title={folder.name}
+      updatedAt={folder.updatedAt}
+      status={<span className="text-[var(--text-tertiary)]">—</span>}
+      size={<span className="text-[var(--text-tertiary)]">—</span>}
+      icon={
+        <span
+          aria-hidden
+          className={`${iconPastilleClass} bg-[var(--action-primary)]`}
+        >
+          <Folder
+            size={16}
+            fill="currentColor"
+            strokeWidth={0}
+            className="text-[var(--text-on-brand)]"
+          />
+        </span>
+      }
+    />
+  );
+}
+
+function DocumentLibraryRow({ doc }: { doc: DocumentSummary }) {
+  return (
+    <LibraryRowShell
+      href={`/documents/${doc.id}`}
+      variant="document"
+      title={doc.title}
+      subtitle={doc.originalFilename}
+      updatedAt={doc.updatedAt}
+      status={<StatusBadge status={doc.readingStatus} />}
+      size={formatBytes(doc.sizeBytes)}
+      icon={
+        <span
+          aria-hidden
+          className={`${iconPastilleClass} bg-[var(--status-success-subtle)]`}
+        >
+          <FileIcon size={16} strokeWidth={1.75} color="var(--icon-brand)" />
+        </span>
+      }
+    />
   );
 }
 
 type DocumentsTableProps = {
   documents: DocumentSummary[];
+  folders?: FolderSummary[];
   emptyMessage: string;
-  /** Lignes avant les documents (ex. dossiers racine sur Mes documents). */
-  prefixRows?: ReactNode;
 };
 
 export function DocumentsTable({
   documents,
+  folders = [],
   emptyMessage,
-  prefixRows,
 }: DocumentsTableProps) {
-  const showEmpty =
-    documents.length === 0 &&
-    (prefixRows == null ||
-      (Array.isArray(prefixRows) && prefixRows.length === 0));
+  const showEmpty = documents.length === 0 && folders.length === 0;
 
   return (
-    <div className="overflow-hidden rounded-3xl border border-[var(--border-default)] bg-[var(--background-elevated)]">
-      <table className="w-full text-left text-sm">
-        <thead className="border-b border-[var(--border-default)] text-[var(--text-tertiary)]">
-          <tr>
-            <th className="px-5 py-3 font-medium">Nom</th>
-            <th className="px-5 py-3 font-medium">Statut</th>
-            <th className="px-5 py-3 font-medium">Taille</th>
-            <th className="px-5 py-3 font-medium">Date d&apos;ajout</th>
-          </tr>
-        </thead>
-        <tbody>
-          {prefixRows}
-          {documents.map((d) => (
-            <DocumentTableRow key={d.id} doc={d} />
-          ))}
-          {showEmpty ? (
-            <tr>
-              <td
-                colSpan={4}
-                className="px-5 py-10 text-center text-[var(--text-tertiary)]"
-              >
-                {emptyMessage}
-              </td>
-            </tr>
-          ) : null}
-        </tbody>
-      </table>
+    <div className="space-y-2">
+      <div className="grid grid-cols-[minmax(0,1fr)_7rem_5.5rem_7.5rem] gap-3 px-4 text-xs font-medium tracking-wide text-[var(--text-tertiary)] uppercase">
+        <span>Nom</span>
+        <span>Statut</span>
+        <span>Taille</span>
+        <span>Modifié</span>
+      </div>
+      {folders.map((f) => (
+        <FolderLibraryRow key={`folder-${f.id}`} folder={f} />
+      ))}
+      {documents.map((d) => (
+        <DocumentLibraryRow key={d.id} doc={d} />
+      ))}
+      {showEmpty ? (
+        <p className="rounded-2xl border border-dashed border-[var(--border-default)] px-5 py-10 text-center text-sm text-[var(--text-tertiary)]">
+          {emptyMessage}
+        </p>
+      ) : null}
     </div>
   );
 }
