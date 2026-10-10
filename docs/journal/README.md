@@ -12,20 +12,39 @@ Compte rendu par tranche : ce qui a été livré, pourquoi, et quels problèmes 
 - **Auteur** : l’agent, en fin de tranche (`ordo-feature`), après que `pnpm check` (ou la partie utile) passe.
 - **Numérotation** : `NNN-slug.md` (`000` = socle, puis `001`, `002`…).
 
-## Index
+## Index (par phase)
+
+Les phases sont définies dans [`phases.mjs`](./phases.mjs) (miroir Notion : une page par phase, tranches en sous-pages).
+
+### Phase 0 — Socle
+
+| Fichier                        | Tranche                                         | Issues                      |
+| ------------------------------ | ----------------------------------------------- | --------------------------- |
+| [000-socle.md](./000-socle.md) | Socle monorepo, Docker, règles, cadrage produit | — (avant le backlog GitHub) |
+
+### Phase 1 — Fondations API (#1–#7)
+
+| Fichier                                            | Tranche                                                  | Issues                                       |
+| -------------------------------------------------- | -------------------------------------------------------- | -------------------------------------------- |
+| [001-ci.md](./001-ci.md)                           | CI GitHub Actions (`pnpm check`)                         | [#1](https://github.com/Saybz/Ordo/issues/1) |
+| [002-ci-pipeline.md](./002-ci-pipeline.md)         | Pipeline feature → dev → main (quality / unit / semgrep) | suite de #1                                  |
+| [003-prisma.md](./003-prisma.md)                   | Prisma User / Document / Folder + M2M                    | [#2](https://github.com/Saybz/Ordo/issues/2) |
+| [004-auth-redis.md](./004-auth-redis.md)           | Auth email/mot de passe + sessions Redis                 | [#3](https://github.com/Saybz/Ordo/issues/3) |
+| [005-folders-cascade.md](./005-folders-cascade.md) | CRUD Folder + cascade → Corbeille                        | [#4](https://github.com/Saybz/Ordo/issues/4) |
+| [006-upload-minio.md](./006-upload-minio.md)       | Upload Document → MinIO                                  | [#7](https://github.com/Saybz/Ordo/issues/7) |
+| [007-corbeille-purge.md](./007-corbeille-purge.md) | Job destruction Corbeille 30 jours                       | [#5](https://github.com/Saybz/Ordo/issues/5) |
+| [008-alertes.md](./008-alertes.md)                 | Alerte + endpoints À vérifier                            | [#6](https://github.com/Saybz/Ordo/issues/6) |
+
+### Phase 2 — UI web MVP (#17)
+
+| Fichier                                  | Tranche                                           | Issues                                         |
+| ---------------------------------------- | ------------------------------------------------- | ---------------------------------------------- |
+| [009-web-mvp-ui.md](./009-web-mvp-ui.md) | UI web MVP (login, bibliothèque, accueil, upload) | [#17](https://github.com/Saybz/Ordo/issues/17) |
+
+### Phase 3 — Bibliothèque complète (#20)
 
 | Fichier                                                      | Tranche                                                  | Issues                                         |
 | ------------------------------------------------------------ | -------------------------------------------------------- | ---------------------------------------------- |
-| [000-socle.md](./000-socle.md)                               | Socle monorepo, Docker, règles, cadrage produit          | — (avant le backlog GitHub)                    |
-| [001-ci.md](./001-ci.md)                                     | CI GitHub Actions (`pnpm check`)                         | [#1](https://github.com/Saybz/Ordo/issues/1)   |
-| [002-ci-pipeline.md](./002-ci-pipeline.md)                   | Pipeline feature → dev → main (quality / unit / semgrep) | suite de #1                                    |
-| [003-prisma.md](./003-prisma.md)                             | Prisma User / Document / Folder + M2M                    | [#2](https://github.com/Saybz/Ordo/issues/2)   |
-| [004-auth-redis.md](./004-auth-redis.md)                     | Auth email/mot de passe + sessions Redis                 | [#3](https://github.com/Saybz/Ordo/issues/3)   |
-| [005-folders-cascade.md](./005-folders-cascade.md)           | CRUD Folder + cascade → Corbeille                        | [#4](https://github.com/Saybz/Ordo/issues/4)   |
-| [006-upload-minio.md](./006-upload-minio.md)                 | Upload Document → MinIO                                  | [#7](https://github.com/Saybz/Ordo/issues/7)   |
-| [007-corbeille-purge.md](./007-corbeille-purge.md)           | Job destruction Corbeille 30 jours                       | [#5](https://github.com/Saybz/Ordo/issues/5)   |
-| [008-alertes.md](./008-alertes.md)                           | Alerte + endpoints À vérifier                            | [#6](https://github.com/Saybz/Ordo/issues/6)   |
-| [009-web-mvp-ui.md](./009-web-mvp-ui.md)                     | UI web MVP (login, bibliothèque, accueil, upload)        | [#17](https://github.com/Saybz/Ordo/issues/17) |
 | [010-favori-toggle.md](./010-favori-toggle.md)               | Favori : PATCH Document + toggle UI détail               | [#23](https://github.com/Saybz/Ordo/issues/23) |
 | [011-folders-ui-crud.md](./011-folders-ui-crud.md)           | UI Folders : créer / renommer / déplacer / supprimer     | [#21](https://github.com/Saybz/Ordo/issues/21) |
 | [012-document-folder-link.md](./012-document-folder-link.md) | Un Document, un Emplacement : déplacer, copier, importer | [#22](https://github.com/Saybz/Ordo/issues/22) |
@@ -72,4 +91,10 @@ NOTION_JOURNAL_PARENT_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
 node scripts/sync-journal-to-notion.mjs docs/journal/000-socle.md --replace
 ```
 
-`--replace` archive l’ancienne page Notion du même titre avant de recréer. Prérequis : `.env` avec `NOTION_TOKEN` et `NOTION_JOURNAL_PARENT_ID` (page connectée à l’intégration).
+`--replace` archive l’ancienne page Notion du même titre avant de recréer **sous la page de phase** (`phases.mjs`). Prérequis : `.env` avec `NOTION_TOKEN` et `NOTION_JOURNAL_PARENT_ID` (page connectée à l’intégration).
+
+Pour (re)chapitrer tout le miroir (phases + resync) :
+
+```sh
+node scripts/reorganize-journal-notion.mjs
+```
