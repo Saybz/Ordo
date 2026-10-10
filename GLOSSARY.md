@@ -9,11 +9,19 @@ Ce que l'utilisateur dépose et consulte dans Ordo : un élément de la biblioth
 _Avoid_: File (terme produit), Fichier (dans l'UI et le glossaire)
 
 **Folder**:
-Conteneur créé par l'utilisateur pour ranger des Documents. Les Folders forment un arbre (un Folder peut avoir un Folder parent). Un Document peut appartenir à plusieurs Folders. Lister un Folder ne montre que les Documents liés directement à ce Folder (pas le sous-arbre). Supprimer un Folder cascade sur ses sous-Folders ; les Documents qui n'appartenaient qu'à ce sous-arbre partent en Corbeille.
+Conteneur créé par l'utilisateur pour ranger des Documents. Les Folders forment un arbre (un Folder peut avoir un Folder parent). Lister un Folder ne montre que les Documents rangés directement dedans (pas le sous-arbre). Supprimer un Folder cascade sur ses sous-Folders ; tous les Documents de ce sous-arbre partent en Corbeille.
 _Avoid_: Favoris, À vérifier, Démarche (ce ne sont pas des Folders ; pas d'entité Démarche en MVP)
 
+**Emplacement**:
+Endroit unique où un Document est rangé : la racine de la bibliothèque (« Mes documents ») ou un seul Folder. Déplacer un Document change son Emplacement ; il quitte l'ancien. Importer depuis un Folder range le Document dans ce Folder uniquement. Favoris et À vérifier montrent des Documents quel que soit leur Emplacement.
+_Avoid_: lien, attacher, « dans plusieurs dossiers »
+
+**Copie**:
+Nouveau Document créé à partir d'un autre, avec son propre contenu et son propre Emplacement. Il garde le titre et le Statut de lecture, mais ni le Favori ni les Alertes. Modifier ou supprimer l'un ne touche pas l'autre. C'est la seule façon d'avoir « le même papier » dans deux Folders.
+_Avoid_: raccourci, alias, lien
+
 **Corbeille**:
-État transitoire d'un Document soft-supprimé avant destruction définitive des octets (rétention 30 jours). Permet de récupérer après une suppression de Folder (ou une suppression directe). L'écran Corbeille n'est pas dans le MVP UI ; la règle existe côté API dès qu'on implémente la suppression.
+État transitoire d'un Document soft-supprimé avant destruction définitive des octets (rétention 30 jours). On y arrive par une suppression directe ou par la suppression d'un Folder. Restaurer remet le Document à son Emplacement, avec son Favori et ses Alertes ; si son Folder a été supprimé entre-temps, il revient à la racine. Un Folder supprimé, lui, ne se restaure pas. La destruction définitive n'est jamais déclenchée par l'utilisateur.
 _Avoid_: suppression immédiate sans filet
 
 **Favori**:

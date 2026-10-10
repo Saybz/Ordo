@@ -1,9 +1,13 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
+  HttpCode,
   Param,
+  Patch,
   Post,
+  Query,
   UploadedFile,
   UseGuards,
   UseInterceptors,
@@ -17,6 +21,8 @@ import {
 } from '@ordo/shared-types';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { SessionGuard } from '../auth/session.guard';
+import { CopyDocumentDto } from './dto/copy-document.dto';
+import { UpdateDocumentDto } from './dto/update-document.dto';
 import { DocumentsService, type UploadFile } from './documents.service';
 
 @Controller()
@@ -34,13 +40,17 @@ export class DocumentsController {
     @CurrentUser() user: AuthUser,
     @UploadedFile() file: UploadFile | undefined,
     @Body('title') title?: string,
+    @Body('folderId') folderId?: string,
   ): Promise<DocumentSummary> {
-    return this.documents.upload(user.id, file, title);
+    return this.documents.upload(user.id, file, title, folderId);
   }
 
   @Get(documentPaths.root)
-  list(@CurrentUser() user: AuthUser): Promise<DocumentSummary[]> {
-    return this.documents.list(user.id);
+  list(
+    @CurrentUser() user: AuthUser,
+    @Query('location') location?: string,
+  ): Promise<DocumentSummary[]> {
+    return this.documents.list(user.id, location);
   }
 
   /** Avant `:id` pour ne pas capturer « a-verifier » comme id. */
@@ -55,6 +65,33 @@ export class DocumentsController {
     @Param('id') id: string,
   ): Promise<DocumentSummary> {
     return this.documents.get(user.id, id);
+  }
+
+  @Patch(`${documentPaths.root}/:id`)
+  update(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() body: UpdateDocumentDto,
+  ): Promise<DocumentSummary> {
+    return this.documents.update(user.id, id, body);
+  }
+
+  @Post(`${documentPaths.root}/:id/copy`)
+  copy(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() body: CopyDocumentDto,
+  ): Promise<DocumentSummary> {
+    return this.documents.copy(user.id, id, body);
+  }
+
+  @Delete(`${documentPaths.root}/:id`)
+  @HttpCode(204)
+  remove(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+  ): Promise<void> {
+    return this.documents.remove(user.id, id);
   }
 
   @Get(`${documentPaths.root}/:id/download`)

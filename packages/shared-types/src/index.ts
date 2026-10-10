@@ -51,18 +51,14 @@ export type FolderSummary = {
   id: string;
   name: string;
   parentId: string | null;
-};
-
-/** Document lié directement à un Folder (liste = liens directs). */
-export type FolderDocumentSummary = {
-  id: string;
-  title: string;
+  updatedAt: string;
 };
 
 /** Détail Folder : enfants Folder directs + Documents liés en direct. */
 export type FolderDetail = FolderSummary & {
   children: FolderSummary[];
-  documents: FolderDocumentSummary[];
+  /** Documents rangés directement dans ce Folder (pas le sous-arbre). */
+  documents: DocumentSummary[];
 };
 
 export type CreateFolderRequest = {
@@ -79,8 +75,12 @@ export const documentPaths = {
   root: 'documents',
   byId: (id: string) => `documents/${id}`,
   download: (id: string) => `documents/${id}/download`,
+  copy: (id: string) => `documents/${id}/copy`,
   aVerifier: 'documents/a-verifier',
 } as const;
+
+/** `GET /documents?location=root` : seulement les Documents sans Folder. Sans paramètre : tous. */
+export type DocumentListLocation = 'root';
 
 export type ReadingStatus = 'en_analyse' | 'pret' | 'illisible';
 
@@ -93,7 +93,10 @@ export type DocumentSummary = {
   mimeType: string;
   sizeBytes: number;
   originalFilename: string;
+  /** Emplacement unique : null = racine « Mes documents ». */
+  folderId: string | null;
   createdAt: string;
+  updatedAt: string;
 };
 
 export type DocumentDownloadResponse = {
@@ -101,9 +104,30 @@ export type DocumentDownloadResponse = {
   expiresAt: string;
 };
 
+/** Au moins un champ. `folderId: null` déplace vers la racine. */
+export type UpdateDocumentRequest = {
+  favori?: boolean;
+  folderId?: string | null;
+};
+
+/** Crée un Document distinct (octets dupliqués) à l'emplacement cible. */
+export type CopyDocumentRequest = {
+  folderId: string | null;
+};
+
 export const corbeillePaths = {
+  root: 'corbeille',
+  restore: (id: string) => `corbeille/${id}/restore`,
   purge: 'internal/corbeille/purge',
 } as const;
+
+/** Document en Corbeille : supprimé le `deletedAt`, détruit définitivement le `purgeAt`. */
+export type CorbeilleItem = DocumentSummary & {
+  /** Nom du Folder d'origine ; null = racine, ou Folder supprimé depuis (restauration à la racine). */
+  folderName: string | null;
+  deletedAt: string;
+  purgeAt: string;
+};
 
 export type CorbeillePurgeResponse = {
   purged: number;

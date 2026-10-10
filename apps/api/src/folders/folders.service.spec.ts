@@ -1,6 +1,9 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { FoldersService } from './folders.service';
 
+const at = new Date('2026-10-09T10:00:00.000Z');
+const atIso = '2026-10-09T10:00:00.000Z';
+
 describe('FoldersService', () => {
   const tx = {
     folder: {
@@ -12,9 +15,6 @@ describe('FoldersService', () => {
     },
     document: {
       updateMany: jest.fn(),
-    },
-    documentFolder: {
-      findMany: jest.fn(),
     },
   };
 
@@ -43,6 +43,7 @@ describe('FoldersService', () => {
         name: 'Bail',
         parentId: null,
         ownerId: 'u1',
+        updatedAt: at,
       });
 
       const result = await service.create('u1', { name: ' Bail ' });
@@ -50,7 +51,12 @@ describe('FoldersService', () => {
       expect(prisma.folder.create).toHaveBeenCalledWith({
         data: { ownerId: 'u1', name: 'Bail', parentId: null },
       });
-      expect(result).toEqual({ id: 'f1', name: 'Bail', parentId: null });
+      expect(result).toEqual({
+        id: 'f1',
+        name: 'Bail',
+        parentId: null,
+        updatedAt: atIso,
+      });
     });
 
     it('rejects a parent that is not owned by the user', async () => {
@@ -66,32 +72,42 @@ describe('FoldersService', () => {
   describe('list', () => {
     it('returns only the owner Folders as summaries', async () => {
       prisma.folder.findMany.mockResolvedValue([
-        { id: 'f1', name: 'A', parentId: null },
-        { id: 'f2', name: 'B', parentId: 'f1' },
+        { id: 'f1', name: 'A', parentId: null, updatedAt: at },
+        { id: 'f2', name: 'B', parentId: 'f1', updatedAt: at },
       ]);
 
       await expect(service.list('u1')).resolves.toEqual([
-        { id: 'f1', name: 'A', parentId: null },
-        { id: 'f2', name: 'B', parentId: 'f1' },
+        { id: 'f1', name: 'A', parentId: null, updatedAt: atIso },
+        { id: 'f2', name: 'B', parentId: 'f1', updatedAt: atIso },
       ]);
       expect(prisma.folder.findMany).toHaveBeenCalledWith({
         where: { ownerId: 'u1' },
-        select: { id: true, name: true, parentId: true },
+        select: { id: true, name: true, parentId: true, updatedAt: true },
         orderBy: { name: 'asc' },
       });
     });
   });
 
   describe('get', () => {
-    it('returns direct children and direct Documents only', async () => {
+    it('returns direct children and active Documents placed in the Folder', async () => {
       prisma.folder.findFirst.mockResolvedValue({
         id: 'f1',
         name: 'Root',
         parentId: null,
-        children: [{ id: 'f2', name: 'Child', parentId: 'f1' }],
+        updatedAt: at,
+        children: [{ id: 'f2', name: 'Child', parentId: 'f1', updatedAt: at }],
         documents: [
           {
-            document: { id: 'd1', title: 'Contrat', deletedAt: null },
+            id: 'd1',
+            title: 'Contrat',
+            readingStatus: 'pret',
+            favori: false,
+            mimeType: 'application/pdf',
+            sizeBytes: 2048,
+            originalFilename: 'contrat.pdf',
+            folderId: 'f1',
+            createdAt: at,
+            updatedAt: at,
           },
         ],
       });
@@ -100,33 +116,31 @@ describe('FoldersService', () => {
         id: 'f1',
         name: 'Root',
         parentId: null,
-        children: [{ id: 'f2', name: 'Child', parentId: 'f1' }],
-        documents: [{ id: 'd1', title: 'Contrat' }],
-      });
-    });
-
-    it('hides soft-deleted Documents from the Folder listing', async () => {
-      prisma.folder.findFirst.mockResolvedValue({
-        id: 'f1',
-        name: 'Root',
-        parentId: null,
-        children: [],
+        updatedAt: atIso,
+        children: [
+          { id: 'f2', name: 'Child', parentId: 'f1', updatedAt: atIso },
+        ],
         documents: [
           {
-            document: {
-              id: 'd-gone',
-              title: 'Corbeille',
-              deletedAt: new Date('2026-01-01'),
-            },
-          },
-          {
-            document: { id: 'd-ok', title: 'Actif', deletedAt: null },
+            id: 'd1',
+            title: 'Contrat',
+            readingStatus: 'pret',
+            favori: false,
+            mimeType: 'application/pdf',
+            sizeBytes: 2048,
+            originalFilename: 'contrat.pdf',
+            folderId: 'f1',
+            createdAt: atIso,
+            updatedAt: atIso,
           },
         ],
       });
 
-      const detail = await service.get('u1', 'f1');
-      expect(detail.documents).toEqual([{ id: 'd-ok', title: 'Actif' }]);
+      const [[query]] = prisma.folder.findFirst.mock.calls as unknown as [
+        [{ where: unknown; select: { documents: { where: unknown } } }],
+      ];
+      expect(query.where).toEqual({ id: 'f1', ownerId: 'u1' });
+      expect(query.select.documents.where).toEqual({ deletedAt: null });
     });
 
     it('returns 404 when the Folder is missing or not owned', async () => {
@@ -149,11 +163,17 @@ describe('FoldersService', () => {
         id: 'f1',
         name: 'New',
         parentId: null,
+        updatedAt: at,
       });
 
       await expect(
         service.update('u1', 'f1', { name: ' New ' }),
-      ).resolves.toEqual({ id: 'f1', name: 'New', parentId: null });
+      ).resolves.toEqual({
+        id: 'f1',
+        name: 'New',
+        parentId: null,
+        updatedAt: atIso,
+      });
     });
 
     it('rejects moving a Folder under its own descendant', async () => {
@@ -182,7 +202,7 @@ describe('FoldersService', () => {
   });
 
   describe('delete', () => {
-    it('soft-deletes Documents that belonged only to the deleted subtree', async () => {
+    it('soft-deletes every active Document of the subtree, then the Folders', async () => {
       tx.folder.findFirst.mockResolvedValue({
         id: 'f1',
         ownerId: 'u1',
@@ -192,16 +212,6 @@ describe('FoldersService', () => {
       tx.folder.findMany
         .mockResolvedValueOnce([{ id: 'f2' }])
         .mockResolvedValueOnce([]);
-      tx.documentFolder.findMany
-        .mockResolvedValueOnce([
-          { documentId: 'd-exclusive' },
-          { documentId: 'd-shared' },
-        ])
-        .mockResolvedValueOnce([
-          { documentId: 'd-exclusive', folderId: 'f1' },
-          { documentId: 'd-shared', folderId: 'f2' },
-          { documentId: 'd-shared', folderId: 'f-outside' },
-        ]);
       tx.document.updateMany.mockResolvedValue({ count: 1 });
       tx.folder.delete.mockResolvedValue({});
 
@@ -210,8 +220,8 @@ describe('FoldersService', () => {
       expect(tx.document.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: {
-            id: { in: ['d-exclusive'] },
             ownerId: 'u1',
+            folderId: { in: ['f1', 'f2'] },
             deletedAt: null,
           },
         }),

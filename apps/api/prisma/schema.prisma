@@ -39,17 +39,21 @@ model Document {
   mimeType         String
   sizeBytes        Int
   originalFilename String
+  /// Emplacement unique (ADR 004) : null = racine « Mes documents ».
+  folderId         String?
   /// Soft-delete Corbeille (ADR 003). Purge = deletedAt + 30 jours (#5).
   deletedAt        DateTime?
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
 
-  owner   User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  folders DocumentFolder[]
+  owner   User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  /// SetNull : un Document en Corbeille dont le Folder est supprimé revient à la racine à la restauration.
+  folder  Folder?  @relation(fields: [folderId], references: [id], onDelete: SetNull)
   alertes Alerte[]
 
   @@unique([storageKey])
   @@index([ownerId])
+  @@index([folderId])
   @@index([deletedAt])
 }
 
@@ -61,26 +65,13 @@ model Folder {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  owner     User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  parent    Folder?          @relation("FolderTree", fields: [parentId], references: [id], onDelete: Restrict)
-  children  Folder[]         @relation("FolderTree")
-  documents DocumentFolder[]
+  owner     User       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  parent    Folder?    @relation("FolderTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children  Folder[]   @relation("FolderTree")
+  documents Document[]
 
   @@index([ownerId])
   @@index([parentId])
-}
-
-/// Lien M2M explicite Document ↔ Folder (liste = liens directs, pas le sous-arbre).
-model DocumentFolder {
-  documentId String
-  folderId   String
-  createdAt  DateTime @default(now())
-
-  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
-  folder   Folder   @relation(fields: [folderId], references: [id], onDelete: Cascade)
-
-  @@id([documentId, folderId])
-  @@index([folderId])
 }
 
 /// Signal lié à un Document + page. Ouverte = dismissedAt null → Document dans « À vérifier ».

@@ -7,6 +7,8 @@ describe('DocumentsController', () => {
     listAVerifier: jest.fn(),
     get: jest.fn(),
     download: jest.fn(),
+    update: jest.fn(),
+    copy: jest.fn(),
   };
   const controller = new DocumentsController(documents as never);
   const user = { id: 'u1', email: 'ada@example.com', displayName: 'Ada' };
@@ -24,7 +26,15 @@ describe('DocumentsController', () => {
       buffer: Buffer.from('pdf'),
     };
     await controller.upload(user, file, 'Bail');
-    expect(documents.upload).toHaveBeenCalledWith('u1', file, 'Bail');
+    expect(documents.upload).toHaveBeenCalledWith(
+      'u1',
+      file,
+      'Bail',
+      undefined,
+    );
+
+    await controller.upload(user, file, undefined, 'f1');
+    expect(documents.upload).toHaveBeenCalledWith('u1', file, undefined, 'f1');
   });
 
   it('lists and gets Documents for the current user', async () => {
@@ -32,14 +42,36 @@ describe('DocumentsController', () => {
     documents.get.mockResolvedValue({ id: 'd1' });
     await controller.list(user);
     await controller.get(user, 'd1');
-    expect(documents.list).toHaveBeenCalledWith('u1');
+    expect(documents.list).toHaveBeenCalledWith('u1', undefined);
     expect(documents.get).toHaveBeenCalledWith('u1', 'd1');
+
+    await controller.list(user, 'root');
+    expect(documents.list).toHaveBeenCalledWith('u1', 'root');
   });
 
   it('lists À vérifier Documents for the current user', async () => {
     documents.listAVerifier.mockResolvedValue([]);
     await controller.listAVerifier(user);
     expect(documents.listAVerifier).toHaveBeenCalledWith('u1');
+  });
+
+  it('updates favori for the current user', async () => {
+    documents.update.mockResolvedValue({ id: 'd1', favori: true });
+    await controller.update(user, 'd1', { favori: true });
+    expect(documents.update).toHaveBeenCalledWith('u1', 'd1', {
+      favori: true,
+    });
+
+    await controller.update(user, 'd1', { folderId: null });
+    expect(documents.update).toHaveBeenCalledWith('u1', 'd1', {
+      folderId: null,
+    });
+  });
+
+  it('copies a Document for the current user', async () => {
+    documents.copy.mockResolvedValue({ id: 'd2' });
+    await controller.copy(user, 'd1', { folderId: 'f1' });
+    expect(documents.copy).toHaveBeenCalledWith('u1', 'd1', { folderId: 'f1' });
   });
 
   it('issues a download URL for the current user', async () => {

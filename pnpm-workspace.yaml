@@ -4,4 +4,7 @@ packages:
 
 minimumReleaseAge: 10080
 trustPolicy: no-downgrade
+# chokidar@4 lost provenance vs older attested builds; blocks any lockfile refresh.
+trustPolicyExclude:
+  - chokidar
 blockExoticSubdeps: true

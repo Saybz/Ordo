@@ -21,6 +21,11 @@ export class StorageService {
     await this.client.putObject(key, body, contentType);
   }
 
+  async copyObject(sourceKey: string, targetKey: string): Promise<void> {
+    await this.ensureBucketOnce();
+    await this.client.copyObject(sourceKey, targetKey);
+  }
+
   async deleteObject(key: string): Promise<void> {
     await this.client.deleteObject(key);
   }

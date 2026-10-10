@@ -1,0 +1,429 @@
+{
+  "background": {
+    "default": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.9803921580314636, 0.9725490212440491, 0.9607843160629272
+        ],
+        "alpha": 1,
+        "hex": "#FAF8F5"
+      },
+      "$description": "→ color/neutral/50 — Fond d’écran app",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:2006:488",
+        "com.figma.scopes": ["ALL_SCOPES"]
+      }
+    },
+    "subtle": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.9529411792755127, 0.9411764740943909, 0.9176470637321472
+        ],
+        "alpha": 1,
+        "hex": "#F3F0EA"
+      },
+      "$description": "→ color/neutral/100 — Sidebar / zones secondaires",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:2006:489",
+        "com.figma.scopes": ["ALL_SCOPES"]
+      }
+    },
+    "elevated": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1, 1, 1],
+        "alpha": 1,
+        "hex": "#FFFFFF"
+      },
+      "$description": "→ color/neutral/0 — Cards, top-bar, rows",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:2006:490",
+        "com.figma.scopes": ["ALL_SCOPES"]
+      }
+    },
+    "selected": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.8980392217636108, 0.886274516582489, 0.8627451062202454
+        ],
+        "alpha": 1,
+        "hex": "#E5E2DC"
+      },
+      "$description": "→ color/brand/50 — Item nav actif",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:2006:491",
+        "com.figma.scopes": ["ALL_SCOPES"]
+      }
+    }
+  },
+  "text": {
+    "primary": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.1725490242242813, 0.1725490242242813, 0.1725490242242813
+        ],
+        "alpha": 1,
+        "hex": "#2C2C2C"
+      },
+      "$description": "→ color/neutral/900 — Titres & labels",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:2006:492",
+        "com.figma.scopes": ["ALL_SCOPES"]
+      }
+    },
+    "secondary": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.3843137323856354, 0.3803921639919281, 0.364705890417099
+        ],
+        "alpha": 1,
+        "hex": "#62615D"
+      },
+      "$description": "→ color/neutral/600 — Descriptions",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:2006:493",
+        "com.figma.scopes": ["ALL_SCOPES"]
+      }
+    },
+    "tertiary": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.5882353186607361, 0.5803921818733215, 0.5607842803001404
+        ],
+        "alpha": 1,
+        "hex": "#96948F"
+      },
+      "$description": "→ color/neutral/500 — Meta / placeholder",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:2006:494",
+        "com.figma.scopes": ["ALL_SCOPES"]
+      }
+    },
+    "on-brand": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1, 1, 1],
+        "alpha": 1,
+        "hex": "#FFFFFF"
+      },
+      "$description": "→ color/neutral/0 — Texte sur bouton primaire",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:2006:495",
+        "com.figma.scopes": ["ALL_SCOPES"]
+      }
+    },
+    "brand": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.29019609093666077, 0.5568627715110779, 0.5568627715110779
+        ],
+        "alpha": 1,
+        "hex": "#4A8E8E"
+      },
+      "$description": "→ color/brand/500 — Liens / nav active",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:2006:496",
+        "com.figma.scopes": ["ALL_SCOPES"]
+      }
+    }
+  },
+  "border": {
+    "default": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.8980392217636108, 0.886274516582489, 0.8627451062202454
+        ],
+        "alpha": 1,
+        "hex": "#E5E2DC"
+      },
+      "$description": "→ color/neutral/200 — Contours UI",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:2006:497",
+        "com.figma.scopes": ["ALL_SCOPES"]
+      }
+    },
+    "strong": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.3843137323856354, 0.3803921639919281, 0.364705890417099
+        ],
+        "alpha": 1,
+        "hex": "#62615D"
+      },
+      "$description": "→ color/neutral/600 — Icônes outline",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:2006:498",
+        "com.figma.scopes": ["ALL_SCOPES"]
+      }
+    }
+  },
+  "action": {
+    "primary": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.29019609093666077, 0.5568627715110779, 0.5568627715110779
+        ],
+        "alpha": 1,
+        "hex": "#4A8E8E"
+      },
+      "$description": "→ color/brand/500 — CTA primaire",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:2006:499",
+        "com.figma.scopes": ["ALL_SCOPES"]
+      }
+    },
+    "primary-hover": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.23529411852359772, 0.4745098054409027, 0.4745098054409027
+        ],
+        "alpha": 1,
+        "hex": "#3C7979"
+      },
+      "$description": "→ color/brand/600 — Hover CTA",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:2006:500",
+        "com.figma.scopes": ["ALL_SCOPES"]
+      }
+    }
+  },
+  "icon": {
+    "default": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.3843137323856354, 0.3803921639919281, 0.364705890417099
+        ],
+        "alpha": 1,
+        "hex": "#62615D"
+      },
+      "$description": "→ color/neutral/600 — Icônes nav",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:2006:501",
+        "com.figma.scopes": ["ALL_SCOPES"]
+      }
+    },
+    "brand": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.29019609093666077, 0.5568627715110779, 0.5568627715110779
+        ],
+        "alpha": 1,
+        "hex": "#4A8E8E"
+      },
+      "$description": "→ color/brand/500 — Icônes actives",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:2006:502",
+        "com.figma.scopes": ["ALL_SCOPES"]
+      }
+    },
+    "on-brand": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1, 1, 1],
+        "alpha": 1,
+        "hex": "#FFFFFF"
+      },
+      "$description": "→ color/neutral/0 — Icônes sur fond brand",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:2006:503",
+        "com.figma.scopes": ["ALL_SCOPES"]
+      }
+    }
+  },
+  "ai": {
+    "default": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.6078431606292725, 0.5568627715110779, 0.7686274647712708
+        ],
+        "alpha": 1,
+        "hex": "#9B8EC4"
+      },
+      "$description": "→ color/ai/500 — Accent IA",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:2006:504",
+        "com.figma.scopes": ["ALL_SCOPES"]
+      }
+    },
+    "subtle": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.9529411792755127, 0.9450980424880981, 0.9686274528503418
+        ],
+        "alpha": 1,
+        "hex": "#F3F1F7"
+      },
+      "$description": "→ color/ai/50 — Fond pastilles IA",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:2006:505",
+        "com.figma.scopes": ["ALL_SCOPES"]
+      }
+    },
+    "border": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.6078431606292725, 0.5568627715110779, 0.7686274647712708
+        ],
+        "alpha": 1,
+        "hex": "#9B8EC4"
+      },
+      "$description": "→ color/ai/500 — Contour chat input",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:2006:506",
+        "com.figma.scopes": ["ALL_SCOPES"]
+      }
+    }
+  },
+  "status": {
+    "success": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.23529411852359772, 0.4745098054409027, 0.4745098054409027
+        ],
+        "alpha": 1,
+        "hex": "#3C7979"
+      },
+      "$description": "→ color/brand/600 — Texte succès",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:2006:507",
+        "com.figma.scopes": ["ALL_SCOPES"]
+      }
+    },
+    "success-subtle": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.9215686321258545, 0.9529411792755127, 0.9529411792755127
+        ],
+        "alpha": 1,
+        "hex": "#EBF3F3"
+      },
+      "$description": "→ color/brand/50 — Fond badge succès",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:2006:508",
+        "com.figma.scopes": ["ALL_SCOPES"]
+      }
+    },
+    "warning": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.7058823704719543, 0.5137255191802979, 0.18039216101169586
+        ],
+        "alpha": 1,
+        "hex": "#B4832E"
+      },
+      "$description": "→ color/warning/600 — Texte warning",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:2006:509",
+        "com.figma.scopes": ["ALL_SCOPES"]
+      }
+    },
+    "warning-subtle": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.9960784316062927, 0.9764705896377563, 0.9254902005195618
+        ],
+        "alpha": 1,
+        "hex": "#FEF9EC"
+      },
+      "$description": "→ color/warning/50 — Fond badge warning",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:2006:510",
+        "com.figma.scopes": ["ALL_SCOPES"]
+      }
+    },
+    "warning-accent": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.8980392217636108, 0.6078431606292725, 0.3607843220233917
+        ],
+        "alpha": 1,
+        "hex": "#E59B5C"
+      },
+      "$description": "→ color/warning/400 — Dot procédure",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:2006:511",
+        "com.figma.scopes": ["ALL_SCOPES"]
+      }
+    },
+    "error": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.7607843279838562, 0.364705890417099, 0.364705890417099
+        ],
+        "alpha": 1,
+        "hex": "#C25D5D"
+      },
+      "$description": "→ color/error/500 — Texte erreur",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:2006:512",
+        "com.figma.scopes": ["ALL_SCOPES"]
+      }
+    },
+    "error-subtle": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.9921568632125854, 0.9490196108818054, 0.9490196108818054
+        ],
+        "alpha": 1,
+        "hex": "#FDF2F2"
+      },
+      "$description": "→ color/error/50 — Fond badge erreur",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:2006:513",
+        "com.figma.scopes": ["ALL_SCOPES"]
+      }
+    }
+  },
+  "$extensions": {
+    "com.figma.modeName": "ordo-semantic"
+  }
+}

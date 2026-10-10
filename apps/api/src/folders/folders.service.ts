@@ -14,7 +14,6 @@ import { PrismaService } from '../prisma/prisma.service';
 type Tx = {
   folder: PrismaService['folder'];
   document: PrismaService['document'];
-  documentFolder: PrismaService['documentFolder'];
 };
 
 @Injectable()
@@ -40,7 +39,7 @@ export class FoldersService {
   async list(ownerId: string): Promise<FolderSummary[]> {
     const folders = await this.prisma.folder.findMany({
       where: { ownerId },
-      select: { id: true, name: true, parentId: true },
+      select: { id: true, name: true, parentId: true, updatedAt: true },
       orderBy: { name: 'asc' },
     });
     return folders.map((f) => this.toSummary(f));
@@ -53,16 +52,31 @@ export class FoldersService {
         id: true,
         name: true,
         parentId: true,
+        updatedAt: true,
         children: {
-          select: { id: true, name: true, parentId: true },
+          select: {
+            id: true,
+            name: true,
+            parentId: true,
+            updatedAt: true,
+          },
           orderBy: { name: 'asc' },
         },
         documents: {
+          where: { deletedAt: null },
           select: {
-            document: {
-              select: { id: true, title: true, deletedAt: true },
-            },
+            id: true,
+            title: true,
+            readingStatus: true,
+            favori: true,
+            mimeType: true,
+            sizeBytes: true,
+            originalFilename: true,
+            folderId: true,
+            createdAt: true,
+            updatedAt: true,
           },
+          orderBy: { createdAt: 'desc' },
         },
       },
     });
@@ -74,13 +88,13 @@ export class FoldersService {
       id: folder.id,
       name: folder.name,
       parentId: folder.parentId,
+      updatedAt: folder.updatedAt.toISOString(),
       children: folder.children.map((c) => this.toSummary(c)),
-      documents: folder.documents
-        .filter((link) => link.document.deletedAt === null)
-        .map((link) => ({
-          id: link.document.id,
-          title: link.document.title,
-        })),
+      documents: folder.documents.map((d) => ({
+        ...d,
+        createdAt: d.createdAt.toISOString(),
+        updatedAt: d.updatedAt.toISOString(),
+      })),
     };
   }
 
@@ -127,6 +141,7 @@ export class FoldersService {
     return this.toSummary(updated);
   }
 
+  /** ADR 003 + 004 : tous les Documents du sous-arbre partent en Corbeille, puis les Folders sont supprimés. */
   async delete(ownerId: string, folderId: string): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       const root = await tx.folder.findFirst({
@@ -137,18 +152,15 @@ export class FoldersService {
       }
 
       const subtreeIds = await this.collectSubtreeIds(tx, ownerId, folderId);
-      const exclusiveIds = await this.findExclusiveDocumentIds(tx, subtreeIds);
 
-      if (exclusiveIds.length > 0) {
-        await tx.document.updateMany({
-          where: {
-            id: { in: exclusiveIds },
-            ownerId,
-            deletedAt: null,
-          },
-          data: { deletedAt: new Date() },
-        });
-      }
+      await tx.document.updateMany({
+        where: {
+          ownerId,
+          folderId: { in: subtreeIds },
+          deletedAt: null,
+        },
+        data: { deletedAt: new Date() },
+      });
 
       for (const id of [...subtreeIds].reverse()) {
         await tx.folder.delete({ where: { id } });
@@ -159,10 +171,15 @@ export class FoldersService {
   private async requireOwnedFolder(
     ownerId: string,
     folderId: string,
-  ): Promise<{ id: string; name: string; parentId: string | null }> {
+  ): Promise<{
+    id: string;
+    name: string;
+    parentId: string | null;
+    updatedAt: Date;
+  }> {
     const folder = await this.prisma.folder.findFirst({
       where: { id: folderId, ownerId },
-      select: { id: true, name: true, parentId: true },
+      select: { id: true, name: true, parentId: true, updatedAt: true },
     });
     if (!folder) {
       throw new NotFoundException('Folder not found');
@@ -188,50 +205,17 @@ export class FoldersService {
     return ids;
   }
 
-  private async findExclusiveDocumentIds(
-    tx: Pick<Tx, 'documentFolder'>,
-    subtreeIds: string[],
-  ): Promise<string[]> {
-    const linked = await tx.documentFolder.findMany({
-      where: { folderId: { in: subtreeIds } },
-      select: { documentId: true },
-    });
-    const candidateIds = [...new Set(linked.map((l) => l.documentId))];
-    if (candidateIds.length === 0) {
-      return [];
-    }
-
-    const allLinks = await tx.documentFolder.findMany({
-      where: { documentId: { in: candidateIds } },
-      select: { documentId: true, folderId: true },
-    });
-
-    const subtree = new Set(subtreeIds);
-    const byDocument = new Map<string, string[]>();
-    for (const link of allLinks) {
-      const folders = byDocument.get(link.documentId) ?? [];
-      folders.push(link.folderId);
-      byDocument.set(link.documentId, folders);
-    }
-
-    const exclusive: string[] = [];
-    for (const [documentId, folderIds] of byDocument) {
-      if (folderIds.every((id) => subtree.has(id))) {
-        exclusive.push(documentId);
-      }
-    }
-    return exclusive;
-  }
-
   private toSummary(folder: {
     id: string;
     name: string;
     parentId: string | null;
+    updatedAt: Date;
   }): FolderSummary {
     return {
       id: folder.id,
       name: folder.name,
       parentId: folder.parentId,
+      updatedAt: folder.updatedAt.toISOString(),
     };
   }
 }
