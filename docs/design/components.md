@@ -5,7 +5,8 @@ Référence visuelle : screenshots dans `screens/` + liens dans `figma.md`. Pas 
 ## Shell
 
 - **Top Bar** : logo Ordo + pastille marque · champ « Demander à Ordo… » (hors MVP fonctionnel) · bouton **Importer** (upload) · `displayName` + avatar
-- **Sidebar** : Accueil · Mes documents · Favoris · À vérifier (badge compteur) · (plus tard) Démarches · Corbeille en bas
+- **Sidebar** : Accueil · Mes documents · Favoris · À vérifier (badge compteur) · (plus tard) Démarches · Corbeille en bas — rail d’icônes en tablette
+- **Bottom Nav** (mobile, hors maquette) : mêmes 4 entrées en onglets, badge sur À vérifier — voir `responsive.md`
 - **Item sidebar** : icône + label · actif (fond teinté) · badge numérique · hover + menu `…` sur items démarches
 
 ## Accueil

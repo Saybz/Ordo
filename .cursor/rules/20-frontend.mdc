@@ -10,6 +10,7 @@ alwaysApply: false
 - Chaque écran prévoit loading, empty, error et success.
 - Le français de l'interface reste celui des maquettes : « En analyse », « Illisible », « À vérifier ».
 - « Prêt » n'a pas de pastille.
+- Chaque écran marche en mobile, tablette et ordinateur (`docs/design/responsive.md`) : vérifié à 375 / 768 / 1280 px.
 
 ```tsx
 // Mauvais : le composant décide qu'un fichier est illisible en lisant son extension

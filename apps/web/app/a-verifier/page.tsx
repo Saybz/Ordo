@@ -34,7 +34,7 @@ export default function AVerifierPage() {
 
   return (
     <AppShell onRefresh={() => void load()}>
-      <h1 className="mb-2 text-3xl font-semibold text-[var(--text-primary)]">
+      <h1 className="mb-2 text-2xl font-semibold md:text-3xl text-[var(--text-primary)]">
         À vérifier
       </h1>
       <p className="mb-6 text-sm text-[var(--text-secondary)]">

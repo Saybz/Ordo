@@ -1,0 +1,57 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { NAV_ITEMS, isNavItemActive } from '@/components/shell/nav-items';
+
+type BottomNavProps = {
+  aVerifierCount?: number;
+};
+
+/** Onglets mobile (< md) : mêmes entrées que la barre latérale. */
+export function BottomNav({ aVerifierCount = 0 }: BottomNavProps) {
+  const pathname = usePathname();
+
+  return (
+    <nav
+      aria-label="Navigation principale"
+      className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-[var(--border-default)] bg-[var(--background-elevated)] pb-[env(safe-area-inset-bottom)] md:hidden"
+    >
+      {NAV_ITEMS.map((item) => {
+        const active = isNavItemActive(item.href, pathname);
+        const Icon = item.icon;
+        const count = item.counted ? aVerifierCount : 0;
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            aria-current={active ? 'page' : undefined}
+            className={`flex flex-col items-center gap-1 px-1 pt-2.5 pb-2 text-[11px] ${
+              active
+                ? 'font-medium text-[var(--text-brand)]'
+                : 'text-[var(--text-secondary)]'
+            }`}
+          >
+            <span className="relative">
+              <Icon
+                aria-hidden
+                className={`h-5 w-5 ${
+                  active
+                    ? 'text-[var(--icon-brand)]'
+                    : 'text-[var(--icon-default)]'
+                }`}
+                strokeWidth={1.75}
+              />
+              {count > 0 ? (
+                <span className="absolute -top-1.5 -right-2.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--action-primary)] px-1 text-[10px] text-[var(--text-on-brand)]">
+                  {count}
+                </span>
+              ) : null}
+            </span>
+            <span className="max-w-full truncate">{item.label}</span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}

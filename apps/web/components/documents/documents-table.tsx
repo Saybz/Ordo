@@ -18,10 +18,11 @@ function formatDate(iso: string): string {
   });
 }
 
+/** Mobile : carte (nom + ⋮). Tablette : sans Taille. Ordinateur : toutes les colonnes. */
 function rowGrid(withActions: boolean): string {
   return withActions
-    ? 'grid-cols-[minmax(0,1fr)_7rem_5.5rem_7.5rem_2.5rem]'
-    : 'grid-cols-[minmax(0,1fr)_7rem_5.5rem_7.5rem]';
+    ? 'grid-cols-[minmax(0,1fr)_2.5rem] md:grid-cols-[minmax(0,1fr)_7rem_7.5rem_2.5rem] lg:grid-cols-[minmax(0,1fr)_7rem_5.5rem_7.5rem_2.5rem]'
+    : 'grid-cols-1 md:grid-cols-[minmax(0,1fr)_7rem_7.5rem] lg:grid-cols-[minmax(0,1fr)_7rem_5.5rem_7.5rem]';
 }
 
 const iconPastilleClass =
@@ -34,6 +35,8 @@ type LibraryRowShellProps = {
   title: string;
   subtitle?: string;
   status: ReactNode;
+  /** Statut repris sous le titre en mobile (colonnes masquées) ; absent pour un Folder. */
+  mobileStatus?: ReactNode;
   size: ReactNode;
   updatedAt: string;
   withActions: boolean;
@@ -47,6 +50,7 @@ function LibraryRowShell({
   title,
   subtitle,
   status,
+  mobileStatus,
   size,
   updatedAt,
   withActions,
@@ -77,15 +81,21 @@ function LibraryRowShell({
             {title}
           </span>
           {subtitle ? (
-            <span className="mt-0.5 block truncate text-xs font-normal text-[var(--text-tertiary)]">
+            <span className="mt-0.5 hidden truncate text-xs font-normal text-[var(--text-tertiary)] md:block">
               {subtitle}
             </span>
           ) : null}
+          <span className="mt-1 flex items-center gap-2 text-xs font-normal text-[var(--text-tertiary)] md:hidden">
+            {mobileStatus}
+            <span>{formatDate(updatedAt)}</span>
+          </span>
         </span>
       </Link>
-      <div className="text-[var(--text-secondary)]">{status}</div>
-      <div className="text-[var(--text-secondary)]">{size}</div>
-      <div className="text-[var(--text-secondary)]">
+      <div className="hidden text-[var(--text-secondary)] md:block">
+        {status}
+      </div>
+      <div className="hidden text-[var(--text-secondary)] lg:block">{size}</div>
+      <div className="hidden text-[var(--text-secondary)] md:block">
         {formatDate(updatedAt)}
       </div>
       {withActions ? <div className="justify-self-end">{action}</div> : null}
@@ -146,6 +156,7 @@ function DocumentLibraryRow({
       subtitle={doc.originalFilename}
       updatedAt={doc.updatedAt}
       status={<StatusBadge status={doc.readingStatus} />}
+      mobileStatus={<StatusBadge status={doc.readingStatus} />}
       size={formatBytes(doc.sizeBytes)}
       icon={
         <span
@@ -184,11 +195,11 @@ export function DocumentsTable({
   return (
     <div className="space-y-2">
       <div
-        className={`grid ${rowGrid(withActions)} gap-3 px-4 text-xs font-medium tracking-wide text-[var(--text-tertiary)] uppercase`}
+        className={`hidden md:grid ${rowGrid(withActions)} gap-3 px-4 text-xs font-medium tracking-wide text-[var(--text-tertiary)] uppercase`}
       >
         <span>Nom</span>
         <span>Statut</span>
-        <span>Taille</span>
+        <span className="hidden lg:block">Taille</span>
         <span>Modifié</span>
         {withActions ? <span className="sr-only">Actions</span> : null}
       </div>

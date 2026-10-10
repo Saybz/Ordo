@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useMemo, useState } from 'react';
-import { FolderPlus, Search } from 'lucide-react';
+import { FolderInput, FolderPlus, Pencil, Search, Trash2 } from 'lucide-react';
 import type { FolderDetail, FolderSummary } from '@ordo/shared-types';
 import { useAuth } from '@/components/auth-provider';
 import { DocumentLocationActions } from '@/components/documents/document-location-actions';
@@ -16,6 +16,7 @@ import {
   MoveFolderDialog,
 } from '@/components/folders/folder-dialogs';
 import { AppShell } from '@/components/shell/app-shell';
+import { RowMenu } from '@/components/ui/row-menu';
 import {
   createFolder,
   deleteFolder,
@@ -118,7 +119,7 @@ export default function FolderDetailPage() {
           </nav>
 
           <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-            <h1 className="text-3xl font-semibold text-[var(--text-primary)]">
+            <h1 className="text-2xl font-semibold md:text-3xl text-[var(--text-primary)]">
               {folder.name}
             </h1>
             <div className="flex flex-wrap gap-2">
@@ -139,27 +140,53 @@ export default function FolderDetailPage() {
                 />
                 Créer un dossier
               </button>
-              <button
-                type="button"
-                onClick={() => setRenameOpen(true)}
-                className="rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 py-2.5 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]"
-              >
-                Renommer
-              </button>
-              <button
-                type="button"
-                onClick={() => setMoveOpen(true)}
-                className="rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 py-2.5 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]"
-              >
-                Déplacer
-              </button>
-              <button
-                type="button"
-                onClick={() => setDeleteOpen(true)}
-                className="rounded-xl border border-[var(--status-error)] px-3 py-2.5 text-sm font-medium text-[var(--status-error)] hover:bg-[var(--status-error-subtle)]"
-              >
-                Supprimer
-              </button>
+              <div className="hidden gap-2 md:flex">
+                <button
+                  type="button"
+                  onClick={() => setRenameOpen(true)}
+                  className="rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 py-2.5 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]"
+                >
+                  Renommer
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMoveOpen(true)}
+                  className="rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 py-2.5 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]"
+                >
+                  Déplacer
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDeleteOpen(true)}
+                  className="rounded-xl border border-[var(--status-error)] px-3 py-2.5 text-sm font-medium text-[var(--status-error)] hover:bg-[var(--status-error-subtle)]"
+                >
+                  Supprimer
+                </button>
+              </div>
+              <RowMenu
+                label={`Actions du dossier ${folder.name}`}
+                items={[
+                  {
+                    label: 'Renommer',
+                    icon: <Pencil className="h-4 w-4 shrink-0" aria-hidden />,
+                    onSelect: () => setRenameOpen(true),
+                  },
+                  {
+                    label: 'Déplacer vers…',
+                    icon: (
+                      <FolderInput className="h-4 w-4 shrink-0" aria-hidden />
+                    ),
+                    onSelect: () => setMoveOpen(true),
+                  },
+                  {
+                    label: 'Supprimer',
+                    icon: <Trash2 className="h-4 w-4 shrink-0" aria-hidden />,
+                    onSelect: () => setDeleteOpen(true),
+                    tone: 'danger',
+                  },
+                ]}
+                className="md:hidden"
+              />
             </div>
           </div>
 

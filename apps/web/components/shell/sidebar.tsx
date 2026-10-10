@@ -2,40 +2,30 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Clock, Folder, LayoutGrid, Star, type LucideIcon } from 'lucide-react';
-
-const NAV: ReadonlyArray<{
-  href: string;
-  label: string;
-  icon: LucideIcon;
-}> = [
-  { href: '/', label: 'Accueil', icon: LayoutGrid },
-  { href: '/documents', label: 'Mes documents', icon: Folder },
-  { href: '/favoris', label: 'Favoris', icon: Star },
-  { href: '/a-verifier', label: 'À vérifier', icon: Clock },
-];
+import { NAV_ITEMS, isNavItemActive } from '@/components/shell/nav-items';
 
 type SidebarProps = {
   aVerifierCount?: number;
 };
 
+/** Tablette : rail d'icônes. Ordinateur : libellés complets. Mobile : remplacée par `BottomNav`. */
 export function Sidebar({ aVerifierCount = 0 }: SidebarProps) {
   const pathname = usePathname();
 
   return (
-    <aside className="flex h-full min-h-0 w-60 shrink-0 flex-col self-stretch bg-[var(--background-subtle)] px-3 py-4">
+    <aside className="hidden h-full min-h-0 w-16 shrink-0 flex-col self-stretch bg-[var(--background-subtle)] px-2 py-4 md:flex lg:w-60 lg:px-3">
       <nav className="flex flex-1 flex-col gap-1">
-        {NAV.map((item) => {
-          const active =
-            item.href === '/'
-              ? pathname === '/'
-              : pathname.startsWith(item.href);
+        {NAV_ITEMS.map((item) => {
+          const active = isNavItemActive(item.href, pathname);
           const Icon = item.icon;
+          const count = item.counted ? aVerifierCount : 0;
           return (
             <Link
               key={item.href}
               href={item.href}
-              className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm ${
+              title={item.label}
+              aria-current={active ? 'page' : undefined}
+              className={`relative flex items-center justify-center gap-3 rounded-xl px-3 py-2.5 text-sm lg:justify-start ${
                 active
                   ? 'bg-[var(--background-selected)] font-medium text-[var(--text-brand)]'
                   : 'text-[var(--text-secondary)] hover:bg-[var(--background-selected)]/60'
@@ -50,10 +40,12 @@ export function Sidebar({ aVerifierCount = 0 }: SidebarProps) {
                 }`}
                 strokeWidth={1.75}
               />
-              <span className="flex-1">{item.label}</span>
-              {item.href === '/a-verifier' && aVerifierCount > 0 ? (
-                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--action-primary)] px-1.5 text-xs text-[var(--text-on-brand)]">
-                  {aVerifierCount}
+              <span className="sr-only flex-1 lg:not-sr-only">
+                {item.label}
+              </span>
+              {count > 0 ? (
+                <span className="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--action-primary)] px-1 text-[10px] text-[var(--text-on-brand)] lg:static lg:h-5 lg:min-w-5 lg:px-1.5 lg:text-xs">
+                  {count}
                 </span>
               ) : null}
             </Link>
