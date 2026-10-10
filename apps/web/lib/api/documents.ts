@@ -2,6 +2,7 @@ import {
   documentPaths,
   type DocumentDownloadResponse,
   type DocumentSummary,
+  type UpdateDocumentRequest,
 } from '@ordo/shared-types';
 import { apiFetch } from './client';
 
@@ -17,6 +18,16 @@ export function listAVerifier(): Promise<DocumentSummary[]> {
 
 export function getDocument(id: string): Promise<DocumentSummary> {
   return apiFetch<DocumentSummary>(documentPaths.byId(id), { method: 'GET' });
+}
+
+export function updateDocument(
+  id: string,
+  body: UpdateDocumentRequest,
+): Promise<DocumentSummary> {
+  return apiFetch<DocumentSummary>(documentPaths.byId(id), {
+    method: 'PATCH',
+    body,
+  });
 }
 
 export function downloadDocument(

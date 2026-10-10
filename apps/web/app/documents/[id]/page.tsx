@@ -8,7 +8,11 @@ import type { DocumentSummary } from '@ordo/shared-types';
 import { useAuth } from '@/components/auth-provider';
 import { AppShell } from '@/components/shell/app-shell';
 import { StatusBadge } from '@/components/ui/status-badge';
-import { downloadDocument, getDocument } from '@/lib/api/documents';
+import {
+  downloadDocument,
+  getDocument,
+  updateDocument,
+} from '@/lib/api/documents';
 import { useWhen } from '@/lib/use-when';
 
 export default function DocumentDetailPage() {
@@ -17,6 +21,8 @@ export default function DocumentDetailPage() {
   const [doc, setDoc] = useState<DocumentSummary | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [error, setError] = useState<string | null>(null);
+  const [favoriPending, setFavoriPending] = useState(false);
+  const [favoriError, setFavoriError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -31,6 +37,21 @@ export default function DocumentDetailPage() {
   }, [id]);
 
   useWhen(Boolean(user), load);
+
+  async function onToggleFavori() {
+    if (!doc || !id || favoriPending) return;
+    setFavoriPending(true);
+    setFavoriError(null);
+    try {
+      setDoc(await updateDocument(id, { favori: !doc.favori }));
+    } catch (err) {
+      setFavoriError(
+        err instanceof Error ? err.message : 'Impossible de modifier le favori',
+      );
+    } finally {
+      setFavoriPending(false);
+    }
+  }
 
   async function onDownload() {
     if (!id) return;
@@ -65,16 +86,33 @@ export default function DocumentDetailPage() {
               <h1 className="text-3xl font-semibold text-[var(--text-primary)]">
                 {doc.title}
               </h1>
-              {doc.favori ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-default)] px-3 py-1.5 text-sm text-[var(--text-secondary)]">
+              <div className="flex flex-col items-end gap-1">
+                <button
+                  type="button"
+                  onClick={() => void onToggleFavori()}
+                  disabled={favoriPending}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-4 py-2.5 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] disabled:cursor-not-allowed disabled:opacity-60"
+                >
                   <Star
                     aria-hidden
-                    className="h-3.5 w-3.5 fill-[var(--status-warning-accent)] text-[var(--status-warning-accent)]"
+                    className={
+                      doc.favori
+                        ? 'h-4 w-4 fill-[var(--status-warning-accent)] text-[var(--status-warning-accent)]'
+                        : 'h-4 w-4 text-[var(--text-secondary)]'
+                    }
                     strokeWidth={1.75}
                   />
-                  Favori
-                </span>
-              ) : null}
+                  {doc.favori ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+                </button>
+                {favoriError ? (
+                  <p
+                    className="text-xs text-[var(--status-error)]"
+                    role="alert"
+                  >
+                    {favoriError}
+                  </p>
+                ) : null}
+              </div>
             </div>
 
             <section className="rounded-3xl border border-[var(--border-default)] bg-[var(--background-elevated)] p-6">
