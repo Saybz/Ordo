@@ -30,6 +30,7 @@ Compte rendu par tranche : ce qui a été livré, pourquoi, et quels problèmes 
 | [011-folders-ui-crud.md](./011-folders-ui-crud.md)           | UI Folders : créer / renommer / déplacer / supprimer     | [#21](https://github.com/Saybz/Ordo/issues/21) |
 | [012-document-folder-link.md](./012-document-folder-link.md) | Un Document, un Emplacement : déplacer, copier, importer | [#22](https://github.com/Saybz/Ordo/issues/22) |
 | [013-responsive-shell.md](./013-responsive-shell.md)         | Responsive mobile et tablette : cadre + bibliothèque     | [#29](https://github.com/Saybz/Ordo/issues/29) |
+| [014-corbeille-ui.md](./014-corbeille-ui.md)                 | Supprimer un Document, Corbeille, restaurer              | [#24](https://github.com/Saybz/Ordo/issues/24) |
 
 ## Template
 

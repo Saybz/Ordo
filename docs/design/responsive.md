@@ -17,7 +17,8 @@ Seuils Tailwind par défaut, rien de personnalisé :
 ## Cadre de l’app
 
 - **Navigation** : ordinateur = barre latérale avec libellés (`Sidebar`) ; tablette = rail d’icônes (libellé en `title` et `sr-only`) ; mobile = onglets en bas (`BottomNav`). Les entrées viennent d’une seule liste (`nav-items.ts`). Un dossier ou un détail Document garde « Mes documents » actif.
-- **Barre du haut mobile** : logo, Importer en icône (`aria-label`), avatar = bouton de déconnexion. « Demander à Ordo » est masqué sous `md`.
+- **Corbeille** : bas de la barre latérale (ordinateur, rail) ; sur mobile, dans le menu de l’avatar — les onglets restent à quatre.
+- **Barre du haut mobile** : logo, Importer en icône (`aria-label`), avatar = menu du compte (Corbeille, Se déconnecter). « Demander à Ordo » est masqué sous `md`.
 - **Marges de page** : `px-4` mobile, `px-6` tablette, `px-10` ordinateur ; `pb-28` en mobile pour ne pas passer sous les onglets.
 - **Titres de page** : `text-2xl` mobile, `text-3xl` dès `md`.
 

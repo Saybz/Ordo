@@ -1,9 +1,11 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
-import { CirclePlus, Sparkles } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
+import { CirclePlus, LogOut, Sparkles, Trash2 } from 'lucide-react';
 import { useAuth } from '@/components/auth-provider';
 import { ImportButton } from '@/components/documents/import-button';
+import { CORBEILLE_ITEM } from '@/components/shell/nav-items';
+import { RowMenu } from '@/components/ui/row-menu';
 
 type TopBarProps = {
   onUploaded?: () => void;
@@ -18,6 +20,7 @@ function folderIdFromPath(pathname: string): string | undefined {
 export function TopBar({ onUploaded }: TopBarProps) {
   const { user, signOut } = useAuth();
   const pathname = usePathname();
+  const router = useRouter();
   const folderId = folderIdFromPath(pathname);
 
   return (
@@ -47,21 +50,40 @@ export function TopBar({ onUploaded }: TopBarProps) {
         <ImportButton folderId={folderId} onUploaded={onUploaded} />
       </div>
 
-      <button
-        type="button"
-        onClick={() => void signOut()}
-        className="flex shrink-0 cursor-pointer items-center gap-2 text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-        title="Se déconnecter"
-      >
-        <span className="hidden md:inline">{user?.displayName ?? '…'}</span>
-        <span className="sr-only md:hidden">Se déconnecter</span>
-        <span
-          aria-hidden
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--background-subtle)] text-xs font-medium text-[var(--text-secondary)]"
-        >
-          {(user?.displayName ?? '?').slice(0, 1).toUpperCase()}
-        </span>
-      </button>
+      <RowMenu
+        label="Menu du compte"
+        className="shrink-0"
+        trigger={{
+          className:
+            'flex cursor-pointer items-center gap-2 rounded-full text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+          content: (
+            <>
+              <span className="hidden md:inline">
+                {user?.displayName ?? '…'}
+              </span>
+              <span
+                aria-hidden
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--background-subtle)] text-xs font-medium text-[var(--text-secondary)]"
+              >
+                {(user?.displayName ?? '?').slice(0, 1).toUpperCase()}
+              </span>
+            </>
+          ),
+        }}
+        items={[
+          {
+            label: CORBEILLE_ITEM.label,
+            icon: <Trash2 className="h-4 w-4 shrink-0" aria-hidden />,
+            onSelect: () => router.push(CORBEILLE_ITEM.href),
+            className: 'md:hidden',
+          },
+          {
+            label: 'Se déconnecter',
+            icon: <LogOut className="h-4 w-4 shrink-0" aria-hidden />,
+            onSelect: () => void signOut(),
+          },
+        ]}
+      />
     </header>
   );
 }

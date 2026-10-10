@@ -48,6 +48,11 @@ export function updateDocument(
   });
 }
 
+/** Met le Document en Corbeille (restaurable 30 jours). */
+export function deleteDocument(id: string): Promise<void> {
+  return apiFetch<void>(documentPaths.byId(id), { method: 'DELETE' });
+}
+
 export function downloadDocument(
   id: string,
 ): Promise<DocumentDownloadResponse> {

@@ -21,7 +21,7 @@ Nouveau Document créé à partir d'un autre, avec son propre contenu et son pro
 _Avoid_: raccourci, alias, lien
 
 **Corbeille**:
-État transitoire d'un Document soft-supprimé avant destruction définitive des octets (rétention 30 jours). Permet de récupérer après une suppression de Folder (ou une suppression directe). L'écran Corbeille n'est pas dans le MVP UI ; la règle existe côté API dès qu'on implémente la suppression.
+État transitoire d'un Document soft-supprimé avant destruction définitive des octets (rétention 30 jours). On y arrive par une suppression directe ou par la suppression d'un Folder. Restaurer remet le Document à son Emplacement, avec son Favori et ses Alertes ; si son Folder a été supprimé entre-temps, il revient à la racine. Un Folder supprimé, lui, ne se restaure pas. La destruction définitive n'est jamais déclenchée par l'utilisateur.
 _Avoid_: suppression immédiate sans filet
 
 **Favori**:

@@ -4,7 +4,8 @@ Référence visuelle : screenshots dans `screens/` + liens dans `figma.md`. Pas 
 
 ## Shell
 
-- **Top Bar** : logo Ordo + pastille marque · champ « Demander à Ordo… » (hors MVP fonctionnel) · bouton **Importer** (upload) · `displayName` + avatar
+- **Top Bar** : logo Ordo + pastille marque · champ « Demander à Ordo… » (hors MVP fonctionnel) · bouton **Importer** (upload) · `displayName` + avatar = menu du compte (Corbeille en mobile, Se déconnecter)
+- **Bandeau** (`ToastProvider`, hors maquette) : message court en bas d’écran, 6 s, action optionnelle (« Annuler » après suppression, « Ouvrir » après restauration) ; au-dessus des onglets en mobile
 - **Sidebar** : Accueil · Mes documents · Favoris · À vérifier (badge compteur) · (plus tard) Démarches · Corbeille en bas — rail d’icônes en tablette
 - **Bottom Nav** (mobile, hors maquette) : mêmes 4 entrées en onglets, badge sur À vérifier — voir `responsive.md`
 - **Item sidebar** : icône + label · actif (fond teinté) · badge numérique · hover + menu `…` sur items démarches
@@ -20,12 +21,18 @@ Référence visuelle : screenshots dans `screens/` + liens dans `figma.md`. Pas 
 - Titre Mes documents · bouton secondaire « Créer un dossier » (#21)
 - Recherche locale + filtres Statut / Type (filtres API limités en MVP : statut lecture + favori / à vérifier)
 - Fil d’Ariane Folder · tableau Nom / Statut / Taille / Modifié / Actions
-- Ligne **document** ou Folder · menu flottant **⋮** en bout de ligne : document → Déplacer vers… / Copier vers… ; Folder → Déplacer vers… / Supprimer (confirmation par le nom ; sélecteur de chemin « Impôts / 2026 », racine en premier)
+- Ligne **document** ou Folder · menu flottant **⋮** en bout de ligne : document → Déplacer vers… / Copier vers… / Supprimer (confirmation, puis bandeau Annuler) ; Folder → Déplacer vers… / Supprimer (confirmation par le nom ; sélecteur de chemin « Impôts / 2026 », racine en premier)
 - Mes documents = racine seulement (Documents sans Folder) · en-tête dossier : **Importer** (range dans ce dossier uniquement)
 
 ## Détail
 
-- Fil d’Ariane + titre · **Ajouter aux favoris**
+- Fil d’Ariane + titre · **Ajouter aux favoris** · **Supprimer** (retour à l’emplacement du Document)
+
+## Corbeille (#24, hors maquette)
+
+- Titre + rappel « 30 jours puis destruction définitive »
+- Ligne : icône, titre, « Dans {Folder d’origine | Mes documents} », délai avant destruction, bouton **Restaurer** (icône seule en mobile)
+- Vide : « La Corbeille est vide. » · pas de destruction manuelle depuis le web
 - Aperçu document (pagination) — MVP : lien téléchargement / ouverture URL signée si pas de viewer PDF
 - Panneaux IA / métadonnées enrichies : hors MVP → zone simples métadonnées API (`DocumentSummary`) ou placeholder discret
 

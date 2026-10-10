@@ -1,4 +1,11 @@
-import { Clock, Folder, LayoutGrid, Star, type LucideIcon } from 'lucide-react';
+import {
+  Clock,
+  Folder,
+  LayoutGrid,
+  Star,
+  Trash2,
+  type LucideIcon,
+} from 'lucide-react';
 
 export type NavItem = {
   href: string;
@@ -15,5 +22,12 @@ export const NAV_ITEMS: ReadonlyArray<NavItem> = [
   { href: '/favoris', label: 'Favoris', icon: Star },
   { href: '/a-verifier', label: 'À vérifier', icon: Clock, counted: true },
 ];
+
+/** En bas de la barre latérale (maquette) ; sur mobile, dans le menu de l'avatar. */
+export const CORBEILLE_ITEM: NavItem = {
+  href: '/corbeille',
+  label: 'Corbeille',
+  icon: Trash2,
+};
 
 export { isNavItemActive } from '@/lib/nav-active';

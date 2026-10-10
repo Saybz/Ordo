@@ -217,7 +217,8 @@ function DeleteFolderDialogBody({
       <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
         <p className="text-sm text-[var(--text-secondary)]">
           Les sous-dossiers seront supprimés. Tous les documents de ce dossier
-          et de ses sous-dossiers iront en Corbeille pendant 30 jours.
+          et de ses sous-dossiers iront en Corbeille pendant 30 jours ; les
+          dossiers, eux, ne se restaurent pas.
         </p>
         <label className="block text-sm text-[var(--text-secondary)]">
           Tapez{' '}

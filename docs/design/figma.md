@@ -40,12 +40,11 @@ Login, register, upload (flux modal ou page) : **pas de frame dédiée**. Réuti
 Présents dans les frames mais **pas** dans le glossaire / MVP API actuel :
 
 - Section sidebar **MES DÉMARCHES** (entité Démarche absente)
-- Entrée **Corbeille** (règle API oui, écran UI non)
 - Champ **Demander à Ordo…** (IA hors MVP)
 - Panneaux détail **Actions de l’assistant** / analyse IA
 - Page **Tools** / Outils PDF
 
-En implémentation MVP : shell fidèle (Accueil, Mes documents, Favoris, À vérifier, Importer) ; masquer ou désactiver Démarches / Corbeille / IA jusqu’à tranche dédiée.
+En implémentation MVP : shell fidèle (Accueil, Mes documents, Favoris, À vérifier, Importer) ; masquer ou désactiver Démarches / IA jusqu’à tranche dédiée. La Corbeille (bas de la Sidebar) est livrée depuis #24, sans frame dédiée : captures dans `screens/corbeille/`.
 
 ## Tokens
 

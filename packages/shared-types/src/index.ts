@@ -116,8 +116,18 @@ export type CopyDocumentRequest = {
 };
 
 export const corbeillePaths = {
+  root: 'corbeille',
+  restore: (id: string) => `corbeille/${id}/restore`,
   purge: 'internal/corbeille/purge',
 } as const;
+
+/** Document en Corbeille : supprimé le `deletedAt`, détruit définitivement le `purgeAt`. */
+export type CorbeilleItem = DocumentSummary & {
+  /** Nom du Folder d'origine ; null = racine, ou Folder supprimé depuis (restauration à la racine). */
+  folderName: string | null;
+  deletedAt: string;
+  purgeAt: string;
+};
 
 export type CorbeillePurgeResponse = {
   purged: number;

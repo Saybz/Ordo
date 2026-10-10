@@ -8,11 +8,11 @@ import type {
   CopyDocumentRequest,
   DocumentDownloadResponse,
   DocumentSummary,
-  ReadingStatus,
   UpdateDocumentRequest,
 } from '@ordo/shared-types';
 import { PrismaService } from '../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
+import { toDocumentSummary, type DocumentRow } from './document-summary';
 
 const MAX_BYTES = 20 * 1024 * 1024;
 const ALLOWED_MIME = new Set([
@@ -81,7 +81,7 @@ export class DocumentsService {
         },
       }),
     );
-    return this.toSummary(document);
+    return toDocumentSummary(document);
   }
 
   async list(ownerId: string, location?: string): Promise<DocumentSummary[]> {
@@ -96,7 +96,7 @@ export class DocumentsService {
       },
       orderBy: { createdAt: 'desc' },
     });
-    return documents.map((d) => this.toSummary(d));
+    return documents.map((d) => toDocumentSummary(d));
   }
 
   /** Documents avec ≥ 1 Alerte ouverte — vue « À vérifier » / « À votre attention ». */
@@ -109,12 +109,12 @@ export class DocumentsService {
       },
       orderBy: { createdAt: 'desc' },
     });
-    return documents.map((d) => this.toSummary(d));
+    return documents.map((d) => toDocumentSummary(d));
   }
 
   async get(ownerId: string, documentId: string): Promise<DocumentSummary> {
     const document = await this.requireOwnedActive(ownerId, documentId);
-    return this.toSummary(document);
+    return toDocumentSummary(document);
   }
 
   async update(
@@ -137,7 +137,7 @@ export class DocumentsService {
         ...(dto.folderId !== undefined ? { folderId: dto.folderId } : {}),
       },
     });
-    return this.toSummary(document);
+    return toDocumentSummary(document);
   }
 
   /**
@@ -173,7 +173,16 @@ export class DocumentsService {
         },
       }),
     );
-    return this.toSummary(document);
+    return toDocumentSummary(document);
+  }
+
+  /** Soft-delete (ADR 003) : favori, Alertes et Emplacement sont gardés pour la restauration. */
+  async remove(ownerId: string, documentId: string): Promise<void> {
+    await this.requireOwnedActive(ownerId, documentId);
+    await this.prisma.document.update({
+      where: { id: documentId },
+      data: { deletedAt: new Date() },
+    });
   }
 
   async download(
@@ -232,35 +241,7 @@ export class DocumentsService {
       throw error;
     }
   }
-
-  private toSummary(document: DocumentRow): DocumentSummary {
-    return {
-      id: document.id,
-      title: document.title,
-      readingStatus: document.readingStatus,
-      favori: document.favori,
-      mimeType: document.mimeType,
-      sizeBytes: document.sizeBytes,
-      originalFilename: document.originalFilename,
-      folderId: document.folderId,
-      createdAt: document.createdAt.toISOString(),
-      updatedAt: document.updatedAt.toISOString(),
-    };
-  }
 }
-
-type DocumentRow = {
-  id: string;
-  title: string;
-  readingStatus: ReadingStatus;
-  favori: boolean;
-  mimeType: string;
-  sizeBytes: number;
-  originalFilename: string;
-  folderId: string | null;
-  createdAt: Date;
-  updatedAt: Date;
-};
 
 function sanitizeFilename(name: string): string {
   const base = name.replace(/[/\\]/g, '').trim();
