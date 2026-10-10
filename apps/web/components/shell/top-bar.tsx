@@ -1,30 +1,24 @@
 'use client';
 
-import { useRef } from 'react';
-import { CirclePlus, FilePlus, Sparkles } from 'lucide-react';
+import { usePathname } from 'next/navigation';
+import { CirclePlus, Sparkles } from 'lucide-react';
 import { useAuth } from '@/components/auth-provider';
-import { uploadDocument } from '@/lib/api/documents';
+import { ImportButton } from '@/components/documents/import-button';
 
 type TopBarProps = {
   onUploaded?: () => void;
 };
 
+/** Extrait l’id Folder depuis `/folders/:id` (sinon undefined = upload à la racine). */
+function folderIdFromPath(pathname: string): string | undefined {
+  const match = pathname.match(/^\/folders\/([^/]+)\/?$/);
+  return match?.[1];
+}
+
 export function TopBar({ onUploaded }: TopBarProps) {
   const { user, signOut } = useAuth();
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  async function onFileChange(fileList: FileList | null) {
-    const file = fileList?.[0];
-    if (!file) return;
-    try {
-      await uploadDocument(file);
-      onUploaded?.();
-    } catch (err) {
-      window.alert(err instanceof Error ? err.message : 'Import impossible.');
-    } finally {
-      if (inputRef.current) inputRef.current.value = '';
-    }
-  }
+  const pathname = usePathname();
+  const folderId = folderIdFromPath(pathname);
 
   return (
     <header className="flex h-20 items-center gap-4 border-b border-[var(--border-default)] bg-[var(--background-elevated)] px-6">
@@ -49,20 +43,7 @@ export function TopBar({ onUploaded }: TopBarProps) {
         Demander à Ordo…
       </div>
 
-      <input
-        ref={inputRef}
-        type="file"
-        className="hidden"
-        onChange={(e) => void onFileChange(e.target.files)}
-      />
-      <button
-        type="button"
-        onClick={() => inputRef.current?.click()}
-        className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-xl bg-[var(--action-primary)] px-4 py-2.5 text-sm font-medium text-[var(--text-on-brand)] hover:bg-[var(--action-primary-hover)]"
-      >
-        <FilePlus className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-        Importer
-      </button>
+      <ImportButton folderId={folderId} onUploaded={onUploaded} />
 
       <div className="flex shrink-0 items-center gap-2">
         <button

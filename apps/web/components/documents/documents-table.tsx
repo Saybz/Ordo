@@ -18,6 +18,12 @@ function formatDate(iso: string): string {
   });
 }
 
+function rowGrid(withActions: boolean): string {
+  return withActions
+    ? 'grid-cols-[minmax(0,1fr)_7rem_5.5rem_7.5rem_2.5rem]'
+    : 'grid-cols-[minmax(0,1fr)_7rem_5.5rem_7.5rem]';
+}
+
 const iconPastilleClass =
   'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg';
 
@@ -30,6 +36,8 @@ type LibraryRowShellProps = {
   status: ReactNode;
   size: ReactNode;
   updatedAt: string;
+  withActions: boolean;
+  action?: ReactNode;
 };
 
 function LibraryRowShell({
@@ -41,6 +49,8 @@ function LibraryRowShell({
   status,
   size,
   updatedAt,
+  withActions,
+  action,
 }: LibraryRowShellProps) {
   const cardClass =
     variant === 'folder'
@@ -48,11 +58,13 @@ function LibraryRowShell({
       : 'border border-[var(--border-default)] bg-transparent';
 
   return (
-    <Link
-      href={href}
-      className={`grid grid-cols-[minmax(0,1fr)_7rem_5.5rem_7.5rem] items-center gap-3 rounded-2xl px-4 py-3 text-sm transition-colors hover:border-[var(--text-brand)]/40 ${cardClass}`}
+    <div
+      className={`grid ${rowGrid(withActions)} items-center gap-3 rounded-2xl px-4 py-3 text-sm transition-colors hover:border-[var(--text-brand)]/40 ${cardClass}`}
     >
-      <div className="flex min-w-0 items-center gap-3">
+      <Link
+        href={href}
+        className="flex min-w-0 items-center gap-3 hover:text-[var(--text-brand)]"
+      >
         {icon}
         <span className="min-w-0">
           <span
@@ -70,19 +82,30 @@ function LibraryRowShell({
             </span>
           ) : null}
         </span>
-      </div>
+      </Link>
       <div className="text-[var(--text-secondary)]">{status}</div>
       <div className="text-[var(--text-secondary)]">{size}</div>
       <div className="text-[var(--text-secondary)]">
         {formatDate(updatedAt)}
       </div>
-    </Link>
+      {withActions ? <div className="justify-self-end">{action}</div> : null}
+    </div>
   );
 }
 
-function FolderLibraryRow({ folder }: { folder: FolderSummary }) {
+function FolderLibraryRow({
+  folder,
+  withActions,
+  action,
+}: {
+  folder: FolderSummary;
+  withActions: boolean;
+  action?: ReactNode;
+}) {
   return (
     <LibraryRowShell
+      withActions={withActions}
+      action={action}
       href={`/folders/${folder.id}`}
       variant="folder"
       title={folder.name}
@@ -106,7 +129,15 @@ function FolderLibraryRow({ folder }: { folder: FolderSummary }) {
   );
 }
 
-function DocumentLibraryRow({ doc }: { doc: DocumentSummary }) {
+function DocumentLibraryRow({
+  doc,
+  withActions,
+  action,
+}: {
+  doc: DocumentSummary;
+  withActions: boolean;
+  action?: ReactNode;
+}) {
   return (
     <LibraryRowShell
       href={`/documents/${doc.id}`}
@@ -124,6 +155,8 @@ function DocumentLibraryRow({ doc }: { doc: DocumentSummary }) {
           <FileIcon size={16} strokeWidth={1.75} color="var(--icon-brand)" />
         </span>
       }
+      withActions={withActions}
+      action={action}
     />
   );
 }
@@ -132,28 +165,48 @@ type DocumentsTableProps = {
   documents: DocumentSummary[];
   folders?: FolderSummary[];
   emptyMessage: string;
+  /** Colonne ⋮ des lignes Document (déplacer, copier). */
+  renderDocumentActions?: (doc: DocumentSummary) => ReactNode;
+  /** Colonne ⋮ des lignes Folder (déplacer). */
+  renderFolderActions?: (folder: FolderSummary) => ReactNode;
 };
 
 export function DocumentsTable({
   documents,
   folders = [],
   emptyMessage,
+  renderDocumentActions,
+  renderFolderActions,
 }: DocumentsTableProps) {
   const showEmpty = documents.length === 0 && folders.length === 0;
+  const withActions = Boolean(renderDocumentActions ?? renderFolderActions);
 
   return (
     <div className="space-y-2">
-      <div className="grid grid-cols-[minmax(0,1fr)_7rem_5.5rem_7.5rem] gap-3 px-4 text-xs font-medium tracking-wide text-[var(--text-tertiary)] uppercase">
+      <div
+        className={`grid ${rowGrid(withActions)} gap-3 px-4 text-xs font-medium tracking-wide text-[var(--text-tertiary)] uppercase`}
+      >
         <span>Nom</span>
         <span>Statut</span>
         <span>Taille</span>
         <span>Modifié</span>
+        {withActions ? <span className="sr-only">Actions</span> : null}
       </div>
       {folders.map((f) => (
-        <FolderLibraryRow key={`folder-${f.id}`} folder={f} />
+        <FolderLibraryRow
+          key={`folder-${f.id}`}
+          folder={f}
+          withActions={withActions}
+          action={renderFolderActions?.(f)}
+        />
       ))}
       {documents.map((d) => (
-        <DocumentLibraryRow key={d.id} doc={d} />
+        <DocumentLibraryRow
+          key={d.id}
+          doc={d}
+          withActions={withActions}
+          action={renderDocumentActions?.(d)}
+        />
       ))}
       {showEmpty ? (
         <p className="rounded-2xl border border-dashed border-[var(--border-default)] px-5 py-10 text-center text-sm text-[var(--text-tertiary)]">
