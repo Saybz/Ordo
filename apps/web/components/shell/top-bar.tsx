@@ -1,14 +1,15 @@
 'use client';
 
-import { usePathname, useRouter } from 'next/navigation';
-import { CirclePlus, LogOut, Sparkles, Trash2 } from 'lucide-react';
+import { usePathname } from 'next/navigation';
+import { CirclePlus, LogOut, Menu, Sparkles } from 'lucide-react';
 import { useAuth } from '@/components/auth-provider';
 import { ImportButton } from '@/components/documents/import-button';
-import { CORBEILLE_ITEM } from '@/components/shell/nav-items';
 import { RowMenu } from '@/components/ui/row-menu';
 
 type TopBarProps = {
   onUploaded?: () => void;
+  /** Mobile : ouvre le tiroir de navigation. */
+  onOpenMenu: () => void;
 };
 
 /** Extrait l’id Folder depuis `/folders/:id` (sinon undefined = upload à la racine). */
@@ -17,14 +18,21 @@ function folderIdFromPath(pathname: string): string | undefined {
   return match?.[1];
 }
 
-export function TopBar({ onUploaded }: TopBarProps) {
+export function TopBar({ onUploaded, onOpenMenu }: TopBarProps) {
   const { user, signOut } = useAuth();
   const pathname = usePathname();
-  const router = useRouter();
   const folderId = folderIdFromPath(pathname);
 
   return (
     <header className="flex h-16 items-center gap-3 border-b border-[var(--border-default)] bg-[var(--background-elevated)] px-4 md:h-20 md:gap-4 md:px-6">
+      <button
+        type="button"
+        aria-label="Ouvrir le menu"
+        onClick={onOpenMenu}
+        className="-ml-2 flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[var(--icon-default)] hover:bg-[var(--background-subtle)] md:hidden"
+      >
+        <Menu className="h-5 w-5" strokeWidth={1.75} aria-hidden />
+      </button>
       <div className="flex items-center gap-2">
         <span
           aria-hidden
@@ -71,12 +79,6 @@ export function TopBar({ onUploaded }: TopBarProps) {
           ),
         }}
         items={[
-          {
-            label: CORBEILLE_ITEM.label,
-            icon: <Trash2 className="h-4 w-4 shrink-0" aria-hidden />,
-            onSelect: () => router.push(CORBEILLE_ITEM.href),
-            className: 'md:hidden',
-          },
           {
             label: 'Se déconnecter',
             icon: <LogOut className="h-4 w-4 shrink-0" aria-hidden />,

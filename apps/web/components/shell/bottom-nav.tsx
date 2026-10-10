@@ -8,13 +8,13 @@ type BottomNavProps = {
   aVerifierCount?: number;
 };
 
-/** Onglets mobile (< md) : mêmes entrées que la barre latérale. */
+/** Onglets mobile (< md) : les quatre écrans quotidiens. Le reste est dans `MobileDrawer`. */
 export function BottomNav({ aVerifierCount = 0 }: BottomNavProps) {
   const pathname = usePathname();
 
   return (
     <nav
-      aria-label="Navigation principale"
+      aria-label="Onglets"
       className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-[var(--border-default)] bg-[var(--background-elevated)] pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       {NAV_ITEMS.map((item) => {

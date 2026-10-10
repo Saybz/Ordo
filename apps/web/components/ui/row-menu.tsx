@@ -8,8 +8,6 @@ export type RowMenuItem = {
   icon: ReactNode;
   onSelect: () => void;
   tone?: 'default' | 'danger';
-  /** Ex. `md:hidden` pour une entrée déjà visible ailleurs sur grand écran. */
-  className?: string;
 };
 
 type RowMenuProps = {
@@ -86,7 +84,7 @@ export function RowMenu({
                 item.tone === 'danger'
                   ? 'text-[var(--status-error)] hover:bg-[var(--status-error-subtle)]'
                   : 'text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] hover:text-[var(--text-primary)]'
-              } ${item.className ?? ''}`}
+              }`}
             >
               {item.icon}
               {item.label}

@@ -25,7 +25,7 @@ La règle existait côté API : `Document.deletedAt`, suppression d'un Folder qu
   - Menu ⋮ d'un Document : « Supprimer » (confirmation). Bouton « Supprimer » sur le détail, qui renvoie vers le dossier ou « Mes documents ».
   - Bandeau « « Bail » mis en Corbeille · Annuler » pendant 6 secondes ; il survit à la navigation depuis le détail.
   - Page `/corbeille` : origine, délai avant destruction, « Restaurer », puis bandeau « Ouvrir ».
-  - Accès : bas de la barre latérale et du rail ; sur mobile, menu de l'avatar (Corbeille, Se déconnecter).
+  - Accès : bas de la barre latérale et du rail ; sur mobile, tiroir ouvert par ☰ (barre latérale complète, Corbeille en bas). L'avatar ne garde que les actions du compte.
   - Le badge À vérifier se recalcule après suppression, restauration ou import.
   - Confirmation de suppression d'un dossier : précise que les dossiers, eux, ne se restaurent pas.
 
@@ -46,6 +46,10 @@ La durée de rétention est une configuration serveur (`CORBEILLE_RETENTION_DAYS
 ### Bandeau au niveau du layout
 
 Le `ToastProvider` est monté dans le layout racine, au-dessus des pages. Une suppression depuis le détail navigue vers le dossier sans perdre l'« Annuler » ; l'annulation ramène sur le détail.
+
+### Tiroir mobile plutôt que menu de l'avatar
+
+Une première version plaçait la Corbeille dans le menu de l'avatar. Elle mélangeait compte et navigation, et ne tenait pas les Démarches à venir (une liste qui grandit). Les onglets gardent les quatre écrans quotidiens ; un tiroir ☰ affiche la barre latérale complète. C'est le même composant `SidebarNav` qu'en tablette et ordinateur : une entrée ajoutée une fois apparaît partout. `<dialog>` natif pour Échap, focus piégé et fond inerte, sans dépendance.
 
 ### Confirmation **et** Annuler
 

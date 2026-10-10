@@ -4,10 +4,11 @@ Référence visuelle : screenshots dans `screens/` + liens dans `figma.md`. Pas 
 
 ## Shell
 
-- **Top Bar** : logo Ordo + pastille marque · champ « Demander à Ordo… » (hors MVP fonctionnel) · bouton **Importer** (upload) · `displayName` + avatar = menu du compte (Corbeille en mobile, Se déconnecter)
+- **Top Bar** : logo Ordo + pastille marque · champ « Demander à Ordo… » (hors MVP fonctionnel) · bouton **Importer** (upload) · `displayName` + avatar = menu du compte (Se déconnecter) · mobile : ☰ à gauche du logo ouvre le **tiroir**
 - **Bandeau** (`ToastProvider`, hors maquette) : message court en bas d’écran, 6 s, action optionnelle (« Annuler » après suppression, « Ouvrir » après restauration) ; au-dessus des onglets en mobile
 - **Sidebar** : Accueil · Mes documents · Favoris · À vérifier (badge compteur) · (plus tard) Démarches · Corbeille en bas — rail d’icônes en tablette
-- **Bottom Nav** (mobile, hors maquette) : mêmes 4 entrées en onglets, badge sur À vérifier — voir `responsive.md`
+- **Bottom Nav** (mobile, hors maquette) : 4 écrans quotidiens en onglets, badge sur À vérifier — voir `responsive.md`
+- **Tiroir** (mobile, hors maquette) : la Sidebar complète avec libellés (même composant `SidebarNav`), depuis la gauche ; Corbeille en bas, Démarches plus tard
 - **Item sidebar** : icône + label · actif (fond teinté) · badge numérique · hover + menu `…` sur items démarches
 
 ## Accueil
