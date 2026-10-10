@@ -1,11 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useState } from 'react';
-import { Download, Star } from 'lucide-react';
+import { Download, Star, Trash2 } from 'lucide-react';
 import type { DocumentSummary } from '@ordo/shared-types';
 import { useAuth } from '@/components/auth-provider';
+import { DeleteDocumentDialog } from '@/components/documents/delete-document-dialog';
 import { AppShell } from '@/components/shell/app-shell';
 import { StatusBadge } from '@/components/ui/status-badge';
 import {
@@ -18,6 +19,8 @@ import { useWhen } from '@/lib/use-when';
 export default function DocumentDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
+  const router = useRouter();
+  const [deleting, setDeleting] = useState(false);
   const [doc, setDoc] = useState<DocumentSummary | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [error, setError] = useState<string | null>(null);
@@ -87,23 +90,37 @@ export default function DocumentDetailPage() {
                 {doc.title}
               </h1>
               <div className="flex flex-col items-end gap-1">
-                <button
-                  type="button"
-                  onClick={() => void onToggleFavori()}
-                  disabled={favoriPending}
-                  className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-4 py-2.5 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  <Star
-                    aria-hidden
-                    className={
-                      doc.favori
-                        ? 'h-4 w-4 fill-[var(--status-warning-accent)] text-[var(--status-warning-accent)]'
-                        : 'h-4 w-4 text-[var(--text-secondary)]'
-                    }
-                    strokeWidth={1.75}
-                  />
-                  {doc.favori ? 'Retirer des favoris' : 'Ajouter aux favoris'}
-                </button>
+                <div className="flex flex-wrap justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void onToggleFavori()}
+                    disabled={favoriPending}
+                    className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-4 py-2.5 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    <Star
+                      aria-hidden
+                      className={
+                        doc.favori
+                          ? 'h-4 w-4 fill-[var(--status-warning-accent)] text-[var(--status-warning-accent)]'
+                          : 'h-4 w-4 text-[var(--text-secondary)]'
+                      }
+                      strokeWidth={1.75}
+                    />
+                    {doc.favori ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDeleting(true)}
+                    className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--status-error)] bg-[var(--background-elevated)] px-4 py-2.5 text-sm font-medium text-[var(--status-error)] hover:bg-[var(--status-error-subtle)]"
+                  >
+                    <Trash2
+                      aria-hidden
+                      className="h-4 w-4"
+                      strokeWidth={1.75}
+                    />
+                    Supprimer
+                  </button>
+                </div>
                 {favoriError ? (
                   <p
                     className="text-xs text-[var(--status-error)]"
@@ -169,6 +186,19 @@ export default function DocumentDetailPage() {
           </aside>
         </div>
       )}
+
+      {deleting && doc ? (
+        <DeleteDocumentDialog
+          doc={doc}
+          onClose={() => setDeleting(false)}
+          onDeleted={() =>
+            router.push(
+              doc.folderId ? `/folders/${doc.folderId}` : '/documents',
+            )
+          }
+          onRestored={() => router.push(`/documents/${doc.id}`)}
+        />
+      ) : null}
     </AppShell>
   );
 }

@@ -1,12 +1,26 @@
 'use client';
 
-import { useCallback, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useState,
+  type ReactNode,
+} from 'react';
 import { useAuth } from '@/components/auth-provider';
 import { BottomNav } from '@/components/shell/bottom-nav';
+import { MobileDrawer } from '@/components/shell/mobile-drawer';
 import { Sidebar } from '@/components/shell/sidebar';
 import { TopBar } from '@/components/shell/top-bar';
 import { listAVerifier } from '@/lib/api/documents';
 import { useWhen } from '@/lib/use-when';
+
+const BadgeRefreshContext = createContext<() => void>(() => {});
+
+/** À appeler quand des Documents quittent ou rejoignent la bibliothèque (suppression, restauration). */
+export function useRefreshShellBadge(): () => void {
+  return useContext(BadgeRefreshContext);
+}
 
 export function AppShell({
   children,
@@ -17,7 +31,7 @@ export function AppShell({
 }) {
   const { user, loading } = useAuth();
   const [aVerifierCount, setAVerifierCount] = useState(0);
-  const [tick, setTick] = useState(0);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const reloadBadge = useCallback(async () => {
     if (!user) return;
@@ -29,8 +43,10 @@ export function AppShell({
     }
   }, [user]);
 
+  const refreshBadge = useCallback(() => void reloadBadge(), [reloadBadge]);
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
+
   useWhen(Boolean(user), reloadBadge);
-  useWhen(Boolean(user) && tick > 0, reloadBadge);
 
   if (loading || !user) {
     return (
@@ -41,20 +57,28 @@ export function AppShell({
   }
 
   return (
-    <div className="flex h-dvh min-h-0 flex-col">
-      <TopBar
-        onUploaded={() => {
-          setTick((t) => t + 1);
-          onRefresh?.();
-        }}
-      />
-      <div className="flex min-h-0 flex-1">
-        <Sidebar aVerifierCount={aVerifierCount} />
-        <main className="min-h-0 min-w-0 flex-1 overflow-auto px-4 pt-6 pb-28 md:px-6 md:py-8 lg:px-10 lg:py-10">
-          {children}
-        </main>
+    <BadgeRefreshContext.Provider value={refreshBadge}>
+      <div className="flex h-dvh min-h-0 flex-col">
+        <TopBar
+          onOpenMenu={() => setMenuOpen(true)}
+          onUploaded={() => {
+            refreshBadge();
+            onRefresh?.();
+          }}
+        />
+        <MobileDrawer
+          open={menuOpen}
+          onClose={closeMenu}
+          aVerifierCount={aVerifierCount}
+        />
+        <div className="flex min-h-0 flex-1">
+          <Sidebar aVerifierCount={aVerifierCount} />
+          <main className="min-h-0 min-w-0 flex-1 overflow-auto px-4 pt-6 pb-28 md:px-6 md:py-8 lg:px-10 lg:py-10">
+            {children}
+          </main>
+        </div>
+        <BottomNav aVerifierCount={aVerifierCount} />
       </div>
-      <BottomNav aVerifierCount={aVerifierCount} />
-    </div>
+    </BadgeRefreshContext.Provider>
   );
 }

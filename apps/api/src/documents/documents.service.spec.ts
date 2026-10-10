@@ -308,4 +308,33 @@ describe('DocumentsService', () => {
       expect(storage.deleteObject).toHaveBeenCalledWith(targetKey);
     });
   });
+
+  describe('remove', () => {
+    it('soft-deletes an owned active Document and keeps its bytes', async () => {
+      prisma.document.findFirst.mockResolvedValue(storedDoc);
+      prisma.document.update.mockResolvedValue(storedDoc);
+
+      await service.remove('u1', 'd1');
+
+      expect(prisma.document.findFirst).toHaveBeenCalledWith({
+        where: { id: 'd1', ownerId: 'u1', deletedAt: null },
+      });
+      const calls = prisma.document.update.mock.calls as unknown as [
+        { where: { id: string }; data: Record<string, unknown> },
+      ][];
+      const [{ where, data }] = calls[0];
+      expect(where).toEqual({ id: 'd1' });
+      expect(Object.keys(data)).toEqual(['deletedAt']);
+      expect(data.deletedAt).toBeInstanceOf(Date);
+      expect(storage.deleteObject).not.toHaveBeenCalled();
+    });
+
+    it('returns 404 for a missing, foreign or already deleted Document', async () => {
+      prisma.document.findFirst.mockResolvedValue(null);
+      await expect(service.remove('u2', 'd1')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(prisma.document.update).not.toHaveBeenCalled();
+    });
+  });
 });

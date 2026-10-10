@@ -1,8 +1,9 @@
 'use client';
 
 import { useMemo, useState, type FormEvent } from 'react';
-import { Copy, FolderInput } from 'lucide-react';
+import { Copy, FolderInput, Trash2 } from 'lucide-react';
 import type { DocumentSummary, FolderSummary } from '@ordo/shared-types';
+import { DeleteDocumentDialog } from '@/components/documents/delete-document-dialog';
 import { Modal } from '@/components/ui/modal';
 import { RowMenu } from '@/components/ui/row-menu';
 import { copyDocument, updateDocument } from '@/lib/api/documents';
@@ -41,19 +42,21 @@ const copy: Record<
   },
 };
 
-type DocumentLocationActionsProps = {
+type DocumentRowActionsProps = {
   doc: DocumentSummary;
   folders: FolderSummary[];
+  /** Recharge la liste après un déplacement, une copie, une suppression ou son annulation. */
   onChanged: () => void | Promise<void>;
 };
 
-/** Menu ⋮ « Déplacer vers… » / « Copier vers… » : un Document n’a qu’un emplacement (ADR 004). */
-export function DocumentLocationActions({
+/** Menu ⋮ d'un Document : déplacer / copier (un seul emplacement, ADR 004) et mettre en Corbeille. */
+export function DocumentRowActions({
   doc,
   folders,
   onChanged,
-}: DocumentLocationActionsProps) {
+}: DocumentRowActionsProps) {
   const [mode, setMode] = useState<Mode | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   return (
     <>
@@ -70,6 +73,12 @@ export function DocumentLocationActions({
             icon: <Copy className={menuIconClass} aria-hidden />,
             onSelect: () => setMode('copy'),
           },
+          {
+            label: 'Supprimer',
+            icon: <Trash2 className={menuIconClass} aria-hidden />,
+            onSelect: () => setDeleting(true),
+            tone: 'danger',
+          },
         ]}
       />
       {mode ? (
@@ -79,6 +88,14 @@ export function DocumentLocationActions({
           folders={folders}
           onClose={() => setMode(null)}
           onDone={onChanged}
+        />
+      ) : null}
+      {deleting ? (
+        <DeleteDocumentDialog
+          doc={doc}
+          onClose={() => setDeleting(false)}
+          onDeleted={onChanged}
+          onRestored={onChanged}
         />
       ) : null}
     </>

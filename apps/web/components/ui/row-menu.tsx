@@ -15,10 +15,20 @@ type RowMenuProps = {
   label: string;
   items: RowMenuItem[];
   className?: string;
+  /** Remplace l'icône ⋮ (ex. avatar de la barre du haut). */
+  trigger?: { content: ReactNode; className: string };
 };
 
+const defaultTriggerClass =
+  'flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg md:h-8 md:w-8 text-[var(--icon-default)] hover:bg-[var(--background-subtle)] hover:text-[var(--text-primary)] aria-expanded:bg-[var(--background-subtle)]';
+
 /** Menu flottant ⋮ d'une ligne de bibliothèque. Se ferme au clic extérieur, sur Échap ou après un choix. */
-export function RowMenu({ label, items, className = '' }: RowMenuProps) {
+export function RowMenu({
+  label,
+  items,
+  className = '',
+  trigger,
+}: RowMenuProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -46,9 +56,15 @@ export function RowMenu({ label, items, className = '' }: RowMenuProps) {
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg md:h-8 md:w-8 text-[var(--icon-default)] hover:bg-[var(--background-subtle)] hover:text-[var(--text-primary)] aria-expanded:bg-[var(--background-subtle)]"
+        className={trigger?.className ?? defaultTriggerClass}
       >
-        <EllipsisVertical className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+        {trigger?.content ?? (
+          <EllipsisVertical
+            className="h-4 w-4"
+            strokeWidth={1.75}
+            aria-hidden
+          />
+        )}
       </button>
       {open ? (
         <div

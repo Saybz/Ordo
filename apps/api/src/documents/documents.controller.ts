@@ -1,7 +1,9 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
+  HttpCode,
   Param,
   Patch,
   Post,
@@ -81,6 +83,15 @@ export class DocumentsController {
     @Body() body: CopyDocumentDto,
   ): Promise<DocumentSummary> {
     return this.documents.copy(user.id, id, body);
+  }
+
+  @Delete(`${documentPaths.root}/:id`)
+  @HttpCode(204)
+  remove(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+  ): Promise<void> {
+    return this.documents.remove(user.id, id);
   }
 
   @Get(`${documentPaths.root}/:id/download`)

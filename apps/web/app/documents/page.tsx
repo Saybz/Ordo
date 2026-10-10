@@ -5,7 +5,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { FolderPlus, Search } from 'lucide-react';
 import type { DocumentSummary, FolderSummary } from '@ordo/shared-types';
 import { useAuth } from '@/components/auth-provider';
-import { DocumentLocationActions } from '@/components/documents/document-location-actions';
+import { DocumentRowActions } from '@/components/documents/document-row-actions';
 import { DocumentsTable } from '@/components/documents/documents-table';
 import { FolderRowActions } from '@/components/folders/folder-row-actions';
 import { FolderNameDialog } from '@/components/folders/folder-dialogs';
@@ -110,7 +110,7 @@ export default function DocumentsPage() {
             />
           )}
           renderDocumentActions={(doc) => (
-            <DocumentLocationActions
+            <DocumentRowActions
               doc={doc}
               folders={allFolders}
               onChanged={load}
