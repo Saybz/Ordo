@@ -52,7 +52,7 @@ export default function HomePage() {
 
   return (
     <AppShell onRefresh={() => void load()}>
-      <h1 className="mb-8 text-3xl font-semibold tracking-tight text-[var(--text-primary)]">
+      <h1 className="mb-8 text-2xl font-semibold md:text-3xl tracking-tight text-[var(--text-primary)]">
         Bonjour, {user?.displayName ?? ''}
       </h1>
 

@@ -49,7 +49,8 @@ export function ImportButton({
       <button
         type="button"
         onClick={() => inputRef.current?.click()}
-        className={`inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium ${variantClass[variant]}`}
+        aria-label="Importer"
+        className={`inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium sm:px-4 ${variantClass[variant]}`}
         title={
           folderId
             ? 'Importer dans ce dossier'
@@ -57,7 +58,7 @@ export function ImportButton({
         }
       >
         <FilePlus className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-        Importer
+        <span className="hidden sm:inline">Importer</span>
       </button>
     </>
   );

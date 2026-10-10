@@ -2,6 +2,7 @@
 
 import { useCallback, useState, type ReactNode } from 'react';
 import { useAuth } from '@/components/auth-provider';
+import { BottomNav } from '@/components/shell/bottom-nav';
 import { Sidebar } from '@/components/shell/sidebar';
 import { TopBar } from '@/components/shell/top-bar';
 import { listAVerifier } from '@/lib/api/documents';
@@ -49,10 +50,11 @@ export function AppShell({
       />
       <div className="flex min-h-0 flex-1">
         <Sidebar aVerifierCount={aVerifierCount} />
-        <main className="min-h-0 flex-1 overflow-auto px-10 py-10">
+        <main className="min-h-0 min-w-0 flex-1 overflow-auto px-4 pt-6 pb-28 md:px-6 md:py-8 lg:px-10 lg:py-10">
           {children}
         </main>
       </div>
+      <BottomNav aVerifierCount={aVerifierCount} />
     </div>
   );
 }

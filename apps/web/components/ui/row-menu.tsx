@@ -14,10 +14,11 @@ type RowMenuProps = {
   /** Nom accessible du déclencheur, ex. « Actions pour Bail ». */
   label: string;
   items: RowMenuItem[];
+  className?: string;
 };
 
 /** Menu flottant ⋮ d'une ligne de bibliothèque. Se ferme au clic extérieur, sur Échap ou après un choix. */
-export function RowMenu({ label, items }: RowMenuProps) {
+export function RowMenu({ label, items, className = '' }: RowMenuProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -38,14 +39,14 @@ export function RowMenu({ label, items }: RowMenuProps) {
   }, [open]);
 
   return (
-    <div ref={rootRef} className="relative">
+    <div ref={rootRef} className={`relative ${className}`}>
       <button
         type="button"
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[var(--icon-default)] hover:bg-[var(--background-subtle)] hover:text-[var(--text-primary)] aria-expanded:bg-[var(--background-subtle)]"
+        className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg md:h-8 md:w-8 text-[var(--icon-default)] hover:bg-[var(--background-subtle)] hover:text-[var(--text-primary)] aria-expanded:bg-[var(--background-subtle)]"
       >
         <EllipsisVertical className="h-4 w-4" strokeWidth={1.75} aria-hidden />
       </button>

@@ -83,7 +83,7 @@ export default function DocumentDetailPage() {
         <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
           <div>
             <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-              <h1 className="text-3xl font-semibold text-[var(--text-primary)]">
+              <h1 className="text-2xl font-semibold md:text-3xl text-[var(--text-primary)]">
                 {doc.title}
               </h1>
               <div className="flex flex-col items-end gap-1">
