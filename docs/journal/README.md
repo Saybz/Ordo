@@ -27,6 +27,7 @@ Compte rendu par tranche : ce qui a été livré, pourquoi, et quels problèmes 
 | [008-alertes.md](./008-alertes.md)                 | Alerte + endpoints À vérifier                            | [#6](https://github.com/Saybz/Ordo/issues/6)   |
 | [009-web-mvp-ui.md](./009-web-mvp-ui.md)           | UI web MVP (login, bibliothèque, accueil, upload)        | [#17](https://github.com/Saybz/Ordo/issues/17) |
 | [010-favori-toggle.md](./010-favori-toggle.md)     | Favori : PATCH Document + toggle UI détail               | [#23](https://github.com/Saybz/Ordo/issues/23) |
+| [011-folders-ui-crud.md](./011-folders-ui-crud.md) | UI Folders : créer / renommer / déplacer / supprimer     | [#21](https://github.com/Saybz/Ordo/issues/21) |
 
 ## Template
 

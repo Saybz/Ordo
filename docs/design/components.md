@@ -16,7 +16,7 @@ Référence visuelle : screenshots dans `screens/` + liens dans `figma.md`. Pas 
 
 ## Bibliothèque
 
-- Titre Mes documents · bouton secondaire « Créer un dossier » (hors tranche #17 lecture seule — masquer ou désactiver)
+- Titre Mes documents · bouton secondaire « Créer un dossier » (#21)
 - Recherche locale + filtres Statut / Type (filtres API limités en MVP : statut lecture + favori / à vérifier)
 - Fil d’Ariane Folder · tableau Nom / Statut / Type / Taille / Date / Actions
 - Ligne **document** ou Folder
