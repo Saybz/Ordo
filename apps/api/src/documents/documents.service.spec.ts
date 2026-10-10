@@ -9,14 +9,25 @@ describe('DocumentsService', () => {
       findFirst: jest.fn(),
       update: jest.fn(),
     },
+    folder: {
+      findFirst: jest.fn(),
+    },
   };
   const storage = {
     putObject: jest.fn(),
+    copyObject: jest.fn(),
     deleteObject: jest.fn(),
     presignGetObject: jest.fn(),
   };
 
   const service = new DocumentsService(prisma as never, storage as never);
+
+  function lastCreatedData(): Record<string, unknown> {
+    const calls = prisma.document.create.mock.calls as unknown as [
+      { data: Record<string, unknown> },
+    ][];
+    return calls[calls.length - 1][0].data;
+  }
 
   const file = {
     originalname: 'bail.pdf',
@@ -25,97 +36,128 @@ describe('DocumentsService', () => {
     buffer: Buffer.from('%PDF-demo'),
   };
 
+  const storedDoc = {
+    id: 'd1',
+    title: 'Bail',
+    readingStatus: 'pret' as const,
+    favori: true,
+    mimeType: 'application/pdf',
+    sizeBytes: 12,
+    originalFilename: 'bail.pdf',
+    folderId: null,
+    storageKey: 'users/u1/documents/d1',
+    createdAt: new Date('2026-10-09T10:00:00.000Z'),
+    updatedAt: new Date('2026-10-09T10:00:00.000Z'),
+  };
+
   beforeEach(() => {
     jest.clearAllMocks();
-  });
-
-  it('uploads to storage then creates a Document without exposing storageKey', async () => {
-    prisma.document.create.mockResolvedValue({
-      id: 'd1',
-      title: 'Bail',
-      readingStatus: 'en_analyse',
-      favori: false,
-      mimeType: 'application/pdf',
-      sizeBytes: 12,
-      originalFilename: 'bail.pdf',
-      storageKey: 'users/u1/documents/d1',
-      createdAt: new Date('2026-10-09T10:00:00.000Z'),
-      updatedAt: new Date('2026-10-09T10:00:00.000Z'),
-    });
-
-    const result = await service.upload('u1', file, ' Bail ');
-
-    expect(storage.putObject).toHaveBeenCalledWith(
-      expect.stringMatching(/^users\/u1\/documents\//),
-      file.buffer,
-      'application/pdf',
+    prisma.document.create.mockImplementation(
+      ({ data }: { data: Record<string, unknown> }) =>
+        Promise.resolve({
+          ...storedDoc,
+          readingStatus: 'en_analyse',
+          favori: false,
+          ...data,
+        }),
     );
-    expect(result).toEqual({
-      id: 'd1',
-      title: 'Bail',
-      readingStatus: 'en_analyse',
-      favori: false,
-      mimeType: 'application/pdf',
-      sizeBytes: 12,
-      originalFilename: 'bail.pdf',
-      createdAt: '2026-10-09T10:00:00.000Z',
-      updatedAt: '2026-10-09T10:00:00.000Z',
+  });
+
+  describe('upload', () => {
+    it('stores the object then creates a root Document without exposing storageKey', async () => {
+      const result = await service.upload('u1', file, ' Bail ');
+
+      expect(storage.putObject).toHaveBeenCalledWith(
+        expect.stringMatching(/^users\/u1\/documents\//),
+        file.buffer,
+        'application/pdf',
+      );
+      expect(lastCreatedData()).toMatchObject({
+        title: 'Bail',
+        folderId: null,
+      });
+      expect(result.folderId).toBeNull();
+      expect(result).not.toHaveProperty('storageKey');
     });
-    expect(result).not.toHaveProperty('storageKey');
-  });
 
-  it('best-effort deletes the object when Postgres create fails', async () => {
-    storage.putObject.mockResolvedValue(undefined);
-    prisma.document.create.mockRejectedValue(new Error('db down'));
+    it('places the Document only in the given Folder', async () => {
+      prisma.folder.findFirst.mockResolvedValue({ id: 'f1' });
+      const result = await service.upload('u1', file, undefined, 'f1');
 
-    await expect(service.upload('u1', file)).rejects.toThrow('db down');
-    expect(storage.deleteObject).toHaveBeenCalled();
-  });
+      expect(prisma.folder.findFirst).toHaveBeenCalledWith({
+        where: { id: 'f1', ownerId: 'u1' },
+        select: { id: true },
+      });
+      expect(lastCreatedData()).toMatchObject({ folderId: 'f1' });
+      expect(result.folderId).toBe('f1');
+    });
 
-  it('rejects missing or unsupported files', async () => {
-    await expect(service.upload('u1', undefined)).rejects.toBeInstanceOf(
-      BadRequestException,
-    );
-    await expect(
-      service.upload('u1', { ...file, mimetype: 'text/plain' }),
-    ).rejects.toBeInstanceOf(BadRequestException);
-  });
+    it('rejects upload into a Folder the user does not own', async () => {
+      prisma.folder.findFirst.mockResolvedValue(null);
+      await expect(
+        service.upload('u1', file, undefined, 'missing'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(storage.putObject).not.toHaveBeenCalled();
+    });
 
-  it('lists only active Documents for the owner', async () => {
-    prisma.document.findMany.mockResolvedValue([]);
-    await service.list('u1');
-    expect(prisma.document.findMany).toHaveBeenCalledWith({
-      where: { ownerId: 'u1', deletedAt: null },
-      orderBy: { createdAt: 'desc' },
+    it('best-effort deletes the object when Postgres create fails', async () => {
+      prisma.document.create.mockRejectedValue(new Error('db down'));
+
+      await expect(service.upload('u1', file)).rejects.toThrow('db down');
+      expect(storage.deleteObject).toHaveBeenCalled();
+    });
+
+    it('rejects missing or unsupported files', async () => {
+      await expect(service.upload('u1', undefined)).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      await expect(
+        service.upload('u1', { ...file, mimetype: 'text/plain' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
     });
   });
 
-  it('lists À vérifier as Documents with at least one open Alerte', async () => {
-    prisma.document.findMany.mockResolvedValue([]);
-    await service.listAVerifier('u1');
-    expect(prisma.document.findMany).toHaveBeenCalledWith({
-      where: {
-        ownerId: 'u1',
-        deletedAt: null,
-        alertes: { some: { dismissedAt: null } },
-      },
-      orderBy: { createdAt: 'desc' },
+  describe('list', () => {
+    it('lists every active Document for the owner by default', async () => {
+      prisma.document.findMany.mockResolvedValue([]);
+      await service.list('u1');
+      expect(prisma.document.findMany).toHaveBeenCalledWith({
+        where: { ownerId: 'u1', deletedAt: null },
+        orderBy: { createdAt: 'desc' },
+      });
+    });
+
+    it('lists only Documents without Folder for location=root', async () => {
+      prisma.document.findMany.mockResolvedValue([]);
+      await service.list('u1', 'root');
+      expect(prisma.document.findMany).toHaveBeenCalledWith({
+        where: { ownerId: 'u1', deletedAt: null, folderId: null },
+        orderBy: { createdAt: 'desc' },
+      });
+    });
+
+    it('rejects an unknown location', async () => {
+      await expect(service.list('u1', 'elsewhere')).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+    });
+
+    it('lists À vérifier as Documents with at least one open Alerte', async () => {
+      prisma.document.findMany.mockResolvedValue([]);
+      await service.listAVerifier('u1');
+      expect(prisma.document.findMany).toHaveBeenCalledWith({
+        where: {
+          ownerId: 'u1',
+          deletedAt: null,
+          alertes: { some: { dismissedAt: null } },
+        },
+        orderBy: { createdAt: 'desc' },
+      });
     });
   });
 
-  it('download checks ownership then returns a short URL without logging secrets', async () => {
-    prisma.document.findFirst.mockResolvedValue({
-      id: 'd1',
-      title: 'Bail',
-      readingStatus: 'en_analyse',
-      favori: false,
-      mimeType: 'application/pdf',
-      sizeBytes: 12,
-      originalFilename: 'bail.pdf',
-      storageKey: 'users/u1/documents/d1',
-      createdAt: new Date('2026-10-09T10:00:00.000Z'),
-      updatedAt: new Date('2026-10-09T10:00:00.000Z'),
-    });
+  it('download checks ownership then returns a short URL', async () => {
+    prisma.document.findFirst.mockResolvedValue(storedDoc);
     storage.presignGetObject.mockReturnValue({
       url: 'http://127.0.0.1:9000/ordo/users/u1/documents/d1?X-Amz-Signature=abc',
       expiresAt: new Date('2026-10-09T10:01:00.000Z'),
@@ -136,49 +178,134 @@ describe('DocumentsService', () => {
     );
   });
 
-  it('updates favori after ownership check', async () => {
-    prisma.document.findFirst.mockResolvedValue({
-      id: 'd1',
-      title: 'Bail',
-      readingStatus: 'pret',
-      favori: false,
-      mimeType: 'application/pdf',
-      sizeBytes: 12,
-      originalFilename: 'bail.pdf',
-      storageKey: 'users/u1/documents/d1',
-      createdAt: new Date('2026-10-09T10:00:00.000Z'),
-      updatedAt: new Date('2026-10-09T10:00:00.000Z'),
-    });
-    prisma.document.update.mockResolvedValue({
-      id: 'd1',
-      title: 'Bail',
-      readingStatus: 'pret',
-      favori: true,
-      mimeType: 'application/pdf',
-      sizeBytes: 12,
-      originalFilename: 'bail.pdf',
-      createdAt: new Date('2026-10-09T10:00:00.000Z'),
-      updatedAt: new Date('2026-10-09T11:00:00.000Z'),
+  describe('update', () => {
+    beforeEach(() => {
+      prisma.document.findFirst.mockResolvedValue(storedDoc);
+      prisma.document.update.mockImplementation(
+        ({ data }: { data: Record<string, unknown> }) =>
+          Promise.resolve({ ...storedDoc, ...data }),
+      );
     });
 
-    const result = await service.update('u1', 'd1', { favori: true });
+    it('updates favori after ownership check', async () => {
+      const result = await service.update('u1', 'd1', { favori: false });
 
-    expect(prisma.document.findFirst).toHaveBeenCalledWith({
-      where: { id: 'd1', ownerId: 'u1', deletedAt: null },
+      expect(prisma.document.findFirst).toHaveBeenCalledWith({
+        where: { id: 'd1', ownerId: 'u1', deletedAt: null },
+      });
+      expect(prisma.document.update).toHaveBeenCalledWith({
+        where: { id: 'd1' },
+        data: { favori: false },
+      });
+      expect(result.favori).toBe(false);
     });
-    expect(prisma.document.update).toHaveBeenCalledWith({
-      where: { id: 'd1' },
-      data: { favori: true },
+
+    it('moves the Document into a Folder the user owns', async () => {
+      prisma.folder.findFirst.mockResolvedValue({ id: 'f1' });
+      const result = await service.update('u1', 'd1', { folderId: 'f1' });
+
+      expect(prisma.document.update).toHaveBeenCalledWith({
+        where: { id: 'd1' },
+        data: { folderId: 'f1' },
+      });
+      expect(result.folderId).toBe('f1');
     });
-    expect(result.favori).toBe(true);
-    expect(result).not.toHaveProperty('storageKey');
+
+    it('moves the Document back to the root with folderId null', async () => {
+      await service.update('u1', 'd1', { folderId: null });
+
+      expect(prisma.folder.findFirst).not.toHaveBeenCalled();
+      expect(prisma.document.update).toHaveBeenCalledWith({
+        where: { id: 'd1' },
+        data: { folderId: null },
+      });
+    });
+
+    it('refuses to move into a Folder the user does not own', async () => {
+      prisma.folder.findFirst.mockResolvedValue(null);
+      await expect(
+        service.update('u1', 'd1', { folderId: 'other' }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.document.update).not.toHaveBeenCalled();
+    });
+
+    it('rejects an empty update', async () => {
+      await expect(service.update('u1', 'd1', {})).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+    });
+
+    it('returns 404 on a missing Document', async () => {
+      prisma.document.findFirst.mockResolvedValue(null);
+      await expect(
+        service.update('u1', 'missing', { favori: true }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.document.update).not.toHaveBeenCalled();
+    });
   });
 
-  it('returns 404 when toggling favori on a missing Document', async () => {
-    prisma.document.findFirst.mockResolvedValue(null);
-    await expect(
-      service.update('u1', 'missing', { favori: true }),
-    ).rejects.toBeInstanceOf(NotFoundException);
-    expect(prisma.document.update).not.toHaveBeenCalled();
+  describe('copy', () => {
+    beforeEach(() => {
+      prisma.document.findFirst.mockResolvedValue(storedDoc);
+      prisma.folder.findFirst.mockResolvedValue({ id: 'f2' });
+    });
+
+    it('duplicates the bytes and creates a distinct Document in the target Folder', async () => {
+      const result = await service.copy('u1', 'd1', { folderId: 'f2' });
+
+      const [sourceKey, targetKey] = storage.copyObject.mock.calls[0] as [
+        string,
+        string,
+      ];
+      expect(sourceKey).toBe('users/u1/documents/d1');
+      expect(targetKey).toMatch(/^users\/u1\/documents\//);
+      expect(targetKey).not.toBe(sourceKey);
+
+      expect(lastCreatedData()).toMatchObject({
+        ownerId: 'u1',
+        title: 'Bail',
+        readingStatus: 'pret',
+        storageKey: targetKey,
+        folderId: 'f2',
+      });
+      expect(lastCreatedData()).not.toHaveProperty('favori');
+      expect(result.id).not.toBe('d1');
+      expect(result.favori).toBe(false);
+      expect(result).not.toHaveProperty('storageKey');
+    });
+
+    it('copies to the root with folderId null', async () => {
+      await service.copy('u1', 'd1', { folderId: null });
+      expect(prisma.folder.findFirst).not.toHaveBeenCalled();
+      expect(lastCreatedData()).toMatchObject({ folderId: null });
+    });
+
+    it('refuses to copy a Document the user does not own', async () => {
+      prisma.document.findFirst.mockResolvedValue(null);
+      await expect(
+        service.copy('u1', 'other', { folderId: null }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(storage.copyObject).not.toHaveBeenCalled();
+    });
+
+    it('refuses to copy into a Folder the user does not own', async () => {
+      prisma.folder.findFirst.mockResolvedValue(null);
+      await expect(
+        service.copy('u1', 'd1', { folderId: 'other' }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(storage.copyObject).not.toHaveBeenCalled();
+    });
+
+    it('removes the copied object when Postgres create fails', async () => {
+      prisma.document.create.mockRejectedValue(new Error('db down'));
+      await expect(
+        service.copy('u1', 'd1', { folderId: 'f2' }),
+      ).rejects.toThrow('db down');
+      const [, targetKey] = storage.copyObject.mock.calls[0] as [
+        string,
+        string,
+      ];
+      expect(storage.deleteObject).toHaveBeenCalledWith(targetKey);
+    });
   });
 });
