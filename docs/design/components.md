@@ -18,8 +18,9 @@ Référence visuelle : screenshots dans `screens/` + liens dans `figma.md`. Pas 
 
 - Titre Mes documents · bouton secondaire « Créer un dossier » (#21)
 - Recherche locale + filtres Statut / Type (filtres API limités en MVP : statut lecture + favori / à vérifier)
-- Fil d’Ariane Folder · tableau Nom / Statut / Type / Taille / Date / Actions
-- Ligne **document** ou Folder
+- Fil d’Ariane Folder · tableau Nom / Statut / Taille / Modifié / Actions
+- Ligne **document** ou Folder · menu flottant **⋮** en bout de ligne : document → Déplacer vers… / Copier vers… ; Folder → Déplacer vers… / Supprimer (confirmation par le nom ; sélecteur de chemin « Impôts / 2026 », racine en premier)
+- Mes documents = racine seulement (Documents sans Folder) · en-tête dossier : **Importer** (range dans ce dossier uniquement)
 
 ## Détail
 

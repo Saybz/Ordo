@@ -5,7 +5,9 @@ import { useCallback, useMemo, useState } from 'react';
 import { FolderPlus, Search } from 'lucide-react';
 import type { DocumentSummary, FolderSummary } from '@ordo/shared-types';
 import { useAuth } from '@/components/auth-provider';
+import { DocumentLocationActions } from '@/components/documents/document-location-actions';
 import { DocumentsTable } from '@/components/documents/documents-table';
+import { FolderRowActions } from '@/components/folders/folder-row-actions';
 import { FolderNameDialog } from '@/components/folders/folder-dialogs';
 import { AppShell } from '@/components/shell/app-shell';
 import { listDocuments } from '@/lib/api/documents';
@@ -16,7 +18,7 @@ export default function DocumentsPage() {
   const router = useRouter();
   const { user } = useAuth();
   const [docs, setDocs] = useState<DocumentSummary[]>([]);
-  const [folders, setFolders] = useState<FolderSummary[]>([]);
+  const [allFolders, setAllFolders] = useState<FolderSummary[]>([]);
   const [query, setQuery] = useState('');
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [error, setError] = useState<string | null>(null);
@@ -25,9 +27,12 @@ export default function DocumentsPage() {
   const load = useCallback(async () => {
     setState('loading');
     try {
-      const [d, f] = await Promise.all([listDocuments(), listFolders()]);
+      const [d, f] = await Promise.all([
+        listDocuments({ location: 'root' }),
+        listFolders(),
+      ]);
       setDocs(d);
-      setFolders(f.filter((x) => x.parentId == null));
+      setAllFolders(f);
       setState('ready');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erreur');
@@ -38,10 +43,11 @@ export default function DocumentsPage() {
   useWhen(Boolean(user), load);
 
   const filteredFolders = useMemo(() => {
+    const rootFolders = allFolders.filter((f) => f.parentId == null);
     const q = query.trim().toLowerCase();
-    if (!q) return folders;
-    return folders.filter((f) => f.name.toLowerCase().includes(q));
-  }, [folders, query]);
+    if (!q) return rootFolders;
+    return rootFolders.filter((f) => f.name.toLowerCase().includes(q));
+  }, [allFolders, query]);
 
   const filteredDocs = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -96,6 +102,20 @@ export default function DocumentsPage() {
           folders={filteredFolders}
           documents={filteredDocs}
           emptyMessage="Aucun document. Importez-en un depuis la barre du haut."
+          renderFolderActions={(f) => (
+            <FolderRowActions
+              folder={f}
+              allFolders={allFolders}
+              onChanged={load}
+            />
+          )}
+          renderDocumentActions={(doc) => (
+            <DocumentLocationActions
+              doc={doc}
+              folders={allFolders}
+              onChanged={load}
+            />
+          )}
         />
       )}
 

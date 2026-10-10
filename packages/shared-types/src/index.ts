@@ -57,7 +57,7 @@ export type FolderSummary = {
 /** Détail Folder : enfants Folder directs + Documents liés en direct. */
 export type FolderDetail = FolderSummary & {
   children: FolderSummary[];
-  /** Documents liés directement (pas le sous-arbre) — même forme que la bibliothèque. */
+  /** Documents rangés directement dans ce Folder (pas le sous-arbre). */
   documents: DocumentSummary[];
 };
 
@@ -75,8 +75,12 @@ export const documentPaths = {
   root: 'documents',
   byId: (id: string) => `documents/${id}`,
   download: (id: string) => `documents/${id}/download`,
+  copy: (id: string) => `documents/${id}/copy`,
   aVerifier: 'documents/a-verifier',
 } as const;
+
+/** `GET /documents?location=root` : seulement les Documents sans Folder. Sans paramètre : tous. */
+export type DocumentListLocation = 'root';
 
 export type ReadingStatus = 'en_analyse' | 'pret' | 'illisible';
 
@@ -89,6 +93,8 @@ export type DocumentSummary = {
   mimeType: string;
   sizeBytes: number;
   originalFilename: string;
+  /** Emplacement unique : null = racine « Mes documents ». */
+  folderId: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -98,8 +104,15 @@ export type DocumentDownloadResponse = {
   expiresAt: string;
 };
 
+/** Au moins un champ. `folderId: null` déplace vers la racine. */
 export type UpdateDocumentRequest = {
-  favori: boolean;
+  favori?: boolean;
+  folderId?: string | null;
+};
+
+/** Crée un Document distinct (octets dupliqués) à l'emplacement cible. */
+export type CopyDocumentRequest = {
+  folderId: string | null;
 };
 
 export const corbeillePaths = {

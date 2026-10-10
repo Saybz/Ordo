@@ -3,7 +3,10 @@
 import { useState, type FormEvent } from 'react';
 import type { FolderSummary } from '@ordo/shared-types';
 import { Modal } from '@/components/ui/modal';
-import { collectDescendantIds } from '@/lib/folders-tree';
+import {
+  buildFolderPathOptions,
+  collectDescendantIds,
+} from '@/lib/folders-tree';
 
 const inputClass =
   'w-full rounded-xl border border-[var(--border-default)] bg-[var(--background-subtle)] px-4 py-2.5 text-sm outline-none focus:border-[var(--text-brand)]';
@@ -110,7 +113,9 @@ function MoveFolderDialogBody({
   const [pending, setPending] = useState(false);
 
   const blocked = collectDescendantIds(allFolders, folderId);
-  const targets = allFolders.filter((f) => !blocked.has(f.id));
+  const targets = buildFolderPathOptions(allFolders).filter(
+    (o) => !blocked.has(o.id),
+  );
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -143,9 +148,9 @@ function MoveFolderDialogBody({
             }
           >
             <option value="">Mes documents (racine)</option>
-            {targets.map((f) => (
-              <option key={f.id} value={f.id}>
-                {f.name}
+            {targets.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.label}
               </option>
             ))}
           </select>
@@ -211,9 +216,8 @@ function DeleteFolderDialogBody({
     <Modal open title="Supprimer le dossier" onClose={onClose}>
       <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
         <p className="text-sm text-[var(--text-secondary)]">
-          Les sous-dossiers seront supprimés. Les documents qui n’appartenaient
-          qu’à ce dossier (ou à ses sous-dossiers) iront en Corbeille pendant 30
-          jours.
+          Les sous-dossiers seront supprimés. Tous les documents de ce dossier
+          et de ses sous-dossiers iront en Corbeille pendant 30 jours.
         </p>
         <label className="block text-sm text-[var(--text-secondary)]">
           Tapez{' '}

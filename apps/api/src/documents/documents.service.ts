@@ -5,8 +5,10 @@ import {
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type {
+  CopyDocumentRequest,
   DocumentDownloadResponse,
   DocumentSummary,
+  ReadingStatus,
   UpdateDocumentRequest,
 } from '@ordo/shared-types';
 import { PrismaService } from '../prisma/prisma.service';
@@ -38,6 +40,7 @@ export class DocumentsService {
     ownerId: string,
     file: UploadFile | undefined,
     title?: string,
+    folderId?: string,
   ): Promise<DocumentSummary> {
     if (!file || !file.buffer?.length) {
       throw new BadRequestException('file is required');
@@ -57,10 +60,15 @@ export class DocumentsService {
       throw new BadRequestException('title is required');
     }
 
+    const targetFolderId = folderId?.trim() || null;
+    if (targetFolderId) {
+      await this.requireOwnedFolder(ownerId, targetFolderId);
+    }
+
     await this.storage.putObject(storageKey, file.buffer, file.mimetype);
 
-    try {
-      const document = await this.prisma.document.create({
+    const document = await this.createOrCleanup(storageKey, () =>
+      this.prisma.document.create({
         data: {
           id,
           ownerId,
@@ -69,22 +77,23 @@ export class DocumentsService {
           mimeType: file.mimetype,
           sizeBytes: file.size,
           originalFilename: safeName,
+          folderId: targetFolderId,
         },
-      });
-      return this.toSummary(document);
-    } catch (error) {
-      try {
-        await this.storage.deleteObject(storageKey);
-      } catch {
-        // best-effort: avoid leaving an orphan if Postgres insert failed
-      }
-      throw error;
-    }
+      }),
+    );
+    return this.toSummary(document);
   }
 
-  async list(ownerId: string): Promise<DocumentSummary[]> {
+  async list(ownerId: string, location?: string): Promise<DocumentSummary[]> {
+    if (location !== undefined && location !== 'root') {
+      throw new BadRequestException('location must be "root"');
+    }
     const documents = await this.prisma.document.findMany({
-      where: { ownerId, deletedAt: null },
+      where: {
+        ownerId,
+        deletedAt: null,
+        ...(location === 'root' ? { folderId: null } : {}),
+      },
       orderBy: { createdAt: 'desc' },
     });
     return documents.map((d) => this.toSummary(d));
@@ -113,11 +122,57 @@ export class DocumentsService {
     documentId: string,
     dto: UpdateDocumentRequest,
   ): Promise<DocumentSummary> {
+    if (dto.favori === undefined && dto.folderId === undefined) {
+      throw new BadRequestException('favori or folderId is required');
+    }
     await this.requireOwnedActive(ownerId, documentId);
+    if (dto.folderId) {
+      await this.requireOwnedFolder(ownerId, dto.folderId);
+    }
+
     const document = await this.prisma.document.update({
       where: { id: documentId },
-      data: { favori: dto.favori },
+      data: {
+        ...(dto.favori !== undefined ? { favori: dto.favori } : {}),
+        ...(dto.folderId !== undefined ? { folderId: dto.folderId } : {}),
+      },
     });
+    return this.toSummary(document);
+  }
+
+  /**
+   * Nouveau Document à l'emplacement cible, avec ses propres octets.
+   * Garde titre et statut de lecture ; ni favori ni Alertes.
+   */
+  async copy(
+    ownerId: string,
+    documentId: string,
+    dto: CopyDocumentRequest,
+  ): Promise<DocumentSummary> {
+    const source = await this.requireOwnedActive(ownerId, documentId);
+    if (dto.folderId) {
+      await this.requireOwnedFolder(ownerId, dto.folderId);
+    }
+
+    const id = randomUUID();
+    const storageKey = `users/${ownerId}/documents/${id}`;
+    await this.storage.copyObject(source.storageKey, storageKey);
+
+    const document = await this.createOrCleanup(storageKey, () =>
+      this.prisma.document.create({
+        data: {
+          id,
+          ownerId,
+          title: source.title,
+          readingStatus: source.readingStatus,
+          storageKey,
+          mimeType: source.mimeType,
+          sizeBytes: source.sizeBytes,
+          originalFilename: source.originalFilename,
+          folderId: dto.folderId,
+        },
+      }),
+    );
     return this.toSummary(document);
   }
 
@@ -138,18 +193,7 @@ export class DocumentsService {
   private async requireOwnedActive(
     ownerId: string,
     documentId: string,
-  ): Promise<{
-    id: string;
-    title: string;
-    readingStatus: 'en_analyse' | 'pret' | 'illisible';
-    favori: boolean;
-    mimeType: string;
-    sizeBytes: number;
-    originalFilename: string;
-    storageKey: string;
-    createdAt: Date;
-    updatedAt: Date;
-  }> {
+  ): Promise<DocumentRow & { storageKey: string }> {
     const document = await this.prisma.document.findFirst({
       where: { id: documentId, ownerId, deletedAt: null },
     });
@@ -159,17 +203,37 @@ export class DocumentsService {
     return document;
   }
 
-  private toSummary(document: {
-    id: string;
-    title: string;
-    readingStatus: 'en_analyse' | 'pret' | 'illisible';
-    favori: boolean;
-    mimeType: string;
-    sizeBytes: number;
-    originalFilename: string;
-    createdAt: Date;
-    updatedAt: Date;
-  }): DocumentSummary {
+  private async requireOwnedFolder(
+    ownerId: string,
+    folderId: string,
+  ): Promise<void> {
+    const folder = await this.prisma.folder.findFirst({
+      where: { id: folderId, ownerId },
+      select: { id: true },
+    });
+    if (!folder) {
+      throw new NotFoundException('Folder not found');
+    }
+  }
+
+  /** L'objet est déjà écrit : si Postgres échoue, on le retire pour ne pas laisser d'orphelin. */
+  private async createOrCleanup(
+    storageKey: string,
+    create: () => Promise<DocumentRow>,
+  ): Promise<DocumentRow> {
+    try {
+      return await create();
+    } catch (error) {
+      try {
+        await this.storage.deleteObject(storageKey);
+      } catch {
+        // best-effort
+      }
+      throw error;
+    }
+  }
+
+  private toSummary(document: DocumentRow): DocumentSummary {
     return {
       id: document.id,
       title: document.title,
@@ -178,11 +242,25 @@ export class DocumentsService {
       mimeType: document.mimeType,
       sizeBytes: document.sizeBytes,
       originalFilename: document.originalFilename,
+      folderId: document.folderId,
       createdAt: document.createdAt.toISOString(),
       updatedAt: document.updatedAt.toISOString(),
     };
   }
 }
+
+type DocumentRow = {
+  id: string;
+  title: string;
+  readingStatus: ReadingStatus;
+  favori: boolean;
+  mimeType: string;
+  sizeBytes: number;
+  originalFilename: string;
+  folderId: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+};
 
 function sanitizeFilename(name: string): string {
   const base = name.replace(/[/\\]/g, '').trim();

@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildFolderAncestors,
+  buildFolderPathOptions,
   collectDescendantIds,
 } from '../lib/folders-tree.ts';
 
@@ -29,5 +30,16 @@ describe('buildFolderAncestors', () => {
       ['a', 'b'],
     );
     assert.deepEqual(buildFolderAncestors(folders, 'a'), []);
+  });
+});
+
+describe('buildFolderPathOptions', () => {
+  it('labels each folder with its full path, sorted by path', () => {
+    assert.deepEqual(buildFolderPathOptions(folders), [
+      { id: 'a', label: 'A' },
+      { id: 'b', label: 'A / B' },
+      { id: 'c', label: 'A / B / C' },
+      { id: 'x', label: 'X' },
+    ]);
   });
 });

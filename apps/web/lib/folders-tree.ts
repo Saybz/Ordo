@@ -48,3 +48,17 @@ export function buildFolderAncestors(
   }
   return chain;
 }
+
+/** Options de sélecteur « A / B / C » : un dossier homonyme reste identifiable par son chemin. */
+export function buildFolderPathOptions(
+  folders: FolderSummary[],
+): { id: string; label: string }[] {
+  return folders
+    .map((f) => ({
+      id: f.id,
+      label: [...buildFolderAncestors(folders, f.id), f]
+        .map((x) => x.name)
+        .join(' / '),
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label, 'fr'));
+}

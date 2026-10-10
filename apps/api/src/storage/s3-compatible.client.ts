@@ -2,7 +2,7 @@ import { createHash, createHmac } from 'node:crypto';
 import type { StorageConfig } from './storage-config';
 
 /**
- * Client S3 path-style minimal (Put / Delete / ensure bucket / URL présignée GET).
+ * Client S3 path-style minimal (Put / Copy / Delete / ensure bucket / URL présignée GET).
  * Pas de SDK AWS : pnpm trustPolicy bloquait l'install ; MinIO parle S3.
  */
 export class S3CompatibleClient {
@@ -38,6 +38,19 @@ export class S3CompatibleClient {
     });
     if (!res.ok) {
       throw new Error(`MinIO PutObject failed: ${res.status}`);
+    }
+  }
+
+  /** CopyObject côté serveur : les octets ne transitent pas par l'API. */
+  async copyObject(sourceKey: string, targetKey: string): Promise<void> {
+    const url = this.objectUrl(targetKey);
+    const res = await this.signedRequest('PUT', url, {
+      headers: {
+        'x-amz-copy-source': `/${this.config.bucket}/${encodeKey(sourceKey)}`,
+      },
+    });
+    if (!res.ok) {
+      throw new Error(`MinIO CopyObject failed: ${res.status}`);
     }
   }
 
@@ -93,11 +106,7 @@ export class S3CompatibleClient {
   }
 
   private objectUrl(key: string): string {
-    const encodedKey = key
-      .split('/')
-      .map((part) => encodeURIComponent(part))
-      .join('/');
-    return `${this.config.endpoint}/${this.config.bucket}/${encodedKey}`;
+    return `${this.config.endpoint}/${this.config.bucket}/${encodeKey(key)}`;
   }
 
   private async signedRequest(
@@ -171,6 +180,13 @@ export class S3CompatibleClient {
     const kService = hmac(kRegion, 's3');
     return hmac(kService, 'aws4_request');
   }
+}
+
+function encodeKey(key: string): string {
+  return key
+    .split('/')
+    .map((part) => encodeURIComponent(part))
+    .join('/');
 }
 
 function sha256Hex(data: string | Buffer): string {

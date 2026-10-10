@@ -1,13 +1,31 @@
 import {
   documentPaths,
+  type CopyDocumentRequest,
   type DocumentDownloadResponse,
+  type DocumentListLocation,
   type DocumentSummary,
   type UpdateDocumentRequest,
 } from '@ordo/shared-types';
 import { apiFetch } from './client';
 
-export function listDocuments(): Promise<DocumentSummary[]> {
-  return apiFetch<DocumentSummary[]>(documentPaths.root, { method: 'GET' });
+/** Sans `location` : tous les Documents (Favoris, Accueil). `root` : racine « Mes documents ». */
+export function listDocuments(options?: {
+  location?: DocumentListLocation;
+}): Promise<DocumentSummary[]> {
+  const path = options?.location
+    ? `${documentPaths.root}?location=${options.location}`
+    : documentPaths.root;
+  return apiFetch<DocumentSummary[]>(path, { method: 'GET' });
+}
+
+export function copyDocument(
+  id: string,
+  body: CopyDocumentRequest,
+): Promise<DocumentSummary> {
+  return apiFetch<DocumentSummary>(documentPaths.copy(id), {
+    method: 'POST',
+    body,
+  });
 }
 
 export function listAVerifier(): Promise<DocumentSummary[]> {
@@ -40,11 +58,12 @@ export function downloadDocument(
 
 export function uploadDocument(
   file: File,
-  title?: string,
+  options?: { title?: string; folderId?: string },
 ): Promise<DocumentSummary> {
   const formData = new FormData();
   formData.append('file', file);
-  if (title) formData.append('title', title);
+  if (options?.title) formData.append('title', options.title);
+  if (options?.folderId) formData.append('folderId', options.folderId);
   return apiFetch<DocumentSummary>(documentPaths.root, {
     method: 'POST',
     formData,

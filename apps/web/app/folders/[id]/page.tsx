@@ -6,7 +6,10 @@ import { useCallback, useMemo, useState } from 'react';
 import { FolderPlus, Search } from 'lucide-react';
 import type { FolderDetail, FolderSummary } from '@ordo/shared-types';
 import { useAuth } from '@/components/auth-provider';
+import { DocumentLocationActions } from '@/components/documents/document-location-actions';
 import { DocumentsTable } from '@/components/documents/documents-table';
+import { FolderRowActions } from '@/components/folders/folder-row-actions';
+import { ImportButton } from '@/components/documents/import-button';
 import {
   DeleteFolderDialog,
   FolderNameDialog,
@@ -119,6 +122,11 @@ export default function FolderDetailPage() {
               {folder.name}
             </h1>
             <div className="flex flex-wrap gap-2">
+              <ImportButton
+                folderId={folder.id}
+                variant="secondary"
+                onUploaded={() => void load()}
+              />
               <button
                 type="button"
                 onClick={() => setCreateChildOpen(true)}
@@ -176,9 +184,23 @@ export default function FolderDetailPage() {
             documents={filteredDocs}
             emptyMessage={
               folder.children.length === 0 && folder.documents.length === 0
-                ? 'Ce dossier est vide. Créez un sous-dossier ou liez un document (#22).'
+                ? 'Ce dossier est vide. Importez un fichier ou déplacez-y un document.'
                 : 'Aucun résultat pour cette recherche.'
             }
+            renderFolderActions={(f) => (
+              <FolderRowActions
+                folder={f}
+                allFolders={allFolders}
+                onChanged={load}
+              />
+            )}
+            renderDocumentActions={(doc) => (
+              <DocumentLocationActions
+                doc={doc}
+                folders={allFolders}
+                onChanged={load}
+              />
+            )}
           />
 
           <FolderNameDialog

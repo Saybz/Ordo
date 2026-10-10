@@ -13,13 +13,12 @@ describe('PrismaService', () => {
     expect(disconnect).toHaveBeenCalledTimes(1);
   });
 
-  it('exposes User, Document, Folder, DocumentFolder and Alerte delegates', () => {
+  it('exposes User, Document, Folder and Alerte delegates', () => {
     const prisma = new PrismaService();
 
     expect(prisma.user).toBeDefined();
     expect(prisma.document).toBeDefined();
     expect(prisma.folder).toBeDefined();
-    expect(prisma.documentFolder).toBeDefined();
     expect(prisma.alerte).toBeDefined();
   });
 });
