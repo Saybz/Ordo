@@ -8,6 +8,7 @@ describe('DocumentsService', () => {
       findMany: jest.fn(),
       findFirst: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
     },
     folder: {
       findFirst: jest.fn(),
@@ -19,8 +20,16 @@ describe('DocumentsService', () => {
     deleteObject: jest.fn(),
     presignGetObject: jest.fn(),
   };
+  const reading = {
+    schedule: jest.fn(),
+    copyPages: jest.fn().mockResolvedValue(undefined),
+  };
 
-  const service = new DocumentsService(prisma as never, storage as never);
+  const service = new DocumentsService(
+    prisma as never,
+    storage as never,
+    reading as never,
+  );
 
   function lastCreatedData(): Record<string, unknown> {
     const calls = prisma.document.create.mock.calls as unknown as [
@@ -45,6 +54,7 @@ describe('DocumentsService', () => {
     sizeBytes: 12,
     originalFilename: 'bail.pdf',
     folderId: null,
+    openedAt: null,
     storageKey: 'users/u1/documents/d1',
     createdAt: new Date('2026-10-09T10:00:00.000Z'),
     updatedAt: new Date('2026-10-09T10:00:00.000Z'),
@@ -78,6 +88,7 @@ describe('DocumentsService', () => {
       });
       expect(result.folderId).toBeNull();
       expect(result).not.toHaveProperty('storageKey');
+      expect(reading.schedule).toHaveBeenCalledWith(result.id);
     });
 
     it('places the Document only in the given Folder', async () => {
@@ -105,6 +116,7 @@ describe('DocumentsService', () => {
 
       await expect(service.upload('u1', file)).rejects.toThrow('db down');
       expect(storage.deleteObject).toHaveBeenCalled();
+      expect(reading.schedule).not.toHaveBeenCalled();
     });
 
     it('rejects missing or unsupported files', async () => {
@@ -153,6 +165,48 @@ describe('DocumentsService', () => {
         },
         orderBy: { createdAt: 'desc' },
       });
+    });
+
+    it('lists Non lus as Documents whose fiche was never opened', async () => {
+      prisma.document.findMany.mockResolvedValue([]);
+      await service.listNonLus('u1');
+      expect(prisma.document.findMany).toHaveBeenCalledWith({
+        where: { ownerId: 'u1', deletedAt: null, openedAt: null },
+        orderBy: { createdAt: 'desc' },
+      });
+    });
+  });
+
+  describe('markOpened', () => {
+    it('sets openedAt on an active Document that was never opened', async () => {
+      const opened = new Date('2026-10-11T12:00:00.000Z');
+      prisma.document.findFirst
+        .mockResolvedValueOnce({ ...storedDoc, openedAt: null })
+        .mockResolvedValueOnce({ ...storedDoc, openedAt: opened });
+      prisma.document.updateMany.mockResolvedValue({ count: 1 });
+
+      const result = await service.markOpened('u1', 'd1');
+
+      const update = prisma.document.updateMany.mock.calls[0] as [
+        { where: Record<string, unknown>; data: { openedAt: unknown } },
+      ];
+      expect(update[0].where).toEqual({
+        id: 'd1',
+        ownerId: 'u1',
+        deletedAt: null,
+        openedAt: null,
+      });
+      expect(update[0].data.openedAt).toBeInstanceOf(Date);
+      expect(result.openedAt).toBe(opened.toISOString());
+      expect(result).not.toHaveProperty('storageKey');
+    });
+
+    it('returns 404 when the Document is missing', async () => {
+      prisma.document.findFirst.mockResolvedValue(null);
+      await expect(service.markOpened('u1', 'missing')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(prisma.document.updateMany).not.toHaveBeenCalled();
     });
   });
 
@@ -272,6 +326,18 @@ describe('DocumentsService', () => {
       expect(result.id).not.toBe('d1');
       expect(result.favori).toBe(false);
       expect(result).not.toHaveProperty('storageKey');
+      expect(reading.copyPages).toHaveBeenCalledWith('d1', result.id);
+      expect(reading.schedule).not.toHaveBeenCalled();
+    });
+
+    it('schedules reading when the source is still en_analyse', async () => {
+      prisma.document.findFirst.mockResolvedValue({
+        ...storedDoc,
+        readingStatus: 'en_analyse',
+      });
+      const result = await service.copy('u1', 'd1', { folderId: null });
+      expect(reading.copyPages).toHaveBeenCalledWith('d1', result.id);
+      expect(reading.schedule).toHaveBeenCalledWith(result.id);
     });
 
     it('copies to the root with folderId null', async () => {

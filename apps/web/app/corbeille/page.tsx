@@ -28,10 +28,18 @@ export default function CorbeillePage() {
     }
   }, []);
 
+  const refreshQuiet = useCallback(async () => {
+    try {
+      setItems(await listCorbeille());
+    } catch {
+      // garde l'état affiché
+    }
+  }, []);
+
   useWhen(Boolean(user), load);
 
   return (
-    <AppShell onRefresh={() => void load()}>
+    <AppShell onRefresh={() => void refreshQuiet()}>
       <h1 className="mb-2 text-2xl font-semibold md:text-3xl text-[var(--text-primary)]">
         Corbeille
       </h1>

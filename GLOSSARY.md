@@ -10,14 +10,14 @@ _Avoid_: File (terme produit), Fichier (dans l'UI et le glossaire)
 
 **Folder**:
 Conteneur créé par l'utilisateur pour ranger des Documents. Les Folders forment un arbre (un Folder peut avoir un Folder parent). Lister un Folder ne montre que les Documents rangés directement dedans (pas le sous-arbre). Supprimer un Folder cascade sur ses sous-Folders ; tous les Documents de ce sous-arbre partent en Corbeille.
-_Avoid_: Favoris, À vérifier, Démarche (ce ne sont pas des Folders ; pas d'entité Démarche en MVP)
+_Avoid_: Favoris, À vérifier, Non lus, Récents, Démarche (ce ne sont pas des Folders ; pas d'entité Démarche en MVP)
 
 **Emplacement**:
-Endroit unique où un Document est rangé : la racine de la bibliothèque (« Mes documents ») ou un seul Folder. Déplacer un Document change son Emplacement ; il quitte l'ancien. Importer depuis un Folder range le Document dans ce Folder uniquement. Favoris et À vérifier montrent des Documents quel que soit leur Emplacement.
+Endroit unique où un Document est rangé : la racine de la bibliothèque (« Mes documents ») ou un seul Folder. Déplacer un Document change son Emplacement ; il quitte l'ancien. Importer depuis un Folder range le Document dans ce Folder uniquement. Favoris, À vérifier, Non lus et Récents montrent des Documents quel que soit leur Emplacement.
 _Avoid_: lien, attacher, « dans plusieurs dossiers »
 
 **Copie**:
-Nouveau Document créé à partir d'un autre, avec son propre contenu et son propre Emplacement. Il garde le titre et le Statut de lecture, mais ni le Favori ni les Alertes. Modifier ou supprimer l'un ne touche pas l'autre. C'est la seule façon d'avoir « le même papier » dans deux Folders.
+Nouveau Document créé à partir d'un autre, avec son propre contenu et son propre Emplacement. Il garde le titre et le Statut de lecture, mais ni le Favori, ni les Alertes, ni l'ouverture : la Copie est Non lue. Modifier ou supprimer l'un ne touche pas l'autre. C'est la seule façon d'avoir « le même papier » dans deux Folders.
 _Avoid_: raccourci, alias, lien
 
 **Corbeille**:
@@ -27,6 +27,14 @@ _Avoid_: suppression immédiate sans filet
 **Favori**:
 Marque posée par l'utilisateur sur un Document. Ce n'est pas un Folder.
 _Avoid_: dossier Favoris, collection Favoris
+
+**Non lu**:
+Document dont la fiche n'a pas encore été ouverte. La vue « Non lus » les rassemble, quel que soit leur Emplacement. La pastille « Nouveau » le signale dans les listes. Ouvrir la fiche retire le Document de la vue. Distinct du Statut de lecture.
+_Avoid_: pastille « Prêt », « non lu » comme statut de lecture
+
+**Récents**:
+Vue de tous les Documents, du plus récent au plus ancien, tous Emplacements confondus. On y arrive par « Voir tout » sur le bloc « Récemment ajoutés » de l'accueil. Pas une entrée de navigation.
+_Avoid_: dossier Récents, entrée de menu
 
 **À vérifier**:
 Ensemble des Documents qui ont au moins une Alerte ouverte. Vue filtrée, pas un Folder. Sur l'accueil, le même ensemble apparaît en résumé sous « À votre attention ».
@@ -41,8 +49,8 @@ Chaque User ne voit et ne modifie que ses propres Documents, Folders et Alertes.
 _Avoid_: workspace partagé, organisation multi-utilisateur
 
 **Statut de lecture**:
-État du Document après traitement : `en analyse`, `prêt`, ou `illisible`. « Prêt » n'a pas de pastille dans l'UI.
-_Avoid_: À vérifier (ce n'est pas un statut de lecture)
+État du Document après traitement : `en analyse`, `prêt`, ou `illisible`. « Prêt » n'a pas de pastille dans l'UI. « Nouveau » n'est pas un statut de lecture : c'est le Non lu.
+_Avoid_: À vérifier, Non lu
 
 **User**:
 Personne propriétaire de ses Documents et Folders. S'authentifie avec email et mot de passe. A un `displayName` à l'inscription. L'inscription est ouverte (self-register) ; la vérification d'email n'est pas requise en MVP.

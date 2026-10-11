@@ -28,6 +28,17 @@ export function copyDocument(
   });
 }
 
+export function listNonLus(): Promise<DocumentSummary[]> {
+  return apiFetch<DocumentSummary[]>(documentPaths.nonLus, { method: 'GET' });
+}
+
+/** Ouvre la fiche : retire le Document de « Non lus ». */
+export function markDocumentOpened(id: string): Promise<DocumentSummary> {
+  return apiFetch<DocumentSummary>(documentPaths.ouvert(id), {
+    method: 'POST',
+  });
+}
+
 export function listAVerifier(): Promise<DocumentSummary[]> {
   return apiFetch<DocumentSummary[]>(documentPaths.aVerifier, {
     method: 'GET',

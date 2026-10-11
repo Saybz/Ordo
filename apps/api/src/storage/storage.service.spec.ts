@@ -69,4 +69,50 @@ describe('StorageService', () => {
       ).rejects.toThrow('MinIO CopyObject failed: 404');
     });
   });
+
+  describe('getObject', () => {
+    const fetchMock = jest.fn();
+    const originalFetch = global.fetch;
+
+    beforeEach(() => {
+      fetchMock.mockReset();
+      global.fetch = fetchMock;
+    });
+
+    afterEach(() => {
+      global.fetch = originalFetch;
+    });
+
+    it('returns the object bytes from a signed GET', async () => {
+      fetchMock.mockResolvedValue({
+        ok: true,
+        status: 200,
+        arrayBuffer: () =>
+          Promise.resolve(new Uint8Array(Buffer.from('%PDF-demo')).buffer),
+      });
+      const service = new StorageService(config);
+
+      const bytes = await service.getObject('users/u1/documents/d1');
+
+      expect(bytes.toString()).toBe('%PDF-demo');
+      const [url, init] = fetchMock.mock.calls.at(-1) as [
+        URL,
+        { method: string; headers: Record<string, string> },
+      ];
+      expect(url.toString()).toBe(
+        'http://127.0.0.1:9000/ordo/users/u1/documents/d1',
+      );
+      expect(init.method).toBe('GET');
+      expect(init.headers.authorization).toContain('AWS4-HMAC-SHA256');
+    });
+
+    it('throws when the object is missing', async () => {
+      fetchMock.mockResolvedValue({ ok: false, status: 404 });
+      const service = new StorageService(config);
+
+      await expect(service.getObject('users/u1/documents/d1')).rejects.toThrow(
+        'MinIO GetObject failed: 404',
+      );
+    });
+  });
 });

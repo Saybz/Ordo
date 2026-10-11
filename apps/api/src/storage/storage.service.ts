@@ -26,6 +26,11 @@ export class StorageService {
     await this.client.copyObject(sourceKey, targetKey);
   }
 
+  /** Octets lus côté API pour la lecture du Document — jamais renvoyés au web. */
+  async getObject(key: string): Promise<Buffer> {
+    return this.client.getObject(key);
+  }
+
   async deleteObject(key: string): Promise<void> {
     await this.client.deleteObject(key);
   }

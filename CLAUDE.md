@@ -9,11 +9,12 @@ Livré (`dev`) :
 - **Accueil** : alertes « À votre attention » et documents récents.
 - **Bibliothèque** : « Mes documents » (racine) et Folders en arbre. Un Document a un seul Emplacement ; on le déplace ou on le copie (ADR 004).
 - **Document** : détail, import (PDF, PNG, JPEG, WebP, 20 Mo) vers MinIO, téléchargement par URL signée courte fournie par l'API.
-- **Favoris**, **À vérifier** (Documents avec une Alerte ouverte).
+- **Lecture** : après l'import, l'API extrait le texte (PDF natif, OCR images), pose le Statut de lecture (`en analyse` → `prêt` / `illisible`), range le texte par page en base (non exposé au web).
+- **Favoris**, **À vérifier** (Documents avec une Alerte ouverte), **Non lus** (fiche pas encore ouverte, pastille « Nouveau »). **Récents** : page hors menu, depuis « Voir tout » sur l'accueil.
 - **Corbeille** : suppression d'un Document ou d'un Folder, restauration pendant 30 jours, puis destruction par un job d'ops (ADR 003).
 - **Responsive** : ordinateur, tablette (rail), mobile (onglets + tiroir) — `docs/design/responsive.md`.
 
-Absent pour l'instant : OCR, IA (dont « Demander à Ordo »), entité Démarche, page Outils PDF, aperçu PDF intégré, recherche côté serveur (la recherche filtre la page affichée), comparaison.
+Absent pour l'instant : OCR des PDF scannés, IA (dont « Demander à Ordo »), embeddings, entité Démarche, page Outils PDF, aperçu PDF intégré, recherche côté serveur (la recherche filtre la page affichée), comparaison.
 
 ## Stack
 

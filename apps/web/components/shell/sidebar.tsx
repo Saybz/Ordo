@@ -7,22 +7,20 @@ import {
   NAV_ITEMS,
   isNavItemActive,
   navIconFillClass,
+  navItemCount,
+  type NavCounts,
   type NavItem,
 } from '@/components/shell/nav-items';
 
 type SidebarNavProps = {
-  aVerifierCount: number;
+  counts: NavCounts;
   /** `rail` : icônes seules en tablette, libellés dès `lg`. `full` : libellés toujours (tiroir mobile). */
   variant: 'rail' | 'full';
   onNavigate?: () => void;
 };
 
 /** Contenu commun à la barre latérale (tablette, ordinateur) et au tiroir mobile. */
-export function SidebarNav({
-  aVerifierCount,
-  variant,
-  onNavigate,
-}: SidebarNavProps) {
+export function SidebarNav({ counts, variant, onNavigate }: SidebarNavProps) {
   const pathname = usePathname();
 
   return (
@@ -36,7 +34,7 @@ export function SidebarNav({
           item={item}
           variant={variant}
           active={isNavItemActive(item.href, pathname)}
-          count={item.counted ? aVerifierCount : 0}
+          count={navItemCount(item, counts)}
           onNavigate={onNavigate}
         />
       ))}
@@ -54,10 +52,10 @@ export function SidebarNav({
 }
 
 /** Tablette : rail d'icônes. Ordinateur : libellés complets. Mobile : onglets en bas + tiroir. */
-export function Sidebar({ aVerifierCount = 0 }: { aVerifierCount?: number }) {
+export function Sidebar({ counts }: { counts: NavCounts }) {
   return (
     <aside className="hidden h-full min-h-0 w-16 shrink-0 flex-col self-stretch bg-[var(--background-subtle)] px-2 py-4 md:flex lg:w-60 lg:px-3">
-      <SidebarNav aVerifierCount={aVerifierCount} variant="rail" />
+      <SidebarNav counts={counts} variant="rail" />
     </aside>
   );
 }

@@ -77,6 +77,8 @@ export const documentPaths = {
   download: (id: string) => `documents/${id}/download`,
   copy: (id: string) => `documents/${id}/copy`,
   aVerifier: 'documents/a-verifier',
+  nonLus: 'documents/non-lus',
+  ouvert: (id: string) => `documents/${id}/ouvert`,
 } as const;
 
 /** `GET /documents?location=root` : seulement les Documents sans Folder. Sans paramètre : tous. */
@@ -95,6 +97,8 @@ export type DocumentSummary = {
   originalFilename: string;
   /** Emplacement unique : null = racine « Mes documents ». */
   folderId: string | null;
+  /** Null tant que la fiche n'a pas été ouverte : pastille « Nouveau », vue Non lus. */
+  openedAt: string | null;
   createdAt: string;
   updatedAt: string;
 };

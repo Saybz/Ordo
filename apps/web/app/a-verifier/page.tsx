@@ -28,12 +28,22 @@ export default function AVerifierPage() {
     }
   }, []);
 
+  const refreshQuiet = useCallback(async () => {
+    try {
+      const [d, a] = await Promise.all([listAVerifier(), listOpenAlertes()]);
+      setDocs(d);
+      setAlertes(a);
+    } catch {
+      // garde l'état affiché
+    }
+  }, []);
+
   useWhen(Boolean(user), load);
 
   const titles = Object.fromEntries(docs.map((d) => [d.id, d.title]));
 
   return (
-    <AppShell onRefresh={() => void load()}>
+    <AppShell onRefresh={() => void refreshQuiet()}>
       <h1 className="mb-2 text-2xl font-semibold md:text-3xl text-[var(--text-primary)]">
         À vérifier
       </h1>

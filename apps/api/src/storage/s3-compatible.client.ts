@@ -2,7 +2,7 @@ import { createHash, createHmac } from 'node:crypto';
 import type { StorageConfig } from './storage-config';
 
 /**
- * Client S3 path-style minimal (Put / Copy / Delete / ensure bucket / URL présignée GET).
+ * Client S3 path-style minimal (Put / Get / Copy / Delete / ensure bucket / URL présignée GET).
  * Pas de SDK AWS : pnpm trustPolicy bloquait l'install ; MinIO parle S3.
  */
 export class S3CompatibleClient {
@@ -52,6 +52,14 @@ export class S3CompatibleClient {
     if (!res.ok) {
       throw new Error(`MinIO CopyObject failed: ${res.status}`);
     }
+  }
+
+  async getObject(key: string): Promise<Buffer> {
+    const res = await this.signedRequest('GET', this.objectUrl(key), {});
+    if (!res.ok) {
+      throw new Error(`MinIO GetObject failed: ${res.status}`);
+    }
+    return Buffer.from(await res.arrayBuffer());
   }
 
   async deleteObject(key: string): Promise<void> {

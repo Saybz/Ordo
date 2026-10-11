@@ -12,7 +12,8 @@ import { BottomNav } from '@/components/shell/bottom-nav';
 import { MobileDrawer } from '@/components/shell/mobile-drawer';
 import { Sidebar } from '@/components/shell/sidebar';
 import { TopBar } from '@/components/shell/top-bar';
-import { listAVerifier } from '@/lib/api/documents';
+import type { NavCounts } from '@/components/shell/nav-items';
+import { listAVerifier, listNonLus } from '@/lib/api/documents';
 import { useWhen } from '@/lib/use-when';
 
 const BadgeRefreshContext = createContext<() => void>(() => {});
@@ -30,14 +31,17 @@ export function AppShell({
   onRefresh?: () => void;
 }) {
   const { user, loading } = useAuth();
-  const [aVerifierCount, setAVerifierCount] = useState(0);
+  const [counts, setCounts] = useState<NavCounts>({ nonLus: 0, aVerifier: 0 });
   const [menuOpen, setMenuOpen] = useState(false);
 
   const reloadBadge = useCallback(async () => {
     if (!user) return;
     try {
-      const docs = await listAVerifier();
-      setAVerifierCount(docs.length);
+      const [nonLus, aVerifier] = await Promise.all([
+        listNonLus(),
+        listAVerifier(),
+      ]);
+      setCounts({ nonLus: nonLus.length, aVerifier: aVerifier.length });
     } catch {
       /* gate auth gère le 401 */
     }
@@ -66,18 +70,14 @@ export function AppShell({
             onRefresh?.();
           }}
         />
-        <MobileDrawer
-          open={menuOpen}
-          onClose={closeMenu}
-          aVerifierCount={aVerifierCount}
-        />
+        <MobileDrawer open={menuOpen} onClose={closeMenu} counts={counts} />
         <div className="flex min-h-0 flex-1">
-          <Sidebar aVerifierCount={aVerifierCount} />
+          <Sidebar counts={counts} />
           <main className="min-h-0 min-w-0 flex-1 overflow-auto px-4 pt-6 pb-28 md:px-6 md:py-8 lg:px-10 lg:py-10">
             {children}
           </main>
         </div>
-        <BottomNav aVerifierCount={aVerifierCount} />
+        <BottomNav counts={counts} />
       </div>
     </BadgeRefreshContext.Provider>
   );

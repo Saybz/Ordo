@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { File as FileIcon, Folder } from 'lucide-react';
 import type { DocumentSummary, FolderSummary } from '@ordo/shared-types';
+import { NouveauBadge } from '@/components/ui/nouveau-badge';
 import { StatusBadge } from '@/components/ui/status-badge';
 
 function formatBytes(n: number): string {
@@ -139,24 +140,35 @@ function FolderLibraryRow({
   );
 }
 
+function DocumentMarks({ doc }: { doc: DocumentSummary }) {
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1">
+      {doc.openedAt == null ? <NouveauBadge /> : null}
+      <StatusBadge status={doc.readingStatus} />
+    </span>
+  );
+}
+
 function DocumentLibraryRow({
   doc,
   withActions,
   action,
+  subtitle,
 }: {
   doc: DocumentSummary;
   withActions: boolean;
   action?: ReactNode;
+  subtitle?: string;
 }) {
   return (
     <LibraryRowShell
       href={`/documents/${doc.id}`}
       variant="document"
       title={doc.title}
-      subtitle={doc.originalFilename}
+      subtitle={subtitle ?? doc.originalFilename}
       updatedAt={doc.updatedAt}
-      status={<StatusBadge status={doc.readingStatus} />}
-      mobileStatus={<StatusBadge status={doc.readingStatus} />}
+      status={<DocumentMarks doc={doc} />}
+      mobileStatus={<DocumentMarks doc={doc} />}
       size={formatBytes(doc.sizeBytes)}
       icon={
         <span
@@ -180,6 +192,8 @@ type DocumentsTableProps = {
   renderDocumentActions?: (doc: DocumentSummary) => ReactNode;
   /** Colonne ⋮ des lignes Folder (déplacer). */
   renderFolderActions?: (folder: FolderSummary) => ReactNode;
+  /** Sous le titre, à la place du nom de fichier (emplacement sur Non lus / Récents). */
+  documentSubtitle?: (doc: DocumentSummary) => string;
 };
 
 export function DocumentsTable({
@@ -188,6 +202,7 @@ export function DocumentsTable({
   emptyMessage,
   renderDocumentActions,
   renderFolderActions,
+  documentSubtitle,
 }: DocumentsTableProps) {
   const showEmpty = documents.length === 0 && folders.length === 0;
   const withActions = Boolean(renderDocumentActions ?? renderFolderActions);
@@ -217,6 +232,7 @@ export function DocumentsTable({
           doc={d}
           withActions={withActions}
           action={renderDocumentActions?.(d)}
+          subtitle={documentSubtitle?.(d)}
         />
       ))}
       {showEmpty ? (

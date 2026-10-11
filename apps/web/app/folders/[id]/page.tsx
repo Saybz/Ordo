@@ -25,6 +25,7 @@ import {
   updateFolder,
 } from '@/lib/api/folders';
 import { buildFolderAncestors } from '@/lib/folders-tree';
+import { usePollWhile } from '@/lib/use-poll-while';
 import { useWhen } from '@/lib/use-when';
 
 export default function FolderDetailPage() {
@@ -55,7 +56,22 @@ export default function FolderDetailPage() {
     }
   }, [id]);
 
+  const refreshQuiet = useCallback(async () => {
+    if (!id) return;
+    try {
+      const [detail, flat] = await Promise.all([getFolder(id), listFolders()]);
+      setFolder(detail);
+      setAllFolders(flat);
+    } catch {
+      // garde l'état affiché
+    }
+  }, [id]);
+
   useWhen(Boolean(user), load);
+  usePollWhile(
+    Boolean(folder?.documents.some((d) => d.readingStatus === 'en_analyse')),
+    refreshQuiet,
+  );
 
   const ancestors = useMemo(
     () => (folder ? buildFolderAncestors(allFolders, folder.id) : []),
@@ -81,7 +97,7 @@ export default function FolderDetailPage() {
   }, [folder, query]);
 
   return (
-    <AppShell onRefresh={() => void load()}>
+    <AppShell onRefresh={() => void refreshQuiet()}>
       {state === 'loading' ? (
         <p className="text-[var(--text-tertiary)]">Chargement…</p>
       ) : state === 'error' || !folder ? (
@@ -126,7 +142,7 @@ export default function FolderDetailPage() {
               <ImportButton
                 folderId={folder.id}
                 variant="secondary"
-                onUploaded={() => void load()}
+                onUploaded={() => void refreshQuiet()}
               />
               <button
                 type="button"

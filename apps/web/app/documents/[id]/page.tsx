@@ -7,19 +7,22 @@ import { Download, Star, Trash2 } from 'lucide-react';
 import type { DocumentSummary } from '@ordo/shared-types';
 import { useAuth } from '@/components/auth-provider';
 import { DeleteDocumentDialog } from '@/components/documents/delete-document-dialog';
-import { AppShell } from '@/components/shell/app-shell';
+import { AppShell, useRefreshShellBadge } from '@/components/shell/app-shell';
 import { StatusBadge } from '@/components/ui/status-badge';
 import {
   downloadDocument,
   getDocument,
+  markDocumentOpened,
   updateDocument,
 } from '@/lib/api/documents';
+import { usePollWhile } from '@/lib/use-poll-while';
 import { useWhen } from '@/lib/use-when';
 
 export default function DocumentDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
   const router = useRouter();
+  const refreshBadge = useRefreshShellBadge();
   const [deleting, setDeleting] = useState(false);
   const [doc, setDoc] = useState<DocumentSummary | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -31,15 +34,34 @@ export default function DocumentDetailPage() {
     if (!id) return;
     setState('loading');
     try {
-      setDoc(await getDocument(id));
+      let fresh = await getDocument(id);
+      if (fresh.openedAt == null) {
+        try {
+          fresh = await markDocumentOpened(id);
+          refreshBadge();
+        } catch {
+          // la fiche s'affiche ; elle reste Non lue si l'ouverture échoue
+        }
+      }
+      setDoc(fresh);
       setState('ready');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erreur');
       setState('error');
     }
+  }, [id, refreshBadge]);
+
+  const refreshQuiet = useCallback(async () => {
+    if (!id) return;
+    try {
+      setDoc(await getDocument(id));
+    } catch {
+      // garde l'état affiché
+    }
   }, [id]);
 
   useWhen(Boolean(user), load);
+  usePollWhile(doc?.readingStatus === 'en_analyse', refreshQuiet);
 
   async function onToggleFavori() {
     if (!doc || !id || favoriPending) return;
@@ -69,7 +91,7 @@ export default function DocumentDetailPage() {
   }
 
   return (
-    <AppShell>
+    <AppShell onRefresh={() => void refreshQuiet()}>
       <p className="mb-4 text-sm text-[var(--text-tertiary)]">
         <Link href="/documents" className="hover:text-[var(--text-brand)]">
           ← Documents

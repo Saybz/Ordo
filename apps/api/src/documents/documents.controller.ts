@@ -53,10 +53,15 @@ export class DocumentsController {
     return this.documents.list(user.id, location);
   }
 
-  /** Avant `:id` pour ne pas capturer « a-verifier » comme id. */
+  /** Avant `:id` pour ne pas capturer « a-verifier » ou « non-lus » comme id. */
   @Get(documentPaths.aVerifier)
   listAVerifier(@CurrentUser() user: AuthUser): Promise<DocumentSummary[]> {
     return this.documents.listAVerifier(user.id);
+  }
+
+  @Get(documentPaths.nonLus)
+  listNonLus(@CurrentUser() user: AuthUser): Promise<DocumentSummary[]> {
+    return this.documents.listNonLus(user.id);
   }
 
   @Get(`${documentPaths.root}/:id`)
@@ -92,6 +97,15 @@ export class DocumentsController {
     @Param('id') id: string,
   ): Promise<void> {
     return this.documents.remove(user.id, id);
+  }
+
+  @Post(documentPaths.ouvert(':id'))
+  @HttpCode(200)
+  markOpened(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+  ): Promise<DocumentSummary> {
+    return this.documents.markOpened(user.id, id);
   }
 
   @Get(`${documentPaths.root}/:id/download`)
