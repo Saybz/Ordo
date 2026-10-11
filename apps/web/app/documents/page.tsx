@@ -10,8 +10,12 @@ import { DocumentsTable } from '@/components/documents/documents-table';
 import { FolderRowActions } from '@/components/folders/folder-row-actions';
 import { FolderNameDialog } from '@/components/folders/folder-dialogs';
 import { AppShell } from '@/components/shell/app-shell';
+import { SearchExcerpts } from '@/components/documents/search-excerpts';
 import { listDocuments } from '@/lib/api/documents';
 import { createFolder, listFolders } from '@/lib/api/folders';
+import { foldersMatching } from '@/lib/document-search';
+import { documentLocationLabel } from '@/lib/folders-tree';
+import { useDocumentSearch } from '@/lib/use-document-search';
 import { usePollWhile } from '@/lib/use-poll-while';
 import { useWhen } from '@/lib/use-when';
 
@@ -77,6 +81,26 @@ export default function DocumentsPage() {
     );
   }, [docs, query]);
 
+  const { search, refresh: refreshSearch } = useDocumentSearch(query);
+  const searchFolders = useMemo(
+    () =>
+      search.status === 'idle' ? [] : foldersMatching(allFolders, search.term),
+    [allFolders, search],
+  );
+  const pagesById = useMemo(
+    () =>
+      new Map(
+        search.status === 'ready'
+          ? search.results.map((r) => [r.id, r.pages])
+          : [],
+      ),
+    [search],
+  );
+  const afterChange = useCallback(async () => {
+    await load();
+    refreshSearch();
+  }, [load, refreshSearch]);
+
   return (
     <AppShell onRefresh={() => void refreshQuiet()}>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
@@ -109,7 +133,47 @@ export default function DocumentsPage() {
         </label>
       </div>
 
-      {state === 'loading' ? (
+      {search.status !== 'idle' ? (
+        <section aria-live="polite">
+          <p className="mb-3 text-sm text-[var(--text-secondary)]">
+            Résultats pour « {search.term} » dans toute la bibliothèque, texte
+            des documents compris.
+          </p>
+          {search.status === 'loading' ? (
+            <p className="text-[var(--text-tertiary)]">Recherche…</p>
+          ) : search.status === 'error' ? (
+            <p className="text-[var(--status-error)]" role="alert">
+              {search.message}
+            </p>
+          ) : (
+            <DocumentsTable
+              folders={searchFolders}
+              documents={search.results}
+              emptyMessage={`Aucun résultat pour « ${search.term} ».`}
+              documentSubtitle={(d) =>
+                documentLocationLabel(allFolders, d.folderId)
+              }
+              renderDocumentDetails={(d) => (
+                <SearchExcerpts pages={pagesById.get(d.id) ?? []} />
+              )}
+              renderFolderActions={(f) => (
+                <FolderRowActions
+                  folder={f}
+                  allFolders={allFolders}
+                  onChanged={afterChange}
+                />
+              )}
+              renderDocumentActions={(doc) => (
+                <DocumentRowActions
+                  doc={doc}
+                  folders={allFolders}
+                  onChanged={afterChange}
+                />
+              )}
+            />
+          )}
+        </section>
+      ) : state === 'loading' ? (
         <p className="text-[var(--text-tertiary)]">Chargement…</p>
       ) : state === 'error' ? (
         <p className="text-[var(--status-error)]" role="alert">

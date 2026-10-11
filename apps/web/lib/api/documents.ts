@@ -3,6 +3,7 @@ import {
   type CopyDocumentRequest,
   type DocumentDownloadResponse,
   type DocumentListLocation,
+  type DocumentSearchResult,
   type DocumentSummary,
   type UpdateDocumentRequest,
 } from '@ordo/shared-types';
@@ -26,6 +27,17 @@ export function copyDocument(
     method: 'POST',
     body,
   });
+}
+
+/** Toute la bibliothèque du User : texte lu, titre, nom de fichier. */
+export function searchDocuments(
+  q: string,
+  signal?: AbortSignal,
+): Promise<DocumentSearchResult[]> {
+  return apiFetch<DocumentSearchResult[]>(
+    `${documentPaths.recherche}?q=${encodeURIComponent(q)}`,
+    { method: 'GET', signal },
+  );
 }
 
 export function listNonLus(): Promise<DocumentSummary[]> {

@@ -17,18 +17,24 @@ import {
   documentPaths,
   type AuthUser,
   type DocumentDownloadResponse,
+  type DocumentSearchResult,
   type DocumentSummary,
 } from '@ordo/shared-types';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { SessionGuard } from '../auth/session.guard';
+import { DocumentSearchService } from './document-search.service';
 import { CopyDocumentDto } from './dto/copy-document.dto';
+import { SearchDocumentsDto } from './dto/search-documents.dto';
 import { UpdateDocumentDto } from './dto/update-document.dto';
 import { DocumentsService, type UploadFile } from './documents.service';
 
 @Controller()
 @UseGuards(SessionGuard)
 export class DocumentsController {
-  constructor(private readonly documents: DocumentsService) {}
+  constructor(
+    private readonly documents: DocumentsService,
+    private readonly documentSearch: DocumentSearchService,
+  ) {}
 
   @Post(documentPaths.root)
   @UseInterceptors(
@@ -53,7 +59,7 @@ export class DocumentsController {
     return this.documents.list(user.id, location);
   }
 
-  /** Avant `:id` pour ne pas capturer « a-verifier » ou « non-lus » comme id. */
+  /** Avant `:id` pour ne pas capturer « a-verifier », « non-lus » ou « recherche » comme id. */
   @Get(documentPaths.aVerifier)
   listAVerifier(@CurrentUser() user: AuthUser): Promise<DocumentSummary[]> {
     return this.documents.listAVerifier(user.id);
@@ -62,6 +68,14 @@ export class DocumentsController {
   @Get(documentPaths.nonLus)
   listNonLus(@CurrentUser() user: AuthUser): Promise<DocumentSummary[]> {
     return this.documents.listNonLus(user.id);
+  }
+
+  @Get(documentPaths.recherche)
+  search(
+    @CurrentUser() user: AuthUser,
+    @Query() query: SearchDocumentsDto,
+  ): Promise<DocumentSearchResult[]> {
+    return this.documentSearch.search(user.id, query.q);
   }
 
   @Get(`${documentPaths.root}/:id`)
