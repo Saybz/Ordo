@@ -1,5 +1,27 @@
 export const healthPath = 'health';
 
+export const askPath = 'ask';
+
+/** Bornes de `question` pour `POST /ask`, après `trim`. */
+export const askQuestionLength = { min: 2, max: 500 } as const;
+
+export type AskRequest = {
+  question: string;
+};
+
+/** Passage envoyé au modèle et affiché tel quel. Jamais le texte complet ni la clé de stockage. */
+export type AskSource = {
+  documentId: string;
+  title: string;
+  page: number;
+  excerpt: string;
+};
+
+export type AskResponse = {
+  answer: string;
+  sources: AskSource[];
+};
+
 export type HealthResponse = {
   status: 'ok';
 };
