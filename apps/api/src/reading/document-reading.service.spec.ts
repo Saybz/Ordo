@@ -107,6 +107,34 @@ describe('DocumentReadingService', () => {
       });
     });
 
+    it('embeds stored pages and still finishes when that fails', async () => {
+      const embeddings = {
+        embedDocument: jest
+          .fn()
+          .mockRejectedValueOnce(new Error('down'))
+          .mockResolvedValueOnce(undefined),
+      };
+      const withEmbeddings = new DocumentReadingService(
+        prisma as never,
+        storage as never,
+        extractor,
+        embeddings as never,
+      );
+      prisma.document.findFirst.mockResolvedValue(doc);
+      storage.getObject.mockResolvedValue(Buffer.from('%PDF'));
+      extract.mockResolvedValue([{ page: 1, text: 'Bail' }]);
+
+      await expect(withEmbeddings.process('d1')).resolves.toBeUndefined();
+      expect(embeddings.embedDocument).toHaveBeenCalledWith('d1');
+      expect(prisma.document.update).toHaveBeenCalledWith({
+        where: { id: 'd1' },
+        data: { readingStatus: 'pret' },
+      });
+
+      await withEmbeddings.process('d1');
+      expect(embeddings.embedDocument).toHaveBeenCalledTimes(2);
+    });
+
     it('does nothing when the Document is missing or in Corbeille', async () => {
       prisma.document.findFirst.mockResolvedValue(null);
 

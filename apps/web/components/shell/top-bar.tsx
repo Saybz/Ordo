@@ -3,10 +3,11 @@
 import { usePathname, useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { CirclePlus, LogOut, Menu, Sparkles } from 'lucide-react';
-import { askQuestionLength } from '@ordo/shared-types';
+import { AskHistoryField } from '@/components/ask/ask-history-field';
 import { useAuth } from '@/components/auth-provider';
 import { ImportButton } from '@/components/documents/import-button';
 import { RowMenu } from '@/components/ui/row-menu';
+import { askHref } from '@/lib/ask-sources';
 
 type TopBarProps = {
   onUploaded?: () => void;
@@ -27,13 +28,14 @@ export function TopBar({ onUploaded, onOpenMenu }: TopBarProps) {
   const folderId = folderIdFromPath(pathname);
   const [question, setQuestion] = useState('');
 
+  const onAskPage = pathname === '/demander';
+
   function onAsk(event: FormEvent) {
     event.preventDefault();
-    const trimmed = question.trim();
-    if (trimmed.length < askQuestionLength.min) return;
-    router.push(
-      `/demander?q=${encodeURIComponent(trimmed.slice(0, askQuestionLength.max))}`,
-    );
+    const href = askHref(question);
+    if (!href) return;
+    setQuestion('');
+    router.push(href);
   }
 
   return (
@@ -60,7 +62,7 @@ export function TopBar({ onUploaded, onOpenMenu }: TopBarProps) {
 
       <form
         onSubmit={onAsk}
-        className="mx-auto hidden w-full max-w-xl items-center rounded-full border border-[var(--ai-border)] bg-[var(--background-elevated)] px-4 py-2.5 text-sm md:flex"
+        className={`relative mx-auto hidden w-full max-w-xl items-center rounded-full border border-[var(--ai-border)] bg-[var(--background-elevated)] px-4 py-2.5 text-sm ${onAskPage ? 'pointer-events-none invisible md:flex' : 'md:flex'}`}
       >
         <button
           type="submit"
@@ -69,13 +71,17 @@ export function TopBar({ onUploaded, onOpenMenu }: TopBarProps) {
         >
           <CirclePlus aria-hidden className="h-4 w-4" strokeWidth={1.75} />
         </button>
-        <input
+        <AskHistoryField
           value={question}
-          onChange={(event) => setQuestion(event.target.value)}
+          onChange={setQuestion}
+          onPick={(picked) => {
+            setQuestion('');
+            const href = askHref(picked);
+            if (href) router.push(href);
+          }}
           placeholder="Demander à Ordo…"
-          aria-label="Demander à Ordo"
-          maxLength={askQuestionLength.max}
-          className="w-full bg-transparent text-[var(--text-primary)] outline-none placeholder:text-[var(--text-tertiary)]"
+          label="Demander à Ordo"
+          inputClassName="w-full bg-transparent text-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-tertiary)]"
         />
       </form>
 

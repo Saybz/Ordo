@@ -9,16 +9,26 @@ export type AskRequest = {
   question: string;
 };
 
+/**
+ * Encadrent les mots trouvés dans `AskSource.excerpt`. Caractères à usage privé :
+ * ils n'apparaissent pas dans un texte lu, et le web les découpe sans HTML.
+ */
+export const askHighlightMarks = { start: '\uE000', end: '\uE001' } as const;
+
 /** Passage envoyé au modèle et affiché tel quel. Jamais le texte complet ni la clé de stockage. */
 export type AskSource = {
   documentId: string;
   title: string;
+  /** Chemin du Folder (« Logement / Bail »), `null` à la racine. */
+  location: string | null;
   page: number;
+  /** Court extrait, mots trouvés entre `askHighlightMarks`. */
   excerpt: string;
 };
 
 export type AskResponse = {
-  answer: string;
+  /** `null` quand le modèle n'a pas pu répondre : les passages restent affichés. */
+  answer: string | null;
   sources: AskSource[];
 };
 

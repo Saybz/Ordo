@@ -5,9 +5,14 @@ import type { LlmConfig } from './llm-config';
 
 const SYSTEM_PROMPT = [
   'Tu réponds en français, uniquement à partir des extraits numérotés.',
+  'Trois phrases courtes au plus, 60 mots au plus : les extraits sont affichés sous ta réponse, ne les recopie pas.',
+  'Si la demande est un mot-clé, une adresse ou un nom plutôt qu’une question, réponds en une seule phrase : combien de documents en parlent et lesquels, par leur nature, sans leurs montants.',
   'Chaque affirmation cite le numéro d’extrait entre crochets, par exemple [1].',
+  'Tu écris du texte brut : pas de Markdown, pas d’astérisques, pas de titres, pas de liste.',
   'Tu ne dis jamais qu’une clause est illégale.',
-  'Si les extraits ne permettent pas de répondre, dis-le.',
+  'Si les extraits ne permettent pas de répondre, dis-le en une phrase.',
+  'Termine par une ligne seule « Extraits : » suivie des numéros qui répondent à la question, par exemple « Extraits : 1, 3 ».',
+  'N’y inscris pas un extrait hors sujet, et n’en parle pas dans le texte.',
 ].join(' ');
 
 const TIMEOUT_MS = 20_000;
@@ -23,7 +28,7 @@ export class HttpChatAnswerModel implements AnswerModel {
     const excerpts = sources
       .map(
         (source, index) =>
-          `[${index + 1}] « ${source.title} », page ${source.page} : ${source.excerpt}`,
+          `[${index + 1}] « ${source.title} »${source.location ? ` (${source.location})` : ''}, page ${source.page} : ${source.excerpt}`,
       )
       .join('\n');
 
