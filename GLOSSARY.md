@@ -36,6 +36,10 @@ _Avoid_: pastille « Prêt », « non lu » comme statut de lecture
 Vue de tous les Documents, du plus récent au plus ancien, tous Emplacements confondus. On y arrive par « Voir tout » sur le bloc « Récemment ajoutés » de l'accueil. Pas une entrée de navigation.
 _Avoid_: dossier Récents, entrée de menu
 
+**Demander à Ordo**:
+Question posée depuis la barre du haut. L'API cherche des extraits dans les Documents actifs du User, puis un modèle rédige une réponse à partir de ces extraits seulement. La réponse cite le Document et la page. Les passages affichés sont ceux envoyés au modèle. Sans passage, le modèle n'est pas appelé. Ce n'est pas un jugement juridique.
+_Avoid_: Recherche (liste de Documents), « cette clause est illégale »
+
 **Recherche**:
 Depuis « Mes documents », trouve les Documents actifs du User, tous Emplacements confondus, par leur titre, leur nom de fichier ou le texte lu. Elle ignore les accents. Chaque page trouvée est citée avec son numéro et un court extrait ; le texte complet reste dans l'API. Les Documents en Corbeille n'en font pas partie. Les autres barres (Folder, Favoris, Non lus) restent des filtres de la liste affichée.
 _Avoid_: « Demander à Ordo » (réponse rédigée par le modèle), recherche sémantique
