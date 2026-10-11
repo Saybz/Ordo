@@ -11,6 +11,7 @@ describe('DocumentsController', () => {
     download: jest.fn(),
     update: jest.fn(),
     copy: jest.fn(),
+    reread: jest.fn(),
   };
   const documentSearch = { search: jest.fn() };
   const controller = new DocumentsController(
@@ -77,6 +78,15 @@ describe('DocumentsController', () => {
     documentSearch.search.mockResolvedValue([]);
     await controller.search(user, { q: 'préavis' });
     expect(documentSearch.search).toHaveBeenCalledWith('u1', 'préavis');
+  });
+
+  it('rereads an Illisible Document for the current user', async () => {
+    documents.reread.mockResolvedValue({
+      id: 'd1',
+      readingStatus: 'en_analyse',
+    });
+    await controller.reread(user, 'd1');
+    expect(documents.reread).toHaveBeenCalledWith('u1', 'd1');
   });
 
   it('updates favori for the current user', async () => {

@@ -79,6 +79,7 @@ export const documentPaths = {
   aVerifier: 'documents/a-verifier',
   nonLus: 'documents/non-lus',
   ouvert: (id: string) => `documents/${id}/ouvert`,
+  relire: (id: string) => `documents/${id}/relire`,
   recherche: 'documents/recherche',
 } as const;
 
