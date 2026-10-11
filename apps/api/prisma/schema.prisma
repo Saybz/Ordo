@@ -84,6 +84,8 @@ model DocumentPage {
   text         String
   /// Calculé par Postgres (`ordo_fr` + `ordo_simple`, sans accents) pour la recherche plein texte. Jamais écrit par l'API.
   searchVector Unsupported("tsvector")? @default(dbgenerated("(to_tsvector('ordo_fr'::regconfig, text) || to_tsvector('ordo_simple'::regconfig, text))"))
+  /// Sens de la page (pgvector, 768). Écrit par l'API. Null tant que la page n'est pas vectorisée.
+  embedding    Unsupported("vector(768)")?
 
   document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
 

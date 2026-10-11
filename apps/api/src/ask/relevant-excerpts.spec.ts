@@ -61,4 +61,52 @@ describe('keepRelevantExcerpts', () => {
     expect(result.sources).toEqual([sources[0]]);
     expect(result.answer).toBe('Vu [1].');
   });
+
+  it('reads Extraits glued to the end of the last sentence', () => {
+    const result = keepRelevantExcerpts(
+      'Il faut les avis [5] et le relevé [4]. Extraits : 4, 5, 6',
+      [
+        ...sources,
+        {
+          documentId: 'd',
+          title: 'Relevé',
+          location: 'Banque',
+          page: 1,
+          excerpt: 'loyer',
+        },
+        {
+          documentId: 'e',
+          title: 'Avis 2025',
+          location: 'Impôts',
+          page: 1,
+          excerpt: 'impôt',
+        },
+        {
+          documentId: 'f',
+          title: 'Avis 2026',
+          location: 'Impôts',
+          page: 1,
+          excerpt: 'impôt',
+        },
+      ],
+    );
+    expect(result.sources.map((source) => source.title)).toEqual([
+      'Relevé',
+      'Avis 2025',
+      'Avis 2026',
+    ]);
+    expect(result.answer).toBe('Il faut les avis [2] et le relevé [1].');
+    expect(result.answer).not.toMatch(/Extraits/i);
+  });
+
+  it('reads an Extraits line that is not the very last line', () => {
+    const result = keepRelevantExcerpts(
+      'L’ordonnance [2].\nExtraits : 2\n',
+      sources,
+    );
+    expect(result.sources.map((source) => source.title)).toEqual([
+      'Ordonnance',
+    ]);
+    expect(result.answer).toBe('L’ordonnance [1].');
+  });
 });

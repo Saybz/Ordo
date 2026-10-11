@@ -4,6 +4,7 @@ import {
   Inject,
   Injectable,
   Logger,
+  Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
@@ -12,12 +13,15 @@ import {
   type AskResponse,
   type AskSource,
 } from '@ordo/shared-types';
+import { PageEmbeddingsService } from '../embeddings/page-embeddings.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ANSWER_MODEL, type AnswerModel } from './answer-model';
 import { keepRelevantExcerpts } from './relevant-excerpts';
 
 const MAX_SOURCES = 6;
 const MAX_EXCERPT_CHARS = 400;
+/** Au-delà, la page n'est pas assez proche : on ne force pas six voisins pour « gazoduc ». */
+const MAX_EMBEDDING_DISTANCE = 0.5;
 const HEADLINE_OPTIONS = `MaxFragments=1, MaxWords=25, MinWords=8, StartSel="${askHighlightMarks.start}", StopSel="${askHighlightMarks.end}"`;
 
 export const ASK_NOTHING_FOUND = "Je n'ai rien trouvé dans vos documents.";
@@ -37,6 +41,9 @@ export class AskService {
   constructor(
     private readonly prisma: PrismaService,
     @Inject(ANSWER_MODEL) private readonly model: AnswerModel,
+    @Optional()
+    @Inject(PageEmbeddingsService)
+    private readonly embeddings: PageEmbeddingsService | null = null,
   ) {}
 
   async ask(ownerId: string, rawQuestion: string): Promise<AskResponse> {
@@ -46,7 +53,11 @@ export class AskService {
       throw new BadRequestException('question must contain a word');
     }
 
-    const sources = await this.findSources(ownerId, question, prefixQuery);
+    const byWords = await this.findSources(ownerId, question, prefixQuery);
+    const sources =
+      byWords.length > 0
+        ? byWords
+        : await this.findByMeaning(ownerId, question);
     if (sources.length === 0) {
       return { answer: ASK_NOTHING_FOUND, sources: [] };
     }
@@ -120,7 +131,74 @@ export class AskService {
       ORDER BY e.rank DESC, e.page
     `);
 
-    return rows.map((row) => ({
+    return rows.map((row) => this.toSource(row));
+  }
+
+  /**
+   * Secours quand aucun mot de la question n'est sur une page.
+   * Le modèle ne voit que ces voisines, six au plus, puis filtre avec « Extraits : ».
+   */
+  private async findByMeaning(
+    ownerId: string,
+    question: string,
+  ): Promise<AskSource[]> {
+    if (!this.embeddings) return [];
+    try {
+      await this.embeddings.embedMissing(ownerId);
+      const vector = await this.embeddings.embedQuery(question);
+      if (!vector) return [];
+      return await this.findNearest(ownerId, vector);
+    } catch (error) {
+      this.logger.warn(
+        `Ask embeddings unavailable: ${error instanceof Error ? error.constructor.name : 'Error'}`,
+      );
+      return [];
+    }
+  }
+
+  private async findNearest(
+    ownerId: string,
+    vector: string,
+  ): Promise<AskSource[]> {
+    // `left(..., 400)` : constante du code. WITH RECURSIVE obligatoire pour folder_path.
+    const rows = await this.prisma.$queryRaw<ExcerptRow[]>(Prisma.sql`
+      WITH RECURSIVE hits AS (
+        SELECT d.id AS "documentId", d.title, d."folderId", p.page,
+          left(p.text, 400) AS excerpt,
+          p.embedding <=> ${vector}::vector AS distance
+        FROM "DocumentPage" p
+        JOIN "Document" d ON d.id = p."documentId"
+        WHERE d."ownerId" = ${ownerId}
+          AND d."deletedAt" IS NULL
+          AND p.embedding IS NOT NULL
+          AND (p.embedding <=> ${vector}::vector) < ${MAX_EMBEDDING_DISTANCE}
+        ORDER BY distance, p.page
+        LIMIT ${MAX_SOURCES}
+      ),
+      folder_path AS (
+        SELECT h."documentId", f."parentId", f.name::text AS location, 1 AS depth
+        FROM hits h
+        JOIN "Folder" f ON f.id = h."folderId" AND f."ownerId" = ${ownerId}
+        UNION ALL
+        SELECT folder_path."documentId", f."parentId",
+          f.name || ' / ' || folder_path.location, folder_path.depth + 1
+        FROM folder_path
+        JOIN "Folder" f ON f.id = folder_path."parentId" AND f."ownerId" = ${ownerId}
+        WHERE folder_path.depth < 20
+      )
+      SELECT h."documentId", h.title, h.page, h.excerpt,
+        (SELECT location FROM folder_path
+          WHERE folder_path."documentId" = h."documentId"
+            AND folder_path."parentId" IS NULL
+          LIMIT 1) AS location
+      FROM hits h
+      ORDER BY h.distance, h.page
+    `);
+    return rows.map((row) => this.toSource(row));
+  }
+
+  private toSource(row: ExcerptRow): AskSource {
+    return {
       documentId: row.documentId,
       title: row.title,
       location: row.location,
@@ -129,7 +207,7 @@ export class AskService {
         .replace(/\s+/g, ' ')
         .trim()
         .slice(0, MAX_EXCERPT_CHARS),
-    }));
+    };
   }
 }
 

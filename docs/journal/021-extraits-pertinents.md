@@ -33,4 +33,4 @@ Parser des identifiants de documents dans la prose resterait fragile. Ici les nu
 
 ## Suite
 
-- Embeddings, pour une question qui ne partage aucun mot avec le document.
+- Embeddings en secours : [022-embeddings-ask.md](./022-embeddings-ask.md).

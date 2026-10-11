@@ -36,6 +36,88 @@ describe('AskService', () => {
     expect(model.answer).not.toHaveBeenCalled();
   });
 
+  it('does not embed when a word already matches', async () => {
+    const embeddings = {
+      embedMissing: jest.fn(),
+      embedQuery: jest.fn(),
+    };
+    const withEmbeddings = new AskService(
+      prisma as never,
+      model,
+      embeddings as never,
+    );
+    prisma.$queryRaw.mockResolvedValue([
+      {
+        documentId: 'd1',
+        title: 'Bail',
+        location: null,
+        page: 1,
+        excerpt: 'préavis',
+      },
+    ]);
+    model.answer.mockResolvedValue('Trois mois [1].');
+
+    await withEmbeddings.ask('u1', 'préavis');
+
+    expect(embeddings.embedMissing).not.toHaveBeenCalled();
+    expect(embeddings.embedQuery).not.toHaveBeenCalled();
+  });
+
+  it('uses the nearest pages when no word matches', async () => {
+    const embeddings = {
+      embedMissing: jest.fn().mockResolvedValue(undefined),
+      embedQuery: jest.fn().mockResolvedValue('[0.1,0.2]'),
+    };
+    const withEmbeddings = new AskService(
+      prisma as never,
+      model,
+      embeddings as never,
+    );
+    const nearest: AskSource = {
+      documentId: 'd1',
+      title: 'Bail',
+      location: 'Logement',
+      page: 1,
+      excerpt: 'Le locataire donne congé',
+    };
+    prisma.$queryRaw.mockResolvedValueOnce([]).mockResolvedValueOnce([nearest]);
+    model.answer.mockResolvedValue('Le bail [1].');
+
+    await expect(
+      withEmbeddings.ask('u1', 'contrat de location'),
+    ).resolves.toEqual({
+      answer: 'Le bail [1].',
+      sources: [nearest],
+    });
+
+    expect(embeddings.embedMissing).toHaveBeenCalledWith('u1');
+    const sql = lastSql();
+    expect(sql.sql).toContain('WITH RECURSIVE');
+    expect(sql.sql).toContain('embedding <=>');
+    expect(sql.sql).toContain('"deletedAt" IS NULL');
+    expect(sql.values).toEqual(expect.arrayContaining(['u1', '[0.1,0.2]']));
+    expect(sql.sql).not.toContain('contrat de location');
+  });
+
+  it('keeps the fixed sentence when embeddings fail', async () => {
+    const embeddings = {
+      embedMissing: jest.fn().mockResolvedValue(undefined),
+      embedQuery: jest.fn().mockRejectedValue(new Error('down')),
+    };
+    const withEmbeddings = new AskService(
+      prisma as never,
+      model,
+      embeddings as never,
+    );
+    prisma.$queryRaw.mockResolvedValue([]);
+
+    await expect(withEmbeddings.ask('u1', 'gazoduc')).resolves.toEqual({
+      answer: ASK_NOTHING_FOUND,
+      sources: [],
+    });
+    expect(model.answer).not.toHaveBeenCalled();
+  });
+
   it('sends only the owner excerpts to the model and returns those sources', async () => {
     const { start, end } = askHighlightMarks;
     const sources: AskSource[] = [

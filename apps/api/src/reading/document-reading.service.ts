@@ -1,4 +1,11 @@
-import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  Logger,
+  OnModuleInit,
+  Optional,
+} from '@nestjs/common';
+import { PageEmbeddingsService } from '../embeddings/page-embeddings.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
 import {
@@ -15,6 +22,9 @@ export class DocumentReadingService implements OnModuleInit {
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
     @Inject(TEXT_EXTRACTOR) private readonly extractor: TextExtractor,
+    @Optional()
+    @Inject(PageEmbeddingsService)
+    private readonly embeddings: PageEmbeddingsService | null = null,
   ) {}
 
   onModuleInit(): void {
@@ -82,6 +92,7 @@ export class DocumentReadingService implements OnModuleInit {
         data: { readingStatus },
       }),
     ]);
+    await this.embedStoredPages(documentId);
   }
 
   async copyPages(sourceId: string, targetId: string): Promise<void> {
@@ -108,6 +119,20 @@ export class DocumentReadingService implements OnModuleInit {
     });
     for (const { id } of pending) {
       await this.process(id);
+    }
+  }
+
+  /** Le texte lu reste utilisable si la vectorisation échoue. */
+  private async embedStoredPages(documentId: string): Promise<void> {
+    if (!this.embeddings) return;
+    try {
+      await this.embeddings.embedDocument(documentId);
+    } catch (error: unknown) {
+      this.logger.warn(
+        `Vectorisation ignorée pour ${documentId}: ${
+          error instanceof Error ? error.constructor.name : 'Error'
+        }`,
+      );
     }
   }
 
