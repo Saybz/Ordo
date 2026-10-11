@@ -51,6 +51,13 @@ export function markDocumentOpened(id: string): Promise<DocumentSummary> {
   });
 }
 
+/** Relance la lecture d'un Document encore Illisible. */
+export function rereadDocument(id: string): Promise<DocumentSummary> {
+  return apiFetch<DocumentSummary>(documentPaths.relire(id), {
+    method: 'POST',
+  });
+}
+
 export function listAVerifier(): Promise<DocumentSummary[]> {
   return apiFetch<DocumentSummary[]>(documentPaths.aVerifier, {
     method: 'GET',

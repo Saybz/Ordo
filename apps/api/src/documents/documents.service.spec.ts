@@ -1,4 +1,8 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { DocumentsService } from './documents.service';
 
 describe('DocumentsService', () => {
@@ -372,6 +376,55 @@ describe('DocumentsService', () => {
         string,
       ];
       expect(storage.deleteObject).toHaveBeenCalledWith(targetKey);
+    });
+  });
+
+  describe('reread', () => {
+    it('claims an illisible Document then schedules reading', async () => {
+      prisma.document.findFirst
+        .mockResolvedValueOnce({
+          ...storedDoc,
+          readingStatus: 'illisible',
+        })
+        .mockResolvedValueOnce({
+          ...storedDoc,
+          readingStatus: 'en_analyse',
+        });
+      prisma.document.updateMany.mockResolvedValue({ count: 1 });
+
+      const result = await service.reread('u1', 'd1');
+
+      expect(prisma.document.updateMany).toHaveBeenCalledWith({
+        where: {
+          id: 'd1',
+          ownerId: 'u1',
+          deletedAt: null,
+          readingStatus: 'illisible',
+        },
+        data: { readingStatus: 'en_analyse' },
+      });
+      expect(reading.schedule).toHaveBeenCalledWith('d1');
+      expect(result.readingStatus).toBe('en_analyse');
+    });
+
+    it('returns 409 without scheduling when the Document is not illisible', async () => {
+      prisma.document.findFirst.mockResolvedValue(storedDoc);
+      prisma.document.updateMany.mockResolvedValue({ count: 0 });
+
+      await expect(service.reread('u1', 'd1')).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+      expect(reading.schedule).not.toHaveBeenCalled();
+    });
+
+    it('returns 404 for a missing Document', async () => {
+      prisma.document.findFirst.mockResolvedValue(null);
+
+      await expect(service.reread('u1', 'missing')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(prisma.document.updateMany).not.toHaveBeenCalled();
+      expect(reading.schedule).not.toHaveBeenCalled();
     });
   });
 

@@ -122,6 +122,15 @@ export class DocumentsController {
     return this.documents.markOpened(user.id, id);
   }
 
+  @Post(documentPaths.relire(':id'))
+  @HttpCode(200)
+  reread(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+  ): Promise<DocumentSummary> {
+    return this.documents.reread(user.id, id);
+  }
+
   @Get(`${documentPaths.root}/:id/download`)
   download(
     @CurrentUser() user: AuthUser,

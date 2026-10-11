@@ -9,7 +9,7 @@ Livré (`dev`) :
 - **Accueil** : alertes « À votre attention » et documents récents.
 - **Bibliothèque** : « Mes documents » (racine) et Folders en arbre. Un Document a un seul Emplacement ; on le déplace ou on le copie (ADR 004).
 - **Document** : détail, import (PDF, PNG, JPEG, WebP, 20 Mo) vers MinIO, téléchargement par URL signée courte fournie par l'API.
-- **Lecture** : après l'import, l'API extrait le texte (PDF natif, OCR des images et des pages PDF scannées), pose le Statut de lecture (`en analyse` → `prêt` / `illisible`), range le texte par page en base (non exposé au web, hors court extrait de recherche).
+- **Lecture** : après l'import, l'API extrait le texte (PDF natif, OCR des images et des pages PDF scannées), pose le Statut de lecture (`en analyse` → `prêt` / `illisible`), range le texte par page en base (non exposé au web, hors court extrait de recherche). Un Document encore `illisible` peut être relu (`POST /documents/:id/relire`) depuis la fiche.
 - **Recherche** : la barre de « Mes documents » interroge l'API (`GET /documents/recherche`) sur toute la bibliothèque : texte lu (plein texte Postgres, sans accents), titre, nom de fichier. Résultat : Document + pages + court extrait.
 - **Favoris**, **À vérifier** (Documents avec une Alerte ouverte), **Non lus** (fiche pas encore ouverte, pastille « Nouveau »). **Récents** : page hors menu, depuis « Voir tout » sur l'accueil.
 - **Corbeille** : suppression d'un Document ou d'un Folder, restauration pendant 30 jours, puis destruction par un job d'ops (ADR 003).

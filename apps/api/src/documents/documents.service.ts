@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -203,6 +204,28 @@ export class DocumentsService {
       this.reading.schedule(document.id);
     }
     return toDocumentSummary(document);
+  }
+
+  /**
+   * Relance la lecture d'un Document encore `illisible` (ex. scan avant l'OCR PDF).
+   * Verrou en base : un second appel pendant `en_analyse` ne planifie rien (409).
+   */
+  async reread(ownerId: string, documentId: string): Promise<DocumentSummary> {
+    await this.requireOwnedActive(ownerId, documentId);
+    const claimed = await this.prisma.document.updateMany({
+      where: {
+        id: documentId,
+        ownerId,
+        deletedAt: null,
+        readingStatus: 'illisible',
+      },
+      data: { readingStatus: 'en_analyse' },
+    });
+    if (claimed.count === 0) {
+      throw new ConflictException('Document is not illisible');
+    }
+    this.reading.schedule(documentId);
+    return this.get(ownerId, documentId);
   }
 
   /** Soft-delete (ADR 003) : favori, Alertes et Emplacement sont gardés pour la restauration. */

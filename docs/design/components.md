@@ -27,7 +27,7 @@ Référence visuelle : screenshots dans `screens/` + liens dans `figma.md`. Pas 
 
 ## Détail
 
-- Fil d’Ariane + titre · **Ajouter aux favoris** · **Supprimer** (retour à l’emplacement du Document)
+- Fil d’Ariane + titre · **Ajouter aux favoris** · **Supprimer** (retour à l’emplacement du Document) · panneau Informations : bouton **Relire** si statut Illisible (relance la lecture côté API)
 
 ## Corbeille (#24, hors maquette)
 

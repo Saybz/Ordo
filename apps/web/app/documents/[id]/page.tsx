@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useState } from 'react';
-import { Download, Star, Trash2 } from 'lucide-react';
+import { Download, RefreshCw, Star, Trash2 } from 'lucide-react';
 import type { DocumentSummary } from '@ordo/shared-types';
 import { useAuth } from '@/components/auth-provider';
 import { DeleteDocumentDialog } from '@/components/documents/delete-document-dialog';
@@ -13,6 +13,7 @@ import {
   downloadDocument,
   getDocument,
   markDocumentOpened,
+  rereadDocument,
   updateDocument,
 } from '@/lib/api/documents';
 import { usePollWhile } from '@/lib/use-poll-while';
@@ -29,6 +30,8 @@ export default function DocumentDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [favoriPending, setFavoriPending] = useState(false);
   const [favoriError, setFavoriError] = useState<string | null>(null);
+  const [rereadPending, setRereadPending] = useState(false);
+  const [rereadError, setRereadError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -87,6 +90,25 @@ export default function DocumentDetailPage() {
       window.alert(
         err instanceof Error ? err.message : 'Téléchargement impossible',
       );
+    }
+  }
+
+  async function onReread() {
+    if (!id || !doc || rereadPending || doc.readingStatus !== 'illisible') {
+      return;
+    }
+    setRereadPending(true);
+    setRereadError(null);
+    try {
+      setDoc(await rereadDocument(id));
+    } catch (err) {
+      setRereadError(
+        err instanceof Error
+          ? err.message
+          : 'Impossible de relancer la lecture',
+      );
+    } finally {
+      setRereadPending(false);
     }
   }
 
@@ -182,13 +204,42 @@ export default function DocumentDetailPage() {
               <dl className="space-y-2 text-sm">
                 <div className="flex justify-between gap-2">
                   <dt className="text-[var(--text-tertiary)]">Statut</dt>
-                  <dd>
+                  <dd className="text-right">
                     <StatusBadge status={doc.readingStatus} />
                     {doc.readingStatus === 'pret' ? (
                       <span className="text-[var(--text-secondary)]">Prêt</span>
                     ) : null}
                   </dd>
                 </div>
+                {doc.readingStatus === 'illisible' ? (
+                  <div className="pt-2">
+                    <button
+                      type="button"
+                      onClick={() => void onReread()}
+                      disabled={rereadPending}
+                      className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 py-2 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      <RefreshCw
+                        aria-hidden
+                        className={`h-4 w-4 ${rereadPending ? 'animate-spin' : ''}`}
+                        strokeWidth={1.75}
+                      />
+                      {rereadPending ? 'Relance…' : 'Relire'}
+                    </button>
+                    <p className="mt-2 text-xs text-[var(--text-tertiary)]">
+                      Relance la lecture du fichier (utile pour un scan importé
+                      avant l&apos;OCR).
+                    </p>
+                    {rereadError ? (
+                      <p
+                        className="mt-1 text-xs text-[var(--status-error)]"
+                        role="alert"
+                      >
+                        {rereadError}
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
                 <div className="flex justify-between gap-2">
                   <dt className="text-[var(--text-tertiary)]">Fichier</dt>
                   <dd className="truncate text-right font-medium">
