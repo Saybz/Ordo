@@ -12,6 +12,7 @@ import { FolderNameDialog } from '@/components/folders/folder-dialogs';
 import { AppShell } from '@/components/shell/app-shell';
 import { listDocuments } from '@/lib/api/documents';
 import { createFolder, listFolders } from '@/lib/api/folders';
+import { usePollWhile } from '@/lib/use-poll-while';
 import { useWhen } from '@/lib/use-when';
 
 export default function DocumentsPage() {
@@ -40,7 +41,24 @@ export default function DocumentsPage() {
     }
   }, []);
 
+  const refreshQuiet = useCallback(async () => {
+    try {
+      const [d, f] = await Promise.all([
+        listDocuments({ location: 'root' }),
+        listFolders(),
+      ]);
+      setDocs(d);
+      setAllFolders(f);
+    } catch {
+      // garde l'état affiché
+    }
+  }, []);
+
   useWhen(Boolean(user), load);
+  usePollWhile(
+    docs.some((d) => d.readingStatus === 'en_analyse'),
+    refreshQuiet,
+  );
 
   const filteredFolders = useMemo(() => {
     const rootFolders = allFolders.filter((f) => f.parentId == null);
@@ -60,7 +78,7 @@ export default function DocumentsPage() {
   }, [docs, query]);
 
   return (
-    <AppShell onRefresh={() => void load()}>
+    <AppShell onRefresh={() => void refreshQuiet()}>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold md:text-3xl text-[var(--text-primary)]">
           Mes documents

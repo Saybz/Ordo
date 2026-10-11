@@ -3,17 +3,19 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  NAV_ITEMS,
+  TAB_ITEMS,
   isNavItemActive,
   navIconFillClass,
+  navItemCount,
+  type NavCounts,
 } from '@/components/shell/nav-items';
 
 type BottomNavProps = {
-  aVerifierCount?: number;
+  counts: NavCounts;
 };
 
-/** Onglets mobile (< md) : les quatre écrans quotidiens. Le reste est dans `MobileDrawer`. */
-export function BottomNav({ aVerifierCount = 0 }: BottomNavProps) {
+/** Onglets mobile (< md) : Accueil, Documents, Non lus, À vérifier. */
+export function BottomNav({ counts }: BottomNavProps) {
   const pathname = usePathname();
 
   return (
@@ -21,10 +23,10 @@ export function BottomNav({ aVerifierCount = 0 }: BottomNavProps) {
       aria-label="Onglets"
       className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-30 mx-auto grid max-w-sm grid-cols-4 gap-1 rounded-3xl border border-[var(--border-default)] bg-[var(--background-elevated)]/95 p-1.5 shadow-lg backdrop-blur md:hidden"
     >
-      {NAV_ITEMS.map((item) => {
+      {TAB_ITEMS.map((item) => {
         const active = isNavItemActive(item.href, pathname);
         const Icon = item.icon;
-        const count = item.counted ? aVerifierCount : 0;
+        const count = navItemCount(item, counts);
         return (
           <Link
             key={item.href}

@@ -49,6 +49,19 @@ export function buildFolderAncestors(
   return chain;
 }
 
+/** Emplacement affiché : « Mes documents » ou « Impôts / 2026 ». */
+export function documentLocationLabel(
+  folders: FolderSummary[],
+  folderId: string | null,
+): string {
+  if (folderId == null) return 'Mes documents';
+  const current = folders.find((f) => f.id === folderId);
+  if (!current) return 'Mes documents';
+  return [...buildFolderAncestors(folders, folderId), current]
+    .map((f) => f.name)
+    .join(' / ');
+}
+
 /** Options de sélecteur « A / B / C » : un dossier homonyme reste identifiable par son chemin. */
 export function buildFolderPathOptions(
   folders: FolderSummary[],

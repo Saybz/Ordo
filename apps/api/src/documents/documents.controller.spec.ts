@@ -5,6 +5,8 @@ describe('DocumentsController', () => {
     upload: jest.fn(),
     list: jest.fn(),
     listAVerifier: jest.fn(),
+    listNonLus: jest.fn(),
+    markOpened: jest.fn(),
     get: jest.fn(),
     download: jest.fn(),
     update: jest.fn(),
@@ -53,6 +55,18 @@ describe('DocumentsController', () => {
     documents.listAVerifier.mockResolvedValue([]);
     await controller.listAVerifier(user);
     expect(documents.listAVerifier).toHaveBeenCalledWith('u1');
+  });
+
+  it('lists Non lus and marks a fiche opened for the current user', async () => {
+    documents.listNonLus.mockResolvedValue([]);
+    documents.markOpened.mockResolvedValue({
+      id: 'd1',
+      openedAt: '2026-10-11',
+    });
+    await controller.listNonLus(user);
+    await controller.markOpened(user, 'd1');
+    expect(documents.listNonLus).toHaveBeenCalledWith('u1');
+    expect(documents.markOpened).toHaveBeenCalledWith('u1', 'd1');
   });
 
   it('updates favori for the current user', async () => {

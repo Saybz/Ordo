@@ -104,4 +104,4 @@ Les règles dans `.cursor/rules/` rappellent les interdits à chaque session : p
 
 ## Ce qui est volontairement absent
 
-Pas d'OCR, pas d'IA, pas d'entité Démarche, pas de page Outils PDF. Chaque fonctionnalité arrive en tranche, avec son ticket et son entrée dans [`docs/journal/`](./docs/journal/README.md).
+Pas d'OCR des PDF scannés, pas d'IA, pas d'entité Démarche, pas de page Outils PDF. Chaque fonctionnalité arrive en tranche, avec son ticket et son entrée dans [`docs/journal/`](./docs/journal/README.md).

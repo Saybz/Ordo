@@ -9,6 +9,7 @@ import { FindingCard } from '@/components/findings/finding-card';
 import { AppShell } from '@/components/shell/app-shell';
 import { dismissAlerte, listOpenAlertes } from '@/lib/api/alertes';
 import { listDocuments } from '@/lib/api/documents';
+import { usePollWhile } from '@/lib/use-poll-while';
 import { useWhen } from '@/lib/use-when';
 
 export default function HomePage() {
@@ -39,7 +40,23 @@ export default function HomePage() {
     }
   }, []);
 
+  const refreshQuiet = useCallback(async () => {
+    try {
+      const docs = await listDocuments();
+      setRecents(docs.slice(0, 5));
+      const map: Record<string, string> = {};
+      for (const d of docs) map[d.id] = d.title;
+      setTitles(map);
+    } catch {
+      // garde l'état affiché
+    }
+  }, []);
+
   useWhen(Boolean(user), load);
+  usePollWhile(
+    recents.some((d) => d.readingStatus === 'en_analyse'),
+    refreshQuiet,
+  );
 
   async function onDismiss(id: string) {
     try {
@@ -51,7 +68,7 @@ export default function HomePage() {
   }
 
   return (
-    <AppShell onRefresh={() => void load()}>
+    <AppShell onRefresh={() => void refreshQuiet()}>
       <h1 className="mb-8 text-2xl font-semibold md:text-3xl tracking-tight text-[var(--text-primary)]">
         Bonjour, {user?.displayName ?? ''}
       </h1>
@@ -108,7 +125,7 @@ export default function HomePage() {
                 Récemment ajoutés
               </h2>
               <Link
-                href="/documents"
+                href="/recents"
                 className="text-sm text-[var(--text-brand)]"
               >
                 Voir tout

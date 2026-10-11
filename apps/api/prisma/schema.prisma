@@ -43,6 +43,8 @@ model Document {
   folderId         String?
   /// Soft-delete Corbeille (ADR 003). Purge = deletedAt + 30 jours (#5).
   deletedAt        DateTime?
+  /// Fiche ouverte par l'utilisateur. Null = Non lu (pastille « Nouveau »).
+  openedAt         DateTime?
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
 
@@ -50,6 +52,7 @@ model Document {
   /// SetNull : un Document en Corbeille dont le Folder est supprimé revient à la racine à la restauration.
   folder  Folder?  @relation(fields: [folderId], references: [id], onDelete: SetNull)
   alertes Alerte[]
+  pages   DocumentPage[]
 
   @@unique([storageKey])
   @@index([ownerId])
@@ -72,6 +75,17 @@ model Folder {
 
   @@index([ownerId])
   @@index([parentId])
+}
+
+/// Texte lu sur une page du Document (numérotée à partir de 1). Jamais exposé au web.
+model DocumentPage {
+  documentId String
+  page       Int
+  text       String
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@id([documentId, page])
 }
 
 /// Signal lié à un Document + page. Ouverte = dismissedAt null → Document dans « À vérifier ».

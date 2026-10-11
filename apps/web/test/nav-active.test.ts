@@ -13,6 +13,13 @@ describe('isNavItemActive', () => {
     assert.equal(isNavItemActive('/documents', '/documents/d1'), true);
     assert.equal(isNavItemActive('/documents', '/folders/f1'), true);
     assert.equal(isNavItemActive('/documents', '/favoris'), false);
+    assert.equal(isNavItemActive('/documents', '/non-lus'), false);
+    assert.equal(isNavItemActive('/documents', '/recents'), false);
+  });
+
+  it('matches Non lus without highlighting Mes documents', () => {
+    assert.equal(isNavItemActive('/non-lus', '/non-lus'), true);
+    assert.equal(isNavItemActive('/non-lus', '/documents'), false);
   });
 
   it('matches other sections by prefix', () => {

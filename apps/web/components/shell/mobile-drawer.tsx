@@ -2,23 +2,20 @@
 
 import { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
+import type { NavCounts } from '@/components/shell/nav-items';
 import { SidebarNav } from '@/components/shell/sidebar';
 
 type MobileDrawerProps = {
   open: boolean;
   onClose: () => void;
-  aVerifierCount: number;
+  counts: NavCounts;
 };
 
 /**
  * Mobile : la barre latérale complète en tiroir (Corbeille, plus tard Démarches).
  * `<dialog>` natif : Échap, focus piégé et fond inerte sans dépendance.
  */
-export function MobileDrawer({
-  open,
-  onClose,
-  aVerifierCount,
-}: MobileDrawerProps) {
+export function MobileDrawer({ open, onClose, counts }: MobileDrawerProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -67,11 +64,7 @@ export function MobileDrawer({
         </button>
       </div>
       <div className="flex min-h-0 flex-1 flex-col px-3 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        <SidebarNav
-          aVerifierCount={aVerifierCount}
-          variant="full"
-          onNavigate={onClose}
-        />
+        <SidebarNav counts={counts} variant="full" onNavigate={onClose} />
       </div>
     </dialog>
   );

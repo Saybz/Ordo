@@ -51,6 +51,13 @@ Les phases sont définies dans [`phases.mjs`](./phases.mjs) (miroir Notion : une
 | [013-responsive-shell.md](./013-responsive-shell.md)         | Responsive mobile et tablette : cadre + bibliothèque     | [#29](https://github.com/Saybz/Ordo/issues/29) |
 | [014-corbeille-ui.md](./014-corbeille-ui.md)                 | Supprimer un Document, Corbeille, restaurer              | [#24](https://github.com/Saybz/Ordo/issues/24) |
 
+### Phase 4 — Lecture et assistant
+
+| Fichier                                              | Tranche                                       | Issues                                         |
+| ---------------------------------------------------- | --------------------------------------------- | ---------------------------------------------- |
+| [015-document-reading.md](./015-document-reading.md) | Lecture du document : texte par page + statut | [#35](https://github.com/Saybz/Ordo/issues/35) |
+| [016-non-lus-recents.md](./016-non-lus-recents.md)   | Non lus, Récents, navigation                  | [#36](https://github.com/Saybz/Ordo/issues/36) |
+
 ## Template
 
 Chaque entrée suit la structure de `000-socle.md` :

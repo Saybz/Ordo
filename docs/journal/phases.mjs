@@ -37,6 +37,14 @@ export const JOURNAL_PHASES = [
     blurb:
       'Favori, Folders CRUD, emplacement unique, responsive, Corbeille UI (#20).',
   },
+  {
+    id: 'phase-4-lecture',
+    title: 'Phase 4 — Lecture et assistant',
+    from: 15,
+    to: 99,
+    blurb:
+      'Extraction de texte, statut de lecture, puis OCR scans / IA (#35…).',
+  },
 ];
 
 /** @param {string} filename ex. `012-document-folder-link.md` */

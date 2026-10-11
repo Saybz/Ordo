@@ -11,6 +11,7 @@ import type {
   UpdateDocumentRequest,
 } from '@ordo/shared-types';
 import { PrismaService } from '../prisma/prisma.service';
+import { DocumentReadingService } from '../reading/document-reading.service';
 import { StorageService } from '../storage/storage.service';
 import { toDocumentSummary, type DocumentRow } from './document-summary';
 
@@ -34,6 +35,7 @@ export class DocumentsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
+    private readonly reading: DocumentReadingService,
   ) {}
 
   async upload(
@@ -81,6 +83,7 @@ export class DocumentsService {
         },
       }),
     );
+    this.reading.schedule(document.id);
     return toDocumentSummary(document);
   }
 
@@ -110,6 +113,28 @@ export class DocumentsService {
       orderBy: { createdAt: 'desc' },
     });
     return documents.map((d) => toDocumentSummary(d));
+  }
+
+  /** Documents dont la fiche n'a pas été ouverte — vue « Non lus », tous les Emplacements. */
+  async listNonLus(ownerId: string): Promise<DocumentSummary[]> {
+    const documents = await this.prisma.document.findMany({
+      where: { ownerId, deletedAt: null, openedAt: null },
+      orderBy: { createdAt: 'desc' },
+    });
+    return documents.map((d) => toDocumentSummary(d));
+  }
+
+  /** Ouvrir la fiche retire le Document de « Non lus ». Idempotent. */
+  async markOpened(
+    ownerId: string,
+    documentId: string,
+  ): Promise<DocumentSummary> {
+    await this.requireOwnedActive(ownerId, documentId);
+    await this.prisma.document.updateMany({
+      where: { id: documentId, ownerId, deletedAt: null, openedAt: null },
+      data: { openedAt: new Date() },
+    });
+    return this.get(ownerId, documentId);
   }
 
   async get(ownerId: string, documentId: string): Promise<DocumentSummary> {
@@ -173,6 +198,10 @@ export class DocumentsService {
         },
       }),
     );
+    await this.reading.copyPages(source.id, document.id);
+    if (source.readingStatus === 'en_analyse') {
+      this.reading.schedule(document.id);
+    }
     return toDocumentSummary(document);
   }
 

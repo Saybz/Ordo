@@ -73,6 +73,7 @@ export class FoldersService {
             sizeBytes: true,
             originalFilename: true,
             folderId: true,
+            openedAt: true,
             createdAt: true,
             updatedAt: true,
           },
@@ -92,6 +93,7 @@ export class FoldersService {
       children: folder.children.map((c) => this.toSummary(c)),
       documents: folder.documents.map((d) => ({
         ...d,
+        openedAt: d.openedAt ? d.openedAt.toISOString() : null,
         createdAt: d.createdAt.toISOString(),
         updatedAt: d.updatedAt.toISOString(),
       })),

@@ -7,6 +7,7 @@ import { useAuth } from '@/components/auth-provider';
 import { DocumentsTable } from '@/components/documents/documents-table';
 import { AppShell } from '@/components/shell/app-shell';
 import { listDocuments } from '@/lib/api/documents';
+import { usePollWhile } from '@/lib/use-poll-while';
 import { useWhen } from '@/lib/use-when';
 
 export default function FavorisPage() {
@@ -28,7 +29,20 @@ export default function FavorisPage() {
     }
   }, []);
 
+  const refreshQuiet = useCallback(async () => {
+    try {
+      const all = await listDocuments();
+      setDocs(all.filter((d) => d.favori));
+    } catch {
+      // garde l'état affiché
+    }
+  }, []);
+
   useWhen(Boolean(user), load);
+  usePollWhile(
+    docs.some((d) => d.readingStatus === 'en_analyse'),
+    refreshQuiet,
+  );
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -41,7 +55,7 @@ export default function FavorisPage() {
   }, [docs, query]);
 
   return (
-    <AppShell onRefresh={() => void load()}>
+    <AppShell onRefresh={() => void refreshQuiet()}>
       <div className="mb-6 flex items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold md:text-3xl text-[var(--text-primary)]">
           Favoris
