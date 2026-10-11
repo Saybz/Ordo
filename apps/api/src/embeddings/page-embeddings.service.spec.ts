@@ -12,11 +12,14 @@ describe('PageEmbeddingsService', () => {
     $queryRaw: jest.fn(),
     $executeRaw: jest.fn(),
   };
-  const embedder: PageEmbedder & { embed: jest.Mock } = {
+  const embedder: { enabled: boolean; embed: jest.Mock } = {
     enabled: true,
     embed: jest.fn(),
   };
-  const service = new PageEmbeddingsService(prisma as never, embedder);
+  const service = new PageEmbeddingsService(
+    prisma as never,
+    embedder as PageEmbedder,
+  );
 
   function lastSql(method: '$queryRaw' | '$executeRaw'): Prisma.Sql {
     const calls = prisma[method].mock.calls as unknown as [Prisma.Sql][];
