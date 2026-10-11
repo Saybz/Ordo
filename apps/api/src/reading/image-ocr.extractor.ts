@@ -8,13 +8,18 @@ async function getWorker() {
   return workerPromise;
 }
 
-/** OCR d'une image (une page). Réutilise un worker Tesseract dans le process. */
-export async function extractImageText(
-  bytes: Buffer,
-): Promise<ExtractedPage[]> {
+/** OCR d'une image. Réutilise un worker Tesseract dans le process. */
+export async function recognizeImage(bytes: Buffer): Promise<string> {
   const worker = await getWorker();
   const {
     data: { text },
   } = await worker.recognize(bytes);
-  return [{ page: 1, text: text ?? '' }];
+  return text ?? '';
+}
+
+/** Une image importée = une page. */
+export async function extractImageText(
+  bytes: Buffer,
+): Promise<ExtractedPage[]> {
+  return [{ page: 1, text: await recognizeImage(bytes) }];
 }

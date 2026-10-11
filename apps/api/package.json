@@ -23,6 +23,7 @@
     "prisma:migrate:deploy": "prisma migrate deploy"
   },
   "dependencies": {
+    "@napi-rs/canvas": "^1.0.10",
     "@nestjs/common": "^11.0.1",
     "@nestjs/core": "^11.0.1",
     "@nestjs/platform-express": "^11.0.1",
@@ -89,6 +90,7 @@
       "!**/corbeille.tokens.ts",
       "!**/text-extractor.ts",
       "!**/pdf-text.extractor.ts",
+      "!**/pdf-page-renderer.ts",
       "!**/image-ocr.extractor.ts"
     ],
     "coverageDirectory": "../coverage",
