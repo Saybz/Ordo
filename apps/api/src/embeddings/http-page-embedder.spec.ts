@@ -54,12 +54,13 @@ describe('HttpPageEmbedder', () => {
   it('posts the texts and returns vectors in input order', async () => {
     fetchImpl.mockResolvedValue({
       ok: true,
-      json: async () => ({
-        data: [
-          { index: 1, embedding: [0.2] },
-          { index: 0, embedding: [0.1] },
-        ],
-      }),
+      json: () =>
+        Promise.resolve({
+          data: [
+            { index: 1, embedding: [0.2] },
+            { index: 0, embedding: [0.1] },
+          ],
+        }),
     });
 
     await expect(embedder.embed(['bail', 'avis'])).resolves.toEqual([
@@ -70,7 +71,9 @@ describe('HttpPageEmbedder', () => {
     const [url, init] = fetchImpl.mock.calls[0] as [string, RequestInit];
     expect(url).toBe('https://example.test/v1/embeddings');
     expect(init.headers).toMatchObject({ Authorization: 'Bearer secret' });
-    expect(JSON.parse(String(init.body))).toEqual({
+    const body = init.body;
+    expect(typeof body).toBe('string');
+    expect(JSON.parse(body as string)).toEqual({
       model: 'nomic-embed-text-v1_5',
       input: ['bail', 'avis'],
       encoding_format: 'float',
@@ -85,7 +88,7 @@ describe('HttpPageEmbedder', () => {
   it('hides a provider failure', async () => {
     fetchImpl.mockResolvedValue({
       ok: false,
-      json: async () => ({ error: 'nope' }),
+      json: () => Promise.resolve({ error: 'nope' }),
     });
     await expect(embedder.embed(['bail'])).rejects.toBeInstanceOf(
       BadGatewayException,

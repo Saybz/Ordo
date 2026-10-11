@@ -9,7 +9,7 @@ export interface PageEmbedder {
 export class DisabledPageEmbedder implements PageEmbedder {
   readonly enabled = false;
 
-  async embed(): Promise<number[][]> {
-    return [];
+  embed(): Promise<number[][]> {
+    return Promise.resolve([]);
   }
 }

@@ -44,7 +44,10 @@ export function keepRelevantExcerpts(
 
   return {
     answer: prose,
-    sources: kept.map((number) => sources[number - 1]!),
+    sources: kept.flatMap((number) => {
+      const source = sources[number - 1];
+      return source ? [source] : [];
+    }),
   };
 }
 
@@ -67,7 +70,8 @@ function findExtraits(lines: string[]): ExtraitsHit | null {
   }
   if (lastNonEmpty === -1) return null;
 
-  const lastTrimmed = lines[lastNonEmpty]!.trim();
+  const lastLineText = lines[lastNonEmpty] ?? '';
+  const lastTrimmed = lastLineText.trim();
   const lastLine = RELEVANT_LINE.exec(lastTrimmed);
   if (lastLine) {
     return { kind: 'line', index: lastNonEmpty, raw: lastLine[1] ?? '' };

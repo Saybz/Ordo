@@ -1,8 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import { EMBEDDING_DIMENSIONS } from './vector-literal';
 import { PageEmbeddingsService } from './page-embeddings.service';
-import type { PageEmbedder } from './page-embedder';
-
 function vector(fill: number): number[] {
   return Array.from({ length: EMBEDDING_DIMENSIONS }, () => fill);
 }
@@ -16,10 +14,7 @@ describe('PageEmbeddingsService', () => {
     enabled: true,
     embed: jest.fn(),
   };
-  const service = new PageEmbeddingsService(
-    prisma as never,
-    embedder as PageEmbedder,
-  );
+  const service = new PageEmbeddingsService(prisma as never, embedder);
 
   function lastSql(method: '$queryRaw' | '$executeRaw'): Prisma.Sql {
     const calls = prisma[method].mock.calls as unknown as [Prisma.Sql][];
@@ -61,7 +56,7 @@ describe('PageEmbeddingsService', () => {
     expect(select.values).toContain('u1');
     expect(select.sql).toContain('"deletedAt" IS NULL');
     expect(select.sql).toContain('embedding IS NULL');
-    const update = prisma.$executeRaw.mock.calls[0][0] as Prisma.Sql;
+    const update = lastSql('$executeRaw');
     expect(update.sql).toContain('::vector');
     expect(update.values).toEqual(
       expect.arrayContaining(['d1', 1, `[${vector(0.25).join(',')}]`]),
