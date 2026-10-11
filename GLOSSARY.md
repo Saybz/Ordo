@@ -37,7 +37,7 @@ Vue de tous les Documents, du plus récent au plus ancien, tous Emplacements con
 _Avoid_: dossier Récents, entrée de menu
 
 **Demander à Ordo**:
-Question posée depuis la barre du haut. L'API cherche des extraits dans les Documents actifs du User, puis un modèle rédige une réponse à partir de ces extraits seulement. La réponse cite le Document et la page. Les passages affichés sont ceux envoyés au modèle. Sans passage, le modèle n'est pas appelé. Ce n'est pas un jugement juridique.
+Question posée depuis la barre du haut. L'API cherche des extraits dans les Documents actifs du User, puis un modèle rédige une réponse à partir de ces extraits seulement. La réponse cite le Document et la page. Les passages affichés sont ceux que le modèle a retenus parmi les extraits trouvés. Sans passage, le modèle n'est pas appelé ; si le modèle ne répond pas, ou ne dit pas lesquels garder, les passages restent affichés. Ce n'est pas un jugement juridique.
 _Avoid_: Recherche (liste de Documents), « cette clause est illégale »
 
 **Recherche**:

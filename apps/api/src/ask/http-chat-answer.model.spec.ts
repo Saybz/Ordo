@@ -5,6 +5,7 @@ import { loadLlmConfig } from './llm-config';
 const source = {
   documentId: 'd1',
   title: 'Bail',
+  location: 'Logement',
   page: 2,
   excerpt: 'préavis de trois mois',
 };
@@ -66,8 +67,10 @@ describe('HttpChatAnswerModel', () => {
     const user = body.messages.map((message) => message.content).join('\n');
     expect(user).toContain('préavis');
     expect(user).toContain('Bail');
-    expect(user).toContain('page 2');
+    expect(user).toContain('(Logement), page 2');
     expect(user).not.toContain('storageKey');
+    expect(body.messages[0]?.content).toContain('Extraits :');
+    expect(body.messages[0]?.content).toContain('pas de Markdown');
     expect(user).toContain('illégale');
   });
 
