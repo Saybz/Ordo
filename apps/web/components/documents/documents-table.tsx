@@ -42,6 +42,8 @@ type LibraryRowShellProps = {
   updatedAt: string;
   withActions: boolean;
   action?: ReactNode;
+  /** Sous la ligne, sur toute la largeur (extraits de recherche). */
+  details?: ReactNode;
 };
 
 function LibraryRowShell({
@@ -56,6 +58,7 @@ function LibraryRowShell({
   updatedAt,
   withActions,
   action,
+  details,
 }: LibraryRowShellProps) {
   const cardClass =
     variant === 'folder'
@@ -100,6 +103,7 @@ function LibraryRowShell({
         {formatDate(updatedAt)}
       </div>
       {withActions ? <div className="justify-self-end">{action}</div> : null}
+      {details ? <div className="col-span-full">{details}</div> : null}
     </div>
   );
 }
@@ -154,11 +158,13 @@ function DocumentLibraryRow({
   withActions,
   action,
   subtitle,
+  details,
 }: {
   doc: DocumentSummary;
   withActions: boolean;
   action?: ReactNode;
   subtitle?: string;
+  details?: ReactNode;
 }) {
   return (
     <LibraryRowShell
@@ -180,6 +186,7 @@ function DocumentLibraryRow({
       }
       withActions={withActions}
       action={action}
+      details={details}
     />
   );
 }
@@ -194,6 +201,8 @@ type DocumentsTableProps = {
   renderFolderActions?: (folder: FolderSummary) => ReactNode;
   /** Sous le titre, à la place du nom de fichier (emplacement sur Non lus / Récents). */
   documentSubtitle?: (doc: DocumentSummary) => string;
+  /** Sous la ligne Document (extraits de recherche). */
+  renderDocumentDetails?: (doc: DocumentSummary) => ReactNode;
 };
 
 export function DocumentsTable({
@@ -203,6 +212,7 @@ export function DocumentsTable({
   renderDocumentActions,
   renderFolderActions,
   documentSubtitle,
+  renderDocumentDetails,
 }: DocumentsTableProps) {
   const showEmpty = documents.length === 0 && folders.length === 0;
   const withActions = Boolean(renderDocumentActions ?? renderFolderActions);
@@ -233,6 +243,7 @@ export function DocumentsTable({
           withActions={withActions}
           action={renderDocumentActions?.(d)}
           subtitle={documentSubtitle?.(d)}
+          details={renderDocumentDetails?.(d)}
         />
       ))}
       {showEmpty ? (

@@ -48,9 +48,9 @@ model Document {
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
 
-  owner   User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  owner   User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   /// SetNull : un Document en Corbeille dont le Folder est supprimé revient à la racine à la restauration.
-  folder  Folder?  @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  folder  Folder?        @relation(fields: [folderId], references: [id], onDelete: SetNull)
   alertes Alerte[]
   pages   DocumentPage[]
 
@@ -79,13 +79,16 @@ model Folder {
 
 /// Texte lu sur une page du Document (numérotée à partir de 1). Jamais exposé au web.
 model DocumentPage {
-  documentId String
-  page       Int
-  text       String
+  documentId   String
+  page         Int
+  text         String
+  /// Calculé par Postgres (`ordo_fr` + `ordo_simple`, sans accents) pour la recherche plein texte. Jamais écrit par l'API.
+  searchVector Unsupported("tsvector")? @default(dbgenerated("(to_tsvector('ordo_fr'::regconfig, text) || to_tsvector('ordo_simple'::regconfig, text))"))
 
   document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
 
   @@id([documentId, page])
+  @@index([searchVector], type: Gin)
 }
 
 /// Signal lié à un Document + page. Ouverte = dismissedAt null → Document dans « À vérifier ».

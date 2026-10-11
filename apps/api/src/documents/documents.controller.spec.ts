@@ -12,7 +12,11 @@ describe('DocumentsController', () => {
     update: jest.fn(),
     copy: jest.fn(),
   };
-  const controller = new DocumentsController(documents as never);
+  const documentSearch = { search: jest.fn() };
+  const controller = new DocumentsController(
+    documents as never,
+    documentSearch as never,
+  );
   const user = { id: 'u1', email: 'ada@example.com', displayName: 'Ada' };
 
   beforeEach(() => {
@@ -67,6 +71,12 @@ describe('DocumentsController', () => {
     await controller.markOpened(user, 'd1');
     expect(documents.listNonLus).toHaveBeenCalledWith('u1');
     expect(documents.markOpened).toHaveBeenCalledWith('u1', 'd1');
+  });
+
+  it('searches the current user library', async () => {
+    documentSearch.search.mockResolvedValue([]);
+    await controller.search(user, { q: 'préavis' });
+    expect(documentSearch.search).toHaveBeenCalledWith('u1', 'préavis');
   });
 
   it('updates favori for the current user', async () => {

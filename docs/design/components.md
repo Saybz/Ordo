@@ -20,7 +20,7 @@ Référence visuelle : screenshots dans `screens/` + liens dans `figma.md`. Pas 
 ## Bibliothèque
 
 - Titre Mes documents · bouton secondaire « Créer un dossier » (#21)
-- Recherche locale + filtres Statut / Type (filtres API limités en MVP : statut lecture + favori / à vérifier)
+- Recherche : sur « Mes documents », dès 2 caractères, l'API cherche dans toute la bibliothèque (texte lu compris) ; lignes habituelles avec l'emplacement en sous-titre, puis « Page N « extrait » » sous la ligne (`SearchExcerpts`) ; les autres barres restent des filtres locaux. Filtres Statut / Type de la maquette : pas encore livrés
 - Fil d’Ariane Folder · tableau Nom / Statut / Taille / Modifié / Actions
 - Ligne **document** ou Folder · menu flottant **⋮** en bout de ligne : document → Déplacer vers… / Copier vers… / Supprimer (confirmation, puis bandeau Annuler) ; Folder → Déplacer vers… / Supprimer (confirmation par le nom ; sélecteur de chemin « Impôts / 2026 », racine en premier)
 - Mes documents = racine seulement (Documents sans Folder) · en-tête dossier : **Importer** (range dans ce dossier uniquement)

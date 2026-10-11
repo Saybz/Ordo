@@ -79,7 +79,25 @@ export const documentPaths = {
   aVerifier: 'documents/a-verifier',
   nonLus: 'documents/non-lus',
   ouvert: (id: string) => `documents/${id}/ouvert`,
+  recherche: 'documents/recherche',
 } as const;
+
+/** Bornes de `q` pour `GET /documents/recherche?q=`, après `trim`. */
+export const documentSearchQueryLength = { min: 2, max: 200 } as const;
+
+/** Page où la recherche a trouvé le texte, avec un court extrait (pas le texte complet). */
+export type DocumentSearchPage = {
+  page: number;
+  excerpt: string;
+};
+
+/**
+ * Document actif du User qui correspond à la recherche (texte lu, titre ou nom de fichier).
+ * `pages` est vide si seuls le titre ou le nom de fichier correspondent.
+ */
+export type DocumentSearchResult = DocumentSummary & {
+  pages: DocumentSearchPage[];
+};
 
 /** `GET /documents?location=root` : seulement les Documents sans Folder. Sans paramètre : tous. */
 export type DocumentListLocation = 'root';

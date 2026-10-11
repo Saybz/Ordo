@@ -36,6 +36,10 @@ _Avoid_: pastille « Prêt », « non lu » comme statut de lecture
 Vue de tous les Documents, du plus récent au plus ancien, tous Emplacements confondus. On y arrive par « Voir tout » sur le bloc « Récemment ajoutés » de l'accueil. Pas une entrée de navigation.
 _Avoid_: dossier Récents, entrée de menu
 
+**Recherche**:
+Depuis « Mes documents », trouve les Documents actifs du User, tous Emplacements confondus, par leur titre, leur nom de fichier ou le texte lu. Elle ignore les accents. Chaque page trouvée est citée avec son numéro et un court extrait ; le texte complet reste dans l'API. Les Documents en Corbeille n'en font pas partie. Les autres barres (Folder, Favoris, Non lus) restent des filtres de la liste affichée.
+_Avoid_: « Demander à Ordo » (réponse rédigée par le modèle), recherche sémantique
+
 **À vérifier**:
 Ensemble des Documents qui ont au moins une Alerte ouverte. Vue filtrée, pas un Folder. Sur l'accueil, le même ensemble apparaît en résumé sous « À votre attention ».
 _Avoid_: statut de lecture, pastille « À vérifier » sur une ligne récente
