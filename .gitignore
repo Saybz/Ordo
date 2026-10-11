@@ -10,3 +10,6 @@ coverage
 *.log
 *.tsbuildinfo
 .DS_Store
+
+# Cache des modèles de langue Tesseract
+*.traineddata

@@ -57,6 +57,7 @@ Les phases sont définies dans [`phases.mjs`](./phases.mjs) (miroir Notion : une
 | ---------------------------------------------------- | --------------------------------------------- | ---------------------------------------------- |
 | [015-document-reading.md](./015-document-reading.md) | Lecture du document : texte par page + statut | [#35](https://github.com/Saybz/Ordo/issues/35) |
 | [016-non-lus-recents.md](./016-non-lus-recents.md)   | Non lus, Récents, navigation                  | [#36](https://github.com/Saybz/Ordo/issues/36) |
+| [017-pdf-scan-ocr.md](./017-pdf-scan-ocr.md)         | OCR des PDF scannés                           | [#38](https://github.com/Saybz/Ordo/issues/38) |
 
 ## Template
 
