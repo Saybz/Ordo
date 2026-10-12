@@ -135,6 +135,61 @@ describe('DocumentReadingService', () => {
       expect(embeddings.embedDocument).toHaveBeenCalledTimes(2);
     });
 
+    it('raises Alertes before marking pret, and still finishes if that fails', async () => {
+      const readingAlertes = {
+        raise: jest
+          .fn()
+          .mockRejectedValueOnce(new Error('down'))
+          .mockResolvedValueOnce(undefined),
+      };
+      const withAlertes = new DocumentReadingService(
+        prisma as never,
+        storage as never,
+        extractor,
+        null,
+        readingAlertes as never,
+      );
+      prisma.document.findFirst.mockResolvedValue(doc);
+      storage.getObject.mockResolvedValue(Buffer.from('%PDF'));
+      extract.mockResolvedValue([{ page: 1, text: 'Reste à payer 320 euros' }]);
+
+      await expect(withAlertes.process('d1')).resolves.toBeUndefined();
+      expect(readingAlertes.raise).toHaveBeenCalledWith('d1');
+      expect(prisma.document.update).toHaveBeenNthCalledWith(1, {
+        where: { id: 'd1' },
+        data: { readingStatus: 'en_analyse' },
+      });
+      expect(prisma.document.update).toHaveBeenLastCalledWith({
+        where: { id: 'd1' },
+        data: { readingStatus: 'pret' },
+      });
+
+      await withAlertes.process('d1');
+      expect(readingAlertes.raise).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not raise Alertes when the Document is illisible', async () => {
+      const readingAlertes = { raise: jest.fn() };
+      const withAlertes = new DocumentReadingService(
+        prisma as never,
+        storage as never,
+        extractor,
+        null,
+        readingAlertes as never,
+      );
+      prisma.document.findFirst.mockResolvedValue(doc);
+      storage.getObject.mockResolvedValue(Buffer.from('%PDF'));
+      extract.mockResolvedValue([{ page: 1, text: '   ' }]);
+
+      await withAlertes.process('d1');
+
+      expect(readingAlertes.raise).not.toHaveBeenCalled();
+      expect(prisma.document.update).toHaveBeenCalledWith({
+        where: { id: 'd1' },
+        data: { readingStatus: 'illisible' },
+      });
+    });
+
     it('does nothing when the Document is missing or in Corbeille', async () => {
       prisma.document.findFirst.mockResolvedValue(null);
 

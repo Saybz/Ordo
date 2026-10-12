@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { TriangleAlert } from 'lucide-react';
+import { Info, TriangleAlert } from 'lucide-react';
 import type { AlerteSummary } from '@ordo/shared-types';
 
 type FindingCardProps = {
@@ -15,38 +15,43 @@ export function FindingCard({
   documentTitle,
   onDismiss,
 }: FindingCardProps) {
+  const urgent = alerte.priority === 'urgente';
+  const Icon = urgent ? TriangleAlert : Info;
+
   return (
     <article className="rounded-2xl border border-[var(--border-default)] bg-[var(--background-elevated)] p-4">
-      <div className="flex items-start gap-3">
-        <TriangleAlert
-          aria-hidden
-          className="mt-0.5 h-4 w-4 shrink-0 text-[var(--status-error)]"
-          strokeWidth={1.75}
-        />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-3">
-            <p className="text-sm font-medium text-[var(--status-warning)]">
-              {alerte.message}
-            </p>
-            <button
-              type="button"
-              onClick={() => onDismiss(alerte.id)}
-              className="shrink-0 text-xs text-[var(--text-tertiary)] hover:text-[var(--text-secondary)]"
-            >
-              Ignorer
-            </button>
-          </div>
-          <Link
-            href={`/documents/${alerte.documentId}`}
-            className="mt-1 block truncate text-sm text-[var(--text-primary)] hover:text-[var(--text-brand)]"
-          >
-            {documentTitle ?? 'Document'}
-          </Link>
-          <p className="mt-3 text-right text-xs text-[var(--text-tertiary)]">
-            Source : page {alerte.page}
-          </p>
-        </div>
+      <div className="flex items-center justify-between gap-3">
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${
+            urgent
+              ? 'bg-[var(--status-error-subtle)] text-[var(--status-error)]'
+              : 'bg-[var(--background-subtle)] text-[var(--text-secondary)]'
+          }`}
+        >
+          <Icon aria-hidden className="h-3.5 w-3.5" strokeWidth={1.75} />
+          {urgent ? 'Urgente' : 'À noter'}
+        </span>
+        <button
+          type="button"
+          onClick={() => onDismiss(alerte.id)}
+          className="shrink-0 text-xs text-[var(--text-tertiary)] hover:text-[var(--text-secondary)]"
+        >
+          Ignorer
+        </button>
       </div>
+      <p className="mt-3 text-sm font-medium text-[var(--text-primary)]">
+        {alerte.message}
+      </p>
+      <p className="mt-2 flex min-w-0 items-baseline gap-2 text-xs text-[var(--text-tertiary)]">
+        <Link
+          href={`/documents/${alerte.documentId}`}
+          className="min-w-0 truncate text-sm text-[var(--text-secondary)] hover:text-[var(--text-brand)]"
+        >
+          {documentTitle ?? 'Document'}
+        </Link>
+        <span aria-hidden>·</span>
+        <span className="shrink-0">Page {alerte.page}</span>
+      </p>
     </article>
   );
 }

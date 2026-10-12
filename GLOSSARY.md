@@ -49,8 +49,8 @@ Ensemble des Documents qui ont au moins une Alerte ouverte. Vue filtrée, pas un
 _Avoid_: statut de lecture, pastille « À vérifier » sur une ligne récente
 
 **Alerte**:
-Signal lié à un Document et à une page (ou emplacement source), qui demande une attention de l'utilisateur. Tant qu'elle est ouverte, le Document apparaît dans « À vérifier ». Elle se ferme par dismiss manuel ou devient caduque si le Document est retraité.
-_Avoid_: notification générique, warning UI sans source
+Signal lié à un Document et à une page, posé à la lecture ou à la main. Priorité `urgente` quand la page donne une date limite ou une somme encore due, `a_noter` quand elle demande un geste précis sans montant ni date. Une clause générale n'est pas une Alerte. Tant qu'elle est ouverte, le Document apparaît dans « À vérifier ». L'accueil montre d'abord les urgentes, de la date limite la plus proche à la plus lointaine. Elle se ferme par dismiss manuel. Une nouvelle lecture du Document remplace ses Alertes ouvertes quand le modèle a répondu clairement. Elle ne dit pas qu'une clause est illégale.
+_Avoid_: notification générique, warning UI sans source, score de priorité
 
 **Isolation**:
 Chaque User ne voit et ne modifie que ses propres Documents, Folders et Alertes. Pas de partage en MVP.

@@ -9,7 +9,9 @@ describe('AlertesService', () => {
       findMany: jest.fn(),
       findFirst: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
     },
+    $transaction: jest.fn((ops: Promise<unknown>[]) => Promise.all(ops)),
   };
   const service = new AlertesService(prisma as never);
 
@@ -24,6 +26,8 @@ describe('AlertesService', () => {
       documentId: 'd1',
       page: 2,
       message: 'Échéance mentionnée',
+      priority: 'a_noter' as const,
+      dueOn: null,
       dismissedAt: null,
       createdAt: new Date('2026-10-09T12:00:00.000Z'),
     });
@@ -39,6 +43,8 @@ describe('AlertesService', () => {
       documentId: 'd1',
       page: 2,
       message: 'Échéance mentionnée',
+      priority: 'a_noter',
+      dueOn: null,
       dismissedAt: null,
       createdAt: '2026-10-09T12:00:00.000Z',
     });
@@ -70,8 +76,132 @@ describe('AlertesService', () => {
         dismissedAt: null,
         document: { deletedAt: null },
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ priority: 'desc' }, { createdAt: 'desc' }],
     });
+  });
+
+  it('returns urgent Alertes before the others', async () => {
+    prisma.alerte.findMany.mockResolvedValue([
+      {
+        id: 'note',
+        documentId: 'd1',
+        page: 1,
+        message: 'Quittance',
+        priority: 'a_noter',
+        dueOn: null,
+        dismissedAt: null,
+        createdAt: new Date('2026-10-12T12:00:00.000Z'),
+      },
+      {
+        id: 'due',
+        documentId: 'd1',
+        page: 2,
+        message: 'Reste à payer',
+        priority: 'urgente',
+        dueOn: null,
+        dismissedAt: null,
+        createdAt: new Date('2026-10-11T12:00:00.000Z'),
+      },
+    ]);
+
+    const result = await service.listOpen('u1');
+
+    expect(result.map((alerte) => alerte.id)).toEqual(['due', 'note']);
+  });
+
+  it('lists the nearer deadline first, an undated urgente after, then notes', async () => {
+    prisma.alerte.findMany.mockResolvedValue([
+      {
+        id: 'december',
+        documentId: 'd1',
+        page: 1,
+        message: 'Décembre',
+        priority: 'urgente',
+        dueOn: new Date('2026-12-05T00:00:00.000Z'),
+        dismissedAt: null,
+        createdAt: new Date('2026-10-12T12:00:00.000Z'),
+      },
+      {
+        id: 'note',
+        documentId: 'd2',
+        page: 1,
+        message: 'Renouveler',
+        priority: 'a_noter',
+        dueOn: null,
+        dismissedAt: null,
+        createdAt: new Date('2026-10-12T13:00:00.000Z'),
+      },
+      {
+        id: 'november',
+        documentId: 'd3',
+        page: 1,
+        message: 'Novembre',
+        priority: 'urgente',
+        dueOn: new Date('2026-11-20T00:00:00.000Z'),
+        dismissedAt: null,
+        createdAt: new Date('2026-10-10T12:00:00.000Z'),
+      },
+      {
+        id: 'undated',
+        documentId: 'd4',
+        page: 1,
+        message: 'Somme due',
+        priority: 'urgente',
+        dueOn: null,
+        dismissedAt: null,
+        createdAt: new Date('2026-10-13T12:00:00.000Z'),
+      },
+    ]);
+
+    const result = await service.listOpen('u1');
+
+    expect(result.map((alerte) => alerte.id)).toEqual([
+      'november',
+      'december',
+      'undated',
+      'note',
+    ]);
+    expect(result[0]?.dueOn).toBe('2026-11-20');
+  });
+
+  it('replaces open Alertes of an owned Document', async () => {
+    prisma.document.findFirst.mockResolvedValue({ id: 'd1' });
+    prisma.alerte.updateMany.mockResolvedValue({ count: 1 });
+    prisma.alerte.create.mockResolvedValue({ id: 'a2' });
+
+    await service.replaceForDocument('u1', 'd1', [
+      { page: 1, message: ' Date limite le 15 avril ', priority: 'urgente' },
+    ]);
+
+    const updateManyArgs = prisma.alerte.updateMany.mock
+      .calls[0] as unknown as [
+      {
+        where: { documentId: string; ownerId: string; dismissedAt: null };
+        data: { dismissedAt: Date };
+      },
+    ];
+    expect(updateManyArgs[0].where).toEqual({
+      documentId: 'd1',
+      ownerId: 'u1',
+      dismissedAt: null,
+    });
+    expect(updateManyArgs[0].data.dismissedAt).toBeInstanceOf(Date);
+    expect(prisma.alerte.create).toHaveBeenCalledWith({
+      data: {
+        documentId: 'd1',
+        ownerId: 'u1',
+        page: 1,
+        message: 'Date limite le 15 avril',
+        priority: 'urgente',
+        dueOn: null,
+      },
+    });
+  });
+
+  it('does not replace Alertes of a Document not owned', async () => {
+    prisma.document.findFirst.mockResolvedValue(null);
+    await service.replaceForDocument('u1', 'other', []);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
   it('dismisses an open Alerte', async () => {
@@ -80,6 +210,8 @@ describe('AlertesService', () => {
       documentId: 'd1',
       page: 1,
       message: 'x',
+      priority: 'a_noter' as const,
+      dueOn: null,
       dismissedAt: null,
       createdAt: new Date('2026-10-09T12:00:00.000Z'),
     });
@@ -88,6 +220,8 @@ describe('AlertesService', () => {
       documentId: 'd1',
       page: 1,
       message: 'x',
+      priority: 'a_noter' as const,
+      dueOn: null,
       dismissedAt: new Date('2026-10-09T13:00:00.000Z'),
       createdAt: new Date('2026-10-09T12:00:00.000Z'),
     });

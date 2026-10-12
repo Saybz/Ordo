@@ -6,10 +6,10 @@ Assistant administratif personnel. L'application range les documents, signale ce
 
 Livré (`dev`) :
 
-- **Accueil** : alertes « À votre attention » et documents récents.
+- **Accueil** : alertes « À votre attention » (les plus urgentes d'abord, trois cartes) et documents récents.
 - **Bibliothèque** : « Mes documents » (racine) et Folders en arbre. Un Document a un seul Emplacement ; on le déplace ou on le copie (ADR 004).
 - **Document** : détail, import (PDF, PNG, JPEG, WebP, 20 Mo) vers MinIO, téléchargement par URL signée courte fournie par l'API.
-- **Lecture** : après l'import, l'API extrait le texte (PDF natif, OCR des images et des pages PDF scannées), pose le Statut de lecture (`en analyse` → `prêt` / `illisible`), range le texte par page en base (non exposé au web, hors court extrait de recherche). Un Document encore `illisible` peut être relu (`POST /documents/:id/relire`) depuis la fiche.
+- **Lecture** : après l'import, l'API extrait le texte (PDF natif, OCR des images et des pages PDF scannées), pose le Statut de lecture (`en analyse` → `prêt` / `illisible`), range le texte par page en base (non exposé au web, hors court extrait de recherche). Un Document `prêt` peut recevoir jusqu'à trois Alertes tirées de ces pages. Un Document encore `illisible` peut être relu (`POST /documents/:id/relire`) depuis la fiche.
 - **Recherche** : la barre de « Mes documents » interroge l'API (`GET /documents/recherche`) sur toute la bibliothèque : texte lu (plein texte Postgres, sans accents), titre, nom de fichier. Si aucun mot ne correspond, les pages les plus proches par le sens. Résultat : Document + pages + court extrait. Pas de réponse rédigée.
 - **Demander à Ordo** : le champ de la barre du haut envoie une question (`POST /ask`). L'API choisit des extraits du User (hors Corbeille) par les mots, puis un modèle compatible « chat completions » répond en citant le Document et la page. Si aucun mot ne correspond, elle prend les pages les plus proches par le sens (embeddings). Sans extrait, pas d'appel au modèle.
 - **Favoris**, **À vérifier** (Documents avec une Alerte ouverte), **Non lus** (fiche pas encore ouverte, pastille « Nouveau »). **Récents** : page hors menu, depuis « Voir tout » sur l'accueil.

@@ -6,7 +6,7 @@ Référence visuelle : screenshots dans `screens/` + liens dans `figma.md`. Pas 
 
 - **Top Bar** : logo Ordo + pastille marque · champ « Demander à Ordo… » (question → `/demander`, masqué sous `md`) · bouton **Importer** (upload) · `displayName` + avatar = menu du compte (Se déconnecter) · mobile : ☰ à gauche du logo ouvre le **tiroir**
 - **Bandeau** (`ToastProvider`, hors maquette) : message court en bas d’écran, 6 s, action optionnelle (« Annuler » après suppression, « Ouvrir » après restauration) ; au-dessus des onglets en mobile
-- **Sidebar** : Accueil · Mes documents · Non lus (compteur) · À vérifier (compteur) · Favoris · (plus tard) Démarches · Corbeille en bas — rail d’icônes en tablette. Mobile : les quatre premiers en onglets ; Favoris dans le tiroir. Récents hors menu (`/recents`, lien « Voir tout » de l’accueil).
+- **Sidebar** : Accueil · Mes documents · Non lus (compteur de Documents) · À vérifier (compteur d’Alertes ouvertes, pas de Documents) · Favoris · (plus tard) Démarches · Corbeille en bas — rail d’icônes en tablette. Mobile : les quatre premiers en onglets ; Favoris dans le tiroir. Récents hors menu (`/recents`, lien « Voir tout » de l’accueil).
 - **Bottom Nav** (mobile, hors maquette) : 4 écrans quotidiens en onglets, badge sur À vérifier — barre flottante (marges 12 px, 384 px max centrée, `rounded-3xl`, ombre, fond légèrement translucide), onglet actif en pastille teintée et icône pleine, libellé court « Documents » — voir `responsive.md`
 - **Tiroir** (mobile, hors maquette) : la Sidebar complète avec libellés (même composant `SidebarNav`), depuis la gauche ; Corbeille en bas, Démarches plus tard
 - **Item sidebar** : icône + label · actif (fond teinté) · badge numérique · hover + menu `…` sur items démarches
@@ -14,7 +14,8 @@ Référence visuelle : screenshots dans `screens/` + liens dans `figma.md`. Pas 
 ## Accueil
 
 - Titre « Bonjour, {displayName} »
-- Colonne **À votre attention** : cartes **Finding** (icône sévérité, titre alerte, titre document, « Source : page N ») + lien Voir tout
+- Colonne **À votre attention** : trois cartes **Finding** au plus, pour laisser « Récemment ajoutés » visible. Cette colonne reste collée en haut à partir de `lg`. Sous le titre, le décompte (« 2 urgentes · 1 à noter · les 3 premières sont ici »). Carte : pastille Urgente ou À noter, phrase, puis « Document · Page N », lien Voir tout
+- **À vérifier** : même carte. Dès qu’il y a les deux groupes, ils sont côte à côte à partir de `lg` (« À noter » collé en haut). En mobile, lien « Voir les N à noter ». Pas de seconde liste de titres.
 - Colonne **Récemment ajoutés** : **fichier récent** (icône, nom, pastille statut si En analyse / Illisible, date relative) — pas de pastille « Prêt »
 
 ## Bibliothèque
