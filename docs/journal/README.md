@@ -63,6 +63,7 @@ Les phases sont définies dans [`phases.mjs`](./phases.mjs) (miroir Notion : une
 | [020-demander-ordo.md](./020-demander-ordo.md)             | Demander à Ordo : réponse citée               | [#44](https://github.com/Saybz/Ordo/issues/44) |
 | [021-extraits-pertinents.md](./021-extraits-pertinents.md) | Ne montrer que les extraits qui répondent     | [#46](https://github.com/Saybz/Ordo/issues/46) |
 | [022-embeddings-ask.md](./022-embeddings-ask.md)           | Secours par le sens (embeddings)              | [#47](https://github.com/Saybz/Ordo/issues/47) |
+| [023-recherche-sens.md](./023-recherche-sens.md)           | Recherche : secours par le sens               | [#49](https://github.com/Saybz/Ordo/issues/49) |
 
 ## Template
 

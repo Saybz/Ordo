@@ -98,6 +98,74 @@ describe('DocumentSearchService', () => {
     expect(results[0]).not.toHaveProperty('storageKey');
   });
 
+  it('does not embed when a word already matches', async () => {
+    const embeddings = {
+      embedMissing: jest.fn(),
+      embedQuery: jest.fn(),
+    };
+    const withEmbeddings = new DocumentSearchService(
+      prisma as never,
+      embeddings as never,
+    );
+    prisma.$queryRaw.mockResolvedValue([
+      { documentId: 'd1', page: 1, excerpt: 'préavis', rank: 0.4 },
+    ]);
+    prisma.document.findMany.mockResolvedValue([storedDoc('d1', 'Bail')]);
+
+    const results = await withEmbeddings.search('u1', 'préavis');
+
+    expect(embeddings.embedQuery).not.toHaveBeenCalled();
+    expect(results[0]?.byMeaning).toBeUndefined();
+  });
+
+  it('uses the nearest pages when no word matches', async () => {
+    const embeddings = {
+      embedMissing: jest.fn().mockResolvedValue(undefined),
+      embedQuery: jest.fn().mockResolvedValue('[0.1,0.2]'),
+    };
+    const withEmbeddings = new DocumentSearchService(
+      prisma as never,
+      embeddings as never,
+    );
+    prisma.$queryRaw
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        { documentId: 'd1', page: 1, excerpt: 'Le locataire', rank: 0.62 },
+      ]);
+    prisma.document.findMany.mockResolvedValue([storedDoc('d1', 'Bail')]);
+
+    const results = await withEmbeddings.search('u1', 'contrat de location');
+
+    expect(embeddings.embedMissing).toHaveBeenCalledWith('u1');
+    expect(results).toEqual([
+      expect.objectContaining({
+        id: 'd1',
+        byMeaning: true,
+        pages: [{ page: 1, excerpt: 'Le locataire' }],
+      }),
+    ]);
+    const sql = lastSql();
+    expect(sql.sql).toContain('embedding <=>');
+    expect(sql.sql).toContain('"deletedAt" IS NULL');
+    expect(sql.values).toEqual(expect.arrayContaining(['u1', '[0.1,0.2]']));
+    expect(sql.sql).not.toContain('contrat de location');
+  });
+
+  it('stays empty when embeddings fail', async () => {
+    const embeddings = {
+      embedMissing: jest.fn().mockRejectedValue(new Error('down')),
+      embedQuery: jest.fn(),
+    };
+    const withEmbeddings = new DocumentSearchService(
+      prisma as never,
+      embeddings as never,
+    );
+    prisma.$queryRaw.mockResolvedValue([]);
+
+    await expect(withEmbeddings.search('u1', 'gazoduc')).resolves.toEqual([]);
+    expect(prisma.document.findMany).not.toHaveBeenCalled();
+  });
+
   it('loads only active Documents of the owner and drops the others', async () => {
     prisma.$queryRaw.mockResolvedValue([
       { documentId: 'd1', page: 1, excerpt: 'bail', rank: 0.5 },

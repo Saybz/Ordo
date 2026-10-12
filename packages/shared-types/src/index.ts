@@ -130,6 +130,8 @@ export type DocumentSearchPage = {
  */
 export type DocumentSearchResult = DocumentSummary & {
   pages: DocumentSearchPage[];
+  /** Vrai quand aucun mot ne correspondait : le Document a été rapproché par le sens. */
+  byMeaning?: boolean;
 };
 
 /** `GET /documents?location=root` : seulement les Documents sans Folder. Sans paramètre : tous. */
