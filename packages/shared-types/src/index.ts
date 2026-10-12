@@ -196,12 +196,18 @@ export const alertePaths = {
   dismiss: (id: string) => `alertes/${id}/dismiss`,
 } as const;
 
+/** `urgente` : date limite ou somme encore due. `a_noter` : fait utile, sans échéance. */
+export type AlertePriority = 'urgente' | 'a_noter';
+
 /** Alerte exposée au client — cite Document + page, pas de jugement juridique. */
 export type AlerteSummary = {
   id: string;
   documentId: string;
   page: number;
   message: string;
+  priority: AlertePriority;
+  /** Date limite `AAAA-MM-JJ`, seulement pour une urgente. */
+  dueOn: string | null;
   dismissedAt: string | null;
   createdAt: string;
 };
@@ -210,4 +216,6 @@ export type CreateAlerteRequest = {
   documentId: string;
   page: number;
   message: string;
+  priority?: AlertePriority;
+  dueOn?: string | null;
 };

@@ -15,6 +15,12 @@ enum ReadingStatus {
   illisible
 }
 
+/// `a_noter` puis `urgente` : un ORDER BY DESC place les urgentes en premier.
+enum AlertePriority {
+  a_noter
+  urgente
+}
+
 model User {
   id           String   @id @default(cuid())
   email        String   @unique
@@ -100,6 +106,9 @@ model Alerte {
   ownerId     String
   page        Int
   message     String
+  priority    AlertePriority @default(a_noter)
+  /// Date limite d'une Alerte urgente. Null pour « à noter » ou si la date est illisible.
+  dueOn       DateTime?      @db.Date
   dismissedAt DateTime?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt

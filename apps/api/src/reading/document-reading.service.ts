@@ -8,6 +8,7 @@ import {
 import { PageEmbeddingsService } from '../embeddings/page-embeddings.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
+import { ReadingAlertesService } from './reading-alertes.service';
 import {
   TEXT_EXTRACTOR,
   type ExtractedPage,
@@ -25,6 +26,9 @@ export class DocumentReadingService implements OnModuleInit {
     @Optional()
     @Inject(PageEmbeddingsService)
     private readonly embeddings: PageEmbeddingsService | null = null,
+    @Optional()
+    @Inject(ReadingAlertesService)
+    private readonly readingAlertes: ReadingAlertesService | null = null,
   ) {}
 
   onModuleInit(): void {
@@ -77,7 +81,9 @@ export class DocumentReadingService implements OnModuleInit {
       return;
     }
 
-    const readingStatus = hasUsefulText(pages) ? 'pret' : 'illisible';
+    const useful = hasUsefulText(pages);
+    const deferReady = useful && this.readingAlertes !== null;
+    const readingStatus = useful ? 'pret' : 'illisible';
     await this.prisma.$transaction([
       this.prisma.documentPage.deleteMany({ where: { documentId } }),
       this.prisma.documentPage.createMany({
@@ -89,10 +95,16 @@ export class DocumentReadingService implements OnModuleInit {
       }),
       this.prisma.document.update({
         where: { id: documentId },
-        data: { readingStatus },
+        data: { readingStatus: deferReady ? 'en_analyse' : readingStatus },
       }),
     ]);
     await this.embedStoredPages(documentId);
+    if (!deferReady || !this.readingAlertes) return;
+    await this.raiseAlertes(documentId);
+    await this.prisma.document.update({
+      where: { id: documentId },
+      data: { readingStatus: 'pret' },
+    });
   }
 
   async copyPages(sourceId: string, targetId: string): Promise<void> {
@@ -119,6 +131,20 @@ export class DocumentReadingService implements OnModuleInit {
     });
     for (const { id } of pending) {
       await this.process(id);
+    }
+  }
+
+  /** Une Alerte ratée ne rend pas le Document illisible. */
+  private async raiseAlertes(documentId: string): Promise<void> {
+    if (!this.readingAlertes) return;
+    try {
+      await this.readingAlertes.raise(documentId);
+    } catch (error: unknown) {
+      this.logger.warn(
+        `Alertes ignorées pour ${documentId}: ${
+          error instanceof Error ? error.constructor.name : 'Error'
+        }`,
+      );
     }
   }
 

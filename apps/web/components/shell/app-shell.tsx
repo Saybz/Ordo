@@ -4,6 +4,8 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -13,7 +15,8 @@ import { MobileDrawer } from '@/components/shell/mobile-drawer';
 import { Sidebar } from '@/components/shell/sidebar';
 import { TopBar } from '@/components/shell/top-bar';
 import type { NavCounts } from '@/components/shell/nav-items';
-import { listAVerifier, listNonLus } from '@/lib/api/documents';
+import { listOpenAlertes } from '@/lib/api/alertes';
+import { listNonLus } from '@/lib/api/documents';
 import { useWhen } from '@/lib/use-when';
 
 const BadgeRefreshContext = createContext<() => void>(() => {});
@@ -21,6 +24,22 @@ const BadgeRefreshContext = createContext<() => void>(() => {});
 /** À appeler quand des Documents quittent ou rejoignent la bibliothèque (suppression, restauration). */
 export function useRefreshShellBadge(): () => void {
   return useContext(BadgeRefreshContext);
+}
+
+/** Aligne le compteur « À vérifier » sur le nombre d’Alertes affichées. */
+export function SyncAVerifierBadge({ count }: { count: number }) {
+  const refresh = useRefreshShellBadge();
+  const skip = useRef(true);
+
+  useEffect(() => {
+    if (skip.current) {
+      skip.current = false;
+      return;
+    }
+    refresh();
+  }, [count, refresh]);
+
+  return null;
 }
 
 export function AppShell({
@@ -37,11 +56,11 @@ export function AppShell({
   const reloadBadge = useCallback(async () => {
     if (!user) return;
     try {
-      const [nonLus, aVerifier] = await Promise.all([
+      const [nonLus, alertes] = await Promise.all([
         listNonLus(),
-        listAVerifier(),
+        listOpenAlertes(),
       ]);
-      setCounts({ nonLus: nonLus.length, aVerifier: aVerifier.length });
+      setCounts({ nonLus: nonLus.length, aVerifier: alertes.length });
     } catch {
       /* gate auth gère le 401 */
     }
