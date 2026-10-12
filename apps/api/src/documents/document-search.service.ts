@@ -1,13 +1,22 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  Logger,
+  Optional,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type {
   DocumentSearchPage,
   DocumentSearchResult,
 } from '@ordo/shared-types';
+import { PageEmbeddingsService } from '../embeddings/page-embeddings.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { toDocumentSummary } from './document-summary';
 
 const MAX_RESULTS = 50;
+/** Même seuil que « Demander à Ordo » : au-delà, la page n'est pas assez proche. */
+const MAX_EMBEDDING_DISTANCE = 0.5;
 const MAX_PAGES_PER_DOCUMENT = 3;
 const MAX_QUERY_WORDS = 10;
 const HEADLINE_OPTIONS =
@@ -23,7 +32,14 @@ type SearchRow = {
 
 @Injectable()
 export class DocumentSearchService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly logger = new Logger(DocumentSearchService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional()
+    @Inject(PageEmbeddingsService)
+    private readonly embeddings: PageEmbeddingsService | null = null,
+  ) {}
 
   /** Documents actifs du User dont le texte lu, le titre ou le nom de fichier correspond. */
   async search(
@@ -36,9 +52,11 @@ export class DocumentSearchService {
       throw new BadRequestException('q must contain a word');
     }
 
-    const rows = await this.prisma.$queryRaw<SearchRow[]>(
+    const lexical = await this.prisma.$queryRaw<SearchRow[]>(
       searchSql(ownerId, query, prefixQuery),
     );
+    const byMeaning = lexical.length === 0;
+    const rows = byMeaning ? await this.findByMeaning(ownerId, query) : lexical;
     const ranked = rankDocuments(rows).slice(0, MAX_RESULTS);
     if (ranked.length === 0) {
       return [];
@@ -54,10 +72,57 @@ export class DocumentSearchService {
     const byId = new Map(documents.map((d) => [d.id, d]));
     return ranked.flatMap((r) => {
       const document = byId.get(r.documentId);
-      return document
-        ? [{ ...toDocumentSummary(document), pages: r.pages }]
-        : [];
+      if (!document) return [];
+      return [
+        {
+          ...toDocumentSummary(document),
+          pages: r.pages,
+          ...(byMeaning ? { byMeaning: true as const } : {}),
+        },
+      ];
     });
+  }
+
+  /**
+   * Secours quand aucun mot n'est dans le titre, le nom de fichier ou le texte.
+   * Pas de modèle : le seuil de distance est le seul filtre.
+   */
+  private async findByMeaning(
+    ownerId: string,
+    query: string,
+  ): Promise<SearchRow[]> {
+    if (!this.embeddings) return [];
+    try {
+      await this.embeddings.embedMissing(ownerId);
+      const vector = await this.embeddings.embedQuery(query);
+      if (!vector) return [];
+      return await this.prisma.$queryRaw<SearchRow[]>(Prisma.sql`
+        SELECT h."documentId", h.page, h.excerpt, h.rank
+        FROM (
+          SELECT d.id AS "documentId", p.page,
+            left(p.text, 400) AS excerpt,
+            (1 - (p.embedding <=> ${vector}::vector))::float8 AS rank,
+            row_number() OVER (
+              PARTITION BY d.id
+              ORDER BY p.embedding <=> ${vector}::vector, p.page
+            ) AS position
+          FROM "DocumentPage" p
+          JOIN "Document" d ON d.id = p."documentId"
+          WHERE d."ownerId" = ${ownerId}
+            AND d."deletedAt" IS NULL
+            AND p.embedding IS NOT NULL
+            AND (p.embedding <=> ${vector}::vector) < ${MAX_EMBEDDING_DISTANCE}
+        ) h
+        WHERE h.position <= ${MAX_PAGES_PER_DOCUMENT}
+        ORDER BY h.rank DESC, h.page
+        LIMIT ${MAX_RESULTS}
+      `);
+    } catch (error) {
+      this.logger.warn(
+        `Search embeddings unavailable: ${error instanceof Error ? error.constructor.name : 'Error'}`,
+      );
+      return [];
+    }
   }
 }
 

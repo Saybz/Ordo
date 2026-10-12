@@ -145,8 +145,10 @@ function DocumentsContent() {
       {search.status !== 'idle' ? (
         <section aria-live="polite">
           <p className="mb-3 text-sm text-[var(--text-secondary)]">
-            Résultats pour « {search.term} » dans toute la bibliothèque, texte
-            des documents compris.
+            {search.status === 'ready' &&
+            search.results.some((result) => result.byMeaning)
+              ? `Aucun mot en commun avec « ${search.term} ». Documents les plus proches.`
+              : `Résultats pour « ${search.term} » dans toute la bibliothèque, texte des documents compris.`}
           </p>
           {search.status === 'loading' ? (
             <p className="text-[var(--text-tertiary)]">Recherche…</p>

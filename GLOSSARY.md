@@ -41,8 +41,8 @@ Question posée depuis la barre du haut. L'API cherche d'abord des extraits par 
 _Avoid_: Recherche (liste de Documents), « cette clause est illégale »
 
 **Recherche**:
-Depuis « Mes documents », trouve les Documents actifs du User, tous Emplacements confondus, par leur titre, leur nom de fichier ou le texte lu. Elle ignore les accents. Chaque page trouvée est citée avec son numéro et un court extrait ; le texte complet reste dans l'API. Les Documents en Corbeille n'en font pas partie. Les autres barres (Folder, Favoris, Non lus) restent des filtres de la liste affichée.
-_Avoid_: « Demander à Ordo » (réponse rédigée par le modèle), recherche sémantique
+Depuis « Mes documents », trouve les Documents actifs du User, tous Emplacements confondus, par leur titre, leur nom de fichier ou le texte lu. Elle ignore les accents. Si aucun mot ne correspond, elle montre les Documents les plus proches par le sens, sans réponse rédigée. Chaque page trouvée est citée avec son numéro et un court extrait ; le texte complet reste dans l'API. Les Documents en Corbeille n'en font pas partie. Les autres barres (Folder, Favoris, Non lus) restent des filtres de la liste affichée.
+_Avoid_: « Demander à Ordo » (réponse rédigée par le modèle)
 
 **À vérifier**:
 Ensemble des Documents qui ont au moins une Alerte ouverte. Vue filtrée, pas un Folder. Sur l'accueil, le même ensemble apparaît en résumé sous « À votre attention ».
