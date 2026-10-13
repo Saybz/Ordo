@@ -252,7 +252,10 @@ function DocumentsContent() {
                 documentLocationLabel(allFolders, d.folderId)
               }
               renderDocumentDetails={(d) => (
-                <SearchExcerpts pages={pagesById.get(d.id) ?? []} />
+                <SearchExcerpts
+                  documentId={d.id}
+                  pages={pagesById.get(d.id) ?? []}
+                />
               )}
               renderFolderActions={(f) => (
                 <FolderRowActions

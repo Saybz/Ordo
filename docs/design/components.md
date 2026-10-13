@@ -21,7 +21,7 @@ Référence visuelle : screenshots dans `screens/` + liens dans `figma.md`. Pas 
 ## Bibliothèque
 
 - Titre Mes documents · **Décrire N documents** (prêts sans Notice) · bouton secondaire « Créer un dossier » (#21)
-- Recherche : sur « Mes documents », dès 2 caractères, l'API cherche dans toute la bibliothèque (texte lu compris) ; si aucun mot ne correspond, « Aucun mot en commun… Documents les plus proches. » ; lignes habituelles avec l'emplacement en sous-titre, puis « Page N « extrait » » sous la ligne (`SearchExcerpts`) ; les autres barres restent des filtres locaux. Filtres Statut / Type de la maquette : pas encore livrés
+- Recherche : sur « Mes documents », dès 2 caractères, l'API cherche dans toute la bibliothèque (texte lu compris) ; si aucun mot ne correspond, « Aucun mot en commun… Documents les plus proches. » ; lignes habituelles avec l'emplacement en sous-titre, puis « Page N « extrait » » sous la ligne (`SearchExcerpts`) : « Page N » ouvre la fiche à cette page, l'extrait reste du texte ; les autres barres restent des filtres locaux. Filtres Statut / Type de la maquette : pas encore livrés
 - Fil d’Ariane Folder · tableau Nom / Statut / Taille / Modifié / Actions
 - Ligne **document** ou Folder · menu flottant **⋮** en bout de ligne : document → Déplacer vers… / Copier vers… / Supprimer (confirmation, puis bandeau Annuler) ; Folder → Déplacer vers… / Supprimer (confirmation par le nom ; sélecteur de chemin « Impôts / 2026 », racine en premier)
 - Mes documents = racine seulement (Documents sans Folder) · en-tête dossier : **Importer** (range dans ce dossier uniquement)
@@ -40,7 +40,7 @@ Référence visuelle : screenshots dans `screens/` + liens dans `figma.md`. Pas 
 
 - Colonne centrée (`max-w-3xl`) : titre · **champ sur la page** (`AskForm`, aussi en mobile ; celui de la Top Bar est masqué sur `/demander`). Les deux champs proposent les questions récentes au focus (navigateur seulement, « Effacer l'historique »)
 - **Carte Réponse** (fond `--ai-subtle`, ✦ « Réponse ») : trois phrases au plus ; chaque `[n]` devient une pastille cliquable qui descend jusqu’au passage et le met en avant (`:target`) ; pied « Rédigée à partir de vos documents. Vérifiez la page citée. » ; modèle indisponible → encadré pointillé, les passages restent affichés
-- **Documents trouvés · N** : seulement les passages que le modèle a retenus (`Extraits :`) ; une carte par Document (icône, titre, chemin du Folder ou « Mes documents », chevron ; toute la carte ouvre la fiche) ; dans la carte, chaque passage = pastille du même numéro + « Page N » + extrait sur deux lignes, mots trouvés en gras, commencé peu avant le premier mot trouvé. Si aucun mot ne correspond, l'extrait est le début de la page, sans gras
+- **Documents trouvés · N** : seulement les passages que le modèle a retenus (`Extraits :`) ; une carte par Document (icône, titre, chemin du Folder ou « Mes documents », chevron) : le titre ouvre la première page citée, « Page N » et l'extrait ouvrent la page de ce passage ; dans la carte, chaque passage = pastille du même numéro + « Page N » + extrait sur deux lignes, mots trouvés en gras, commencé peu avant le premier mot trouvé. Si aucun mot ne correspond, l'extrait est le début de la page, sans gras
 - Vide : « Je n’ai rien trouvé… » + conseil + lien « Chercher « … » dans Mes documents » (`/documents?q=`) · Inactif : exemples de questions · Chargement : squelettes · Erreur : message + Réessayer
 
 ## Corbeille (#24, hors maquette)
