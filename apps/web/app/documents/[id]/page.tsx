@@ -2,13 +2,15 @@
 
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { useCallback, useState } from 'react';
+import { Suspense, useCallback, useState, type ReactNode } from 'react';
 import { Download, RefreshCw, Star, Trash2 } from 'lucide-react';
-import type { DocumentSummary } from '@ordo/shared-types';
+import type { AlerteSummary, DocumentSummary } from '@ordo/shared-types';
 import { useAuth } from '@/components/auth-provider';
 import { DeleteDocumentDialog } from '@/components/documents/delete-document-dialog';
+import { DocumentPreview } from '@/components/documents/document-preview';
 import { AppShell, useRefreshShellBadge } from '@/components/shell/app-shell';
 import { StatusBadge } from '@/components/ui/status-badge';
+import { listOpenAlertes } from '@/lib/api/alertes';
 import {
   downloadDocument,
   getDocument,
@@ -16,8 +18,40 @@ import {
   rereadDocument,
   updateDocument,
 } from '@/lib/api/documents';
+import { fileKindLabel } from '@/lib/document-preview';
 import { usePollWhile } from '@/lib/use-poll-while';
 import { useWhen } from '@/lib/use-when';
+
+function DeskButton({
+  label,
+  onClick,
+  disabled,
+  tone = 'default',
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+  tone?: 'default' | 'danger';
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+      onClick={onClick}
+      className={`inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border bg-[var(--background-elevated)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--text-brand)] disabled:cursor-not-allowed disabled:opacity-60 ${
+        tone === 'danger'
+          ? 'border-[var(--border-default)] text-[var(--status-error)] hover:bg-[var(--status-error-subtle)]'
+          : 'border-[var(--border-default)] text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]'
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
 
 export default function DocumentDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -32,6 +66,8 @@ export default function DocumentDetailPage() {
   const [favoriError, setFavoriError] = useState<string | null>(null);
   const [rereadPending, setRereadPending] = useState(false);
   const [rereadError, setRereadError] = useState<string | null>(null);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [alertes, setAlertes] = useState<AlerteSummary[]>([]);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -48,6 +84,11 @@ export default function DocumentDetailPage() {
       }
       setDoc(fresh);
       setState('ready');
+      void listOpenAlertes()
+        .then((open) =>
+          setAlertes(open.filter((alerte) => alerte.documentId === id)),
+        )
+        .catch(() => setAlertes([]));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erreur');
       setState('error');
@@ -82,12 +123,19 @@ export default function DocumentDetailPage() {
   }
 
   async function onDownload() {
-    if (!id) return;
+    if (!doc) return;
+    setDownloadError(null);
     try {
-      const { url } = await downloadDocument(id);
-      window.open(url, '_blank', 'noopener,noreferrer');
+      const download = await downloadDocument(doc.id);
+      const anchor = document.createElement('a');
+      anchor.href = download.url;
+      anchor.download = doc.originalFilename;
+      anchor.rel = 'noopener';
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
     } catch (err) {
-      window.alert(
+      setDownloadError(
         err instanceof Error ? err.message : 'Téléchargement impossible',
       );
     }
@@ -114,11 +162,67 @@ export default function DocumentDetailPage() {
 
   return (
     <AppShell onRefresh={() => void refreshQuiet()}>
-      <p className="mb-4 text-sm text-[var(--text-tertiary)]">
-        <Link href="/documents" className="hover:text-[var(--text-brand)]">
-          ← Documents
-        </Link>
-      </p>
+      {state === 'ready' && doc ? (
+        <div className="sticky -top-[calc(1.5rem+1px)] z-20 -mx-4 -mt-6 mb-4 border-b border-[var(--border-default)] bg-[var(--background-default)] px-4 py-3 md:-top-8 md:-mx-6 md:-mt-8 md:px-6 lg:-top-10 lg:-mx-10 lg:-mt-10 lg:px-10">
+          <div className="mx-auto w-full max-w-3xl">
+            <p className="text-sm text-[var(--text-tertiary)]">
+              <Link
+                href="/documents"
+                className="hover:text-[var(--text-brand)]"
+              >
+                ← Documents
+              </Link>
+            </p>
+            <div className="mt-1 flex items-center gap-3">
+              <h1 className="min-w-0 flex-1 truncate text-lg font-semibold text-[var(--text-primary)] md:text-xl">
+                {doc.title}
+              </h1>
+              <div className="flex shrink-0 gap-2">
+                <DeskButton
+                  label={
+                    doc.favori ? 'Retirer des favoris' : 'Ajouter aux favoris'
+                  }
+                  disabled={favoriPending}
+                  onClick={() => void onToggleFavori()}
+                >
+                  <Star
+                    aria-hidden
+                    className={
+                      doc.favori
+                        ? 'h-5 w-5 fill-[var(--status-warning-accent)] text-[var(--status-warning-accent)]'
+                        : 'h-5 w-5'
+                    }
+                    strokeWidth={1.75}
+                  />
+                </DeskButton>
+                <DeskButton
+                  label="Télécharger"
+                  onClick={() => void onDownload()}
+                >
+                  <Download
+                    aria-hidden
+                    className="h-5 w-5"
+                    strokeWidth={1.75}
+                  />
+                </DeskButton>
+                <DeskButton
+                  label="Supprimer"
+                  tone="danger"
+                  onClick={() => setDeleting(true)}
+                >
+                  <Trash2 aria-hidden className="h-5 w-5" strokeWidth={1.75} />
+                </DeskButton>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <p className="mb-4 text-sm text-[var(--text-tertiary)]">
+          <Link href="/documents" className="hover:text-[var(--text-brand)]">
+            ← Documents
+          </Link>
+        </p>
+      )}
 
       {state === 'loading' ? (
         <p className="text-[var(--text-tertiary)]">Chargement…</p>
@@ -127,136 +231,65 @@ export default function DocumentDetailPage() {
           {error ?? 'Document introuvable'}
         </p>
       ) : (
-        <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
-          <div>
-            <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-              <h1 className="text-2xl font-semibold md:text-3xl text-[var(--text-primary)]">
-                {doc.title}
-              </h1>
-              <div className="flex flex-col items-end gap-1">
-                <div className="flex flex-wrap justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={() => void onToggleFavori()}
-                    disabled={favoriPending}
-                    className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-4 py-2.5 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    <Star
-                      aria-hidden
-                      className={
-                        doc.favori
-                          ? 'h-4 w-4 fill-[var(--status-warning-accent)] text-[var(--status-warning-accent)]'
-                          : 'h-4 w-4 text-[var(--text-secondary)]'
-                      }
-                      strokeWidth={1.75}
-                    />
-                    {doc.favori ? 'Retirer des favoris' : 'Ajouter aux favoris'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDeleting(true)}
-                    className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--status-error)] bg-[var(--background-elevated)] px-4 py-2.5 text-sm font-medium text-[var(--status-error)] hover:bg-[var(--status-error-subtle)]"
-                  >
-                    <Trash2
-                      aria-hidden
-                      className="h-4 w-4"
-                      strokeWidth={1.75}
-                    />
-                    Supprimer
-                  </button>
-                </div>
-                {favoriError ? (
-                  <p
-                    className="text-xs text-[var(--status-error)]"
-                    role="alert"
-                  >
-                    {favoriError}
-                  </p>
-                ) : null}
-              </div>
-            </div>
-
-            <section className="rounded-3xl border border-[var(--border-default)] bg-[var(--background-elevated)] p-6">
-              <h2 className="mb-4 text-xs font-medium tracking-wide text-[var(--text-tertiary)] uppercase">
-                Aperçu du document
-              </h2>
-              <p className="mb-4 text-sm text-[var(--text-secondary)]">
-                L’aperçu intégré arrive plus tard. Ouvrez le fichier via une URL
-                signée courte fournie par l’API (aucune clé MinIO dans le
-                navigateur).
-              </p>
+        <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+          <p className="flex min-w-0 items-center gap-2 text-sm text-[var(--text-tertiary)]">
+            <span className="truncate">{doc.originalFilename}</span>
+            <span aria-hidden>·</span>
+            <span className="shrink-0">{fileKindLabel(doc.mimeType)}</span>
+            <span aria-hidden>·</span>
+            {doc.readingStatus === 'pret' ? (
+              <span className="shrink-0">Prêt</span>
+            ) : (
+              <StatusBadge status={doc.readingStatus} />
+            )}
+          </p>
+          {favoriError || downloadError ? (
+            <p className="text-xs text-[var(--status-error)]" role="alert">
+              {favoriError ?? downloadError}
+            </p>
+          ) : null}
+          {doc.readingStatus === 'illisible' ? (
+            <div>
               <button
                 type="button"
-                onClick={() => void onDownload()}
-                className="inline-flex items-center gap-2 rounded-xl bg-[var(--action-primary)] px-4 py-2.5 text-sm font-medium text-[var(--text-on-brand)] hover:bg-[var(--action-primary-hover)]"
+                onClick={() => void onReread()}
+                disabled={rereadPending}
+                className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] disabled:cursor-not-allowed disabled:opacity-60"
               >
-                <Download className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-                Ouvrir / télécharger
+                <RefreshCw
+                  aria-hidden
+                  className={`h-4 w-4 ${rereadPending ? 'animate-spin' : ''}`}
+                  strokeWidth={1.75}
+                />
+                {rereadPending ? 'Relance…' : 'Relire'}
               </button>
-            </section>
-          </div>
+              {rereadError ? (
+                <p
+                  className="mt-1 text-xs text-[var(--status-error)]"
+                  role="alert"
+                >
+                  {rereadError}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
 
-          <aside className="flex flex-col gap-4">
-            <section className="rounded-3xl border border-[var(--border-default)] bg-[var(--background-elevated)] p-5">
-              <h2 className="mb-3 text-xs font-medium tracking-wide text-[var(--text-tertiary)] uppercase">
-                Informations
-              </h2>
-              <dl className="space-y-2 text-sm">
-                <div className="flex justify-between gap-2">
-                  <dt className="text-[var(--text-tertiary)]">Statut</dt>
-                  <dd className="text-right">
-                    <StatusBadge status={doc.readingStatus} />
-                    {doc.readingStatus === 'pret' ? (
-                      <span className="text-[var(--text-secondary)]">Prêt</span>
-                    ) : null}
-                  </dd>
-                </div>
-                {doc.readingStatus === 'illisible' ? (
-                  <div className="pt-2">
-                    <button
-                      type="button"
-                      onClick={() => void onReread()}
-                      disabled={rereadPending}
-                      className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 py-2 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      <RefreshCw
-                        aria-hidden
-                        className={`h-4 w-4 ${rereadPending ? 'animate-spin' : ''}`}
-                        strokeWidth={1.75}
-                      />
-                      {rereadPending ? 'Relance…' : 'Relire'}
-                    </button>
-                    <p className="mt-2 text-xs text-[var(--text-tertiary)]">
-                      Relance la lecture du fichier (utile pour un scan importé
-                      avant l&apos;OCR).
-                    </p>
-                    {rereadError ? (
-                      <p
-                        className="mt-1 text-xs text-[var(--status-error)]"
-                        role="alert"
-                      >
-                        {rereadError}
-                      </p>
-                    ) : null}
-                  </div>
-                ) : null}
-                <div className="flex justify-between gap-2">
-                  <dt className="text-[var(--text-tertiary)]">Fichier</dt>
-                  <dd className="truncate text-right font-medium">
-                    {doc.originalFilename}
-                  </dd>
-                </div>
-                <div className="flex justify-between gap-2">
-                  <dt className="text-[var(--text-tertiary)]">Type</dt>
-                  <dd className="font-medium">{doc.mimeType}</dd>
-                </div>
-              </dl>
-            </section>
-
-            <section className="rounded-3xl border border-dashed border-[var(--border-default)] bg-[var(--background-subtle)] p-5 text-center text-sm text-[var(--text-secondary)]">
-              Analyse de l&apos;assistant à venir.
-            </section>
-          </aside>
+          <Suspense
+            fallback={
+              <div
+                className="h-[28rem] animate-pulse rounded-sm bg-white shadow-[0_0_0_1px_rgba(26,25,23,0.08)]"
+                role="status"
+                aria-label="Chargement de l'aperçu"
+              />
+            }
+          >
+            <DocumentPreview
+              documentId={doc.id}
+              mimeType={doc.mimeType}
+              title={doc.title}
+              alertes={alertes}
+            />
+          </Suspense>
         </div>
       )}
 

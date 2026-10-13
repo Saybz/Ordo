@@ -28,7 +28,12 @@ Référence visuelle : screenshots dans `screens/` + liens dans `figma.md`. Pas 
 
 ## Détail
 
-- Fil d’Ariane + titre · **Ajouter aux favoris** · **Supprimer** (retour à l’emplacement du Document) · panneau Informations : bouton **Relire** si statut Illisible (relance la lecture côté API)
+- Une colonne (`max-w-3xl`). En défilant, une barre reste collée en haut du contenu : fil d’Ariane « ← Documents », titre sur une ligne, trois boutons icône. Le nom du fichier, « PDF » ou « Image », et le statut défilent avec la page (« Prêt » en texte ; pastille seulement pour En analyse et Illisible).
+- Trois boutons icône, 40 px, libellé au survol et pour le lecteur d’écran : favori, télécharger, supprimer. **Relire** seulement si le statut est Illisible, sous la barre, pas dedans.
+- S’il y a des Alertes ouvertes, une ligne au-dessus des feuilles : pastille Urgente ou À noter, puis le message. Celle de la page la plus visible passe devant. Elle défile, elle n’est pas dans la barre.
+- **Feuilles** : les pages d’un PDF se suivent, petit écart, chacune légendée « Page N » dès qu’il y en a plusieurs. Seules les pages proches de l’écran sont dessinées ; les autres gardent leur hauteur. Une image reste une seule feuille. Toucher une page ouvre la vue lecture. Une Alerte ouvre `?page=` et amène cette page en haut de la pile, sans la séparer des autres. Chargement : même silhouette. Erreur : message + Réessayer, au même endroit.
+- **Pages** : barre fixe en bas de l’écran, au-dessus des onglets mobiles, « 2 / 7 », précédent / suivant. Même taille que dans la vue lecture : 24 px en mobile, 28 px dès la tablette. Elle suit la page la plus visible et sert à sauter. Masquée s’il n’y a qu’une page. Flèches clavier quand la pile a le focus. Un texte hors écran annonce le changement de page.
+- **Vue lecture** : la page touchée se soulève (environ 240 ms, retour plus court) et s’arrête un peu plus large que sur la fiche, avec une marge. Puis la pile entière est là, jusqu’en bas de l’écran. La fiche derrière est floue, sous un voile chaud. La barre du haut a un fond plein (fermer, titre, page, Agrandir / Réduire). « 2 / 7 » flotte en bas, plus petit que sur la fiche, par-dessus les pages. Cliquer le voile, en dehors du papier, quitte la vue, comme Fermer ou Échap. Le texte déjà dans le PDF se sélectionne et se copie ; un scan sans texte dans le fichier reste une image. Ce n’est pas le plein écran du navigateur. Pincer, ou Agrandir / Réduire, pour zoomer. Si les animations sont réduites, le voile apparaît sans déplacement.
 
 ## Demander à Ordo (#44, hors maquette)
 
@@ -42,8 +47,7 @@ Référence visuelle : screenshots dans `screens/` + liens dans `figma.md`. Pas 
 - Titre + rappel « 30 jours puis destruction définitive »
 - Ligne : icône, titre, « Dans {Folder d’origine | Mes documents} », délai avant destruction, bouton **Restaurer** (icône seule en mobile)
 - Vide : « La Corbeille est vide. » · pas de destruction manuelle depuis le web
-- Aperçu document (pagination) — MVP : lien téléchargement / ouverture URL signée si pas de viewer PDF
-- Panneaux IA / métadonnées enrichies : hors MVP → zone simples métadonnées API (`DocumentSummary`) ou placeholder discret
+- Pas de panneau « analyse à venir » sur la fiche. Les métadonnées affichées sont celles de la ligne sous le titre.
 
 ## États
 

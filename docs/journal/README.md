@@ -65,6 +65,7 @@ Les phases sont définies dans [`phases.mjs`](./phases.mjs) (miroir Notion : une
 | [022-embeddings-ask.md](./022-embeddings-ask.md)           | Secours par le sens (embeddings)              | [#47](https://github.com/Saybz/Ordo/issues/47) |
 | [023-recherche-sens.md](./023-recherche-sens.md)           | Recherche : secours par le sens               | [#49](https://github.com/Saybz/Ordo/issues/49) |
 | [024-alertes-lecture.md](./024-alertes-lecture.md)         | Alertes nées de la lecture                    | [#51](https://github.com/Saybz/Ordo/issues/51) |
+| [025-apercu-document.md](./025-apercu-document.md)         | Aperçu du Document, à la page citée           | [#53](https://github.com/Saybz/Ordo/issues/53) |
 
 ## Template
 

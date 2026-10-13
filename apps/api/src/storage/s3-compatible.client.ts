@@ -152,10 +152,18 @@ export class S3CompatibleClient {
       .join('');
     const signedHeaders = signedHeaderNames.join(';');
 
+    const canonicalQuery = [...url.searchParams.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(
+        ([key, value]) =>
+          `${encodeURIComponent(key)}=${encodeURIComponent(value)}`,
+      )
+      .join('&');
+
     const canonicalRequest = [
       method,
       url.pathname,
-      url.search.replace(/^\?/, ''),
+      canonicalQuery,
       canonicalHeaders,
       signedHeaders,
       payloadHash,
