@@ -84,7 +84,7 @@ export default function AVerifierPage() {
         <div
           className={
             urgentes.length > 0 && notes.length > 0
-              ? 'grid items-start gap-8 lg:grid-cols-2'
+              ? 'grid min-w-0 grid-cols-1 items-start gap-8 lg:grid-cols-2'
               : 'flex max-w-2xl flex-col gap-8'
           }
         >
@@ -132,7 +132,7 @@ function AlerteGroup({
 }) {
   if (alertes.length === 0) return null;
   return (
-    <section id={id} className={className}>
+    <section id={id} className={['min-w-0', className].filter(Boolean).join(' ')}>
       <h2 className="mb-3 flex items-baseline gap-2 text-sm font-semibold text-[var(--text-primary)]">
         {title}
         <span className="text-xs font-medium text-[var(--text-tertiary)]">

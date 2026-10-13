@@ -5,7 +5,7 @@ Assistant administratif personnel : une bibliothèque de fichiers qui range les 
 ## Language
 
 **Document**:
-Ce que l'utilisateur dépose et consulte dans Ordo : un élément de la bibliothèque (métadonnées + contenu).
+Ce que l'utilisateur dépose et consulte dans Ordo : un élément de la bibliothèque (métadonnées + contenu). La fiche montre le fichier : les pages d'un PDF se suivent, une image telle quelle. Toucher une page ouvre une vue lecture (zoom, défilement). Une Alerte amène la page citée.
 _Avoid_: File (terme produit), Fichier (dans l'UI et le glossaire)
 
 **Folder**:

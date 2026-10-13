@@ -92,8 +92,8 @@ export default function HomePage() {
           </button>
         </p>
       ) : (
-        <div className="grid items-start gap-10 lg:grid-cols-2">
-          <section>
+        <div className="grid min-w-0 grid-cols-1 items-start gap-10 lg:grid-cols-2">
+          <section className="min-w-0">
             <div className="mb-4 flex items-start justify-between gap-3">
               <div>
                 <h2 className="text-base font-semibold text-[var(--text-primary)]">
@@ -131,7 +131,7 @@ export default function HomePage() {
             )}
           </section>
 
-          <section className="lg:sticky lg:top-8 lg:self-start">
+          <section className="min-w-0 lg:sticky lg:top-8 lg:self-start">
             <div className="mb-4 flex items-baseline justify-between">
               <h2 className="text-base font-semibold text-[var(--text-primary)]">
                 Récemment ajoutés

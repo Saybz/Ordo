@@ -13,3 +13,6 @@ coverage
 
 # Cache des modèles de langue Tesseract
 *.traineddata
+
+# Copie du worker pdf.js (générée depuis pdfjs-dist, voir apps/web/scripts/copy-pdf-worker.mjs)
+apps/web/public/pdf.worker.min.mjs

@@ -81,7 +81,7 @@ export function AppShell({
 
   return (
     <BadgeRefreshContext.Provider value={refreshBadge}>
-      <div className="flex h-dvh min-h-0 flex-col">
+      <div data-shell className="flex h-dvh min-h-0 flex-col">
         <TopBar
           onOpenMenu={() => setMenuOpen(true)}
           onUploaded={() => {
