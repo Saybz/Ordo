@@ -356,115 +356,117 @@ export function DocumentReader({
       </div>
 
       <div className="relative z-0 min-h-0 flex-1">
-      <div
-        ref={stageRef}
-        onClick={onBackdropClick}
-        className={`absolute inset-0 px-4 pt-2 touch-pan-x touch-pan-y ${
-          phase === 'settled' || stackView
-            ? 'overflow-auto'
-            : 'overflow-visible'
-        } ${paged ? 'pb-14' : 'pb-[env(safe-area-inset-bottom)]'}`}
-      >
         <div
-          ref={paperRef}
-          className={`relative mx-auto ${
-            stackView
-              ? phase === 'out'
-                ? 'opacity-0 transition-opacity duration-150'
-                : ''
-              : 'bg-white shadow-[0_18px_50px_rgba(60,50,40,0.22),0_0_0_1px_rgba(26,25,23,0.08)]'
-          }`}
-          style={{
-            width: frameWidth * zoom,
-            transformOrigin: 'center center',
-            transform:
-              !stackView && (phase === 'start' || phase === 'out')
-                ? `translate3d(${shift.x}px, ${shift.y}px, 0) scale(${shift.scale})`
-                : undefined,
-            transition: stackView
-              ? undefined
-              : phase === 'in'
-                ? LIFT_IN
-                : phase === 'out'
-                  ? LIFT_OUT
+          ref={stageRef}
+          onClick={onBackdropClick}
+          className={`absolute inset-0 px-4 pt-2 touch-pan-x touch-pan-y ${
+            phase === 'settled' || stackView
+              ? 'overflow-auto'
+              : 'overflow-visible'
+          } ${paged ? 'pb-14' : 'pb-[env(safe-area-inset-bottom)]'}`}
+        >
+          <div
+            ref={paperRef}
+            className={`relative mx-auto ${
+              stackView
+                ? phase === 'out'
+                  ? 'opacity-0 transition-opacity duration-150'
+                  : ''
+                : 'bg-white shadow-[0_18px_50px_rgba(60,50,40,0.22),0_0_0_1px_rgba(26,25,23,0.08)]'
+            }`}
+            style={{
+              width: frameWidth * zoom,
+              transformOrigin: 'center center',
+              transform:
+                !stackView && (phase === 'start' || phase === 'out')
+                  ? `translate3d(${shift.x}px, ${shift.y}px, 0) scale(${shift.scale})`
                   : undefined,
-            willChange:
-              !stackView && (phase === 'in' || phase === 'out')
-                ? 'transform'
-                : undefined,
-          }}
-        >
-          {imageSrc ? (
-            // Blob déjà en mémoire. Le zoom change la largeur, pas un filtre.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={imageSrc} alt={title} className="block h-auto w-full" />
-          ) : stackView && pdf ? (
-            <PageStack
-              pdf={pdf}
-              pageCount={pageCount}
-              focusPage={focus}
-              jump={jump}
-              selectable
-              poster={
-                snapshot ? { page: openedPage.current, canvas: snapshot } : null
-              }
-              rootMargin="0px"
-              scrollClass="scroll-mt-3"
-              onVisiblePage={(next) => {
-                if (targetRef.current !== null || next === page) return;
-                onPage(next);
-              }}
-            />
-          ) : (
-            <>
-              {snapshot && !sharp ? (
-                <canvas
-                  ref={snapRef}
-                  aria-hidden
-                  className="block h-auto w-full"
-                />
-              ) : null}
-              {showSharp && pdf ? (
-                <div
-                  className={
-                    sharp || !snapshot ? undefined : 'absolute inset-0'
-                  }
-                >
-                  <PdfCanvas
-                    pdf={pdf}
-                    page={page}
-                    selectable={phase === 'settled'}
-                    onDrawn={markSharp}
-                  />
-                </div>
-              ) : null}
-              {!snapshot && !showSharp ? (
-                <div className="h-[70vh] bg-white" />
-              ) : null}
-            </>
-          )}
-        </div>
-      </div>
-      {paged ? (
-        <div
-          className={`pointer-events-none absolute inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 transition-opacity ${
-            phase === 'start' || phase === 'out'
-              ? 'opacity-0 duration-150'
-              : 'opacity-100 duration-200'
-          }`}
-        >
-          <PageBar
-            page={focus}
-            pageCount={pageCount}
-            compact
-            onPage={(next) => {
-              if (next !== openedPage.current) setUpgrade(true);
-              jumpTo.current(next);
+              transition: stackView
+                ? undefined
+                : phase === 'in'
+                  ? LIFT_IN
+                  : phase === 'out'
+                    ? LIFT_OUT
+                    : undefined,
+              willChange:
+                !stackView && (phase === 'in' || phase === 'out')
+                  ? 'transform'
+                  : undefined,
             }}
-            className="pointer-events-auto mx-auto w-fit rounded-full bg-[var(--background-elevated)] shadow-sm"
-          />
+          >
+            {imageSrc ? (
+              // Blob déjà en mémoire. Le zoom change la largeur, pas un filtre.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={imageSrc} alt={title} className="block h-auto w-full" />
+            ) : stackView && pdf ? (
+              <PageStack
+                pdf={pdf}
+                pageCount={pageCount}
+                focusPage={focus}
+                jump={jump}
+                selectable
+                poster={
+                  snapshot
+                    ? { page: openedPage.current, canvas: snapshot }
+                    : null
+                }
+                rootMargin="0px"
+                scrollClass="scroll-mt-3"
+                onVisiblePage={(next) => {
+                  if (targetRef.current !== null || next === page) return;
+                  onPage(next);
+                }}
+              />
+            ) : (
+              <>
+                {snapshot && !sharp ? (
+                  <canvas
+                    ref={snapRef}
+                    aria-hidden
+                    className="block h-auto w-full"
+                  />
+                ) : null}
+                {showSharp && pdf ? (
+                  <div
+                    className={
+                      sharp || !snapshot ? undefined : 'absolute inset-0'
+                    }
+                  >
+                    <PdfCanvas
+                      pdf={pdf}
+                      page={page}
+                      selectable={phase === 'settled'}
+                      onDrawn={markSharp}
+                    />
+                  </div>
+                ) : null}
+                {!snapshot && !showSharp ? (
+                  <div className="h-[70vh] bg-white" />
+                ) : null}
+              </>
+            )}
+          </div>
         </div>
-      ) : null}
+        {paged ? (
+          <div
+            className={`pointer-events-none absolute inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 transition-opacity ${
+              phase === 'start' || phase === 'out'
+                ? 'opacity-0 duration-150'
+                : 'opacity-100 duration-200'
+            }`}
+          >
+            <PageBar
+              page={focus}
+              pageCount={pageCount}
+              compact
+              onPage={(next) => {
+                if (next !== openedPage.current) setUpgrade(true);
+                jumpTo.current(next);
+              }}
+              className="pointer-events-auto mx-auto w-fit rounded-full bg-[var(--background-elevated)] shadow-sm"
+            />
+          </div>
+        ) : null}
       </div>
     </div>,
     document.body,

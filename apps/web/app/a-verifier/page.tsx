@@ -132,7 +132,10 @@ function AlerteGroup({
 }) {
   if (alertes.length === 0) return null;
   return (
-    <section id={id} className={['min-w-0', className].filter(Boolean).join(' ')}>
+    <section
+      id={id}
+      className={['min-w-0', className].filter(Boolean).join(' ')}
+    >
       <h2 className="mb-3 flex items-baseline gap-2 text-sm font-semibold text-[var(--text-primary)]">
         {title}
         <span className="text-xs font-medium text-[var(--text-tertiary)]">

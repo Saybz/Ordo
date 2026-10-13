@@ -343,7 +343,8 @@ export function DocumentPreview({
               setTarget((current) => (current === page ? null : current));
             }, 450);
             setReading(false);
-            (document.querySelector<HTMLElement>('[data-page-stack]') ??
+            (
+              document.querySelector<HTMLElement>('[data-page-stack]') ??
               sheetRef.current
             )?.focus();
           }}
