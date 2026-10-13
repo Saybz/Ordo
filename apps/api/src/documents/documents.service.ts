@@ -249,7 +249,10 @@ export class DocumentsService {
    * Remplace la Notice d'un Document prêt qui en a déjà une.
    * Le statut et les Alertes ne changent pas. Un fait ignoré peut revenir.
    */
-  async redecrire(ownerId: string, documentId: string): Promise<DocumentDetail> {
+  async redecrire(
+    ownerId: string,
+    documentId: string,
+  ): Promise<DocumentDetail> {
     const document = await this.requireOwnedActive(ownerId, documentId);
     if (document.readingStatus !== 'pret') {
       throw new ConflictException('Document is not pret');
