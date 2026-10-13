@@ -9,6 +9,7 @@ import { PageEmbeddingsService } from '../embeddings/page-embeddings.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
 import { ReadingAlertesService } from './reading-alertes.service';
+import { ReadingNoticesService } from './reading-notices.service';
 import {
   TEXT_EXTRACTOR,
   type ExtractedPage,
@@ -29,6 +30,9 @@ export class DocumentReadingService implements OnModuleInit {
     @Optional()
     @Inject(ReadingAlertesService)
     private readonly readingAlertes: ReadingAlertesService | null = null,
+    @Optional()
+    @Inject(ReadingNoticesService)
+    private readonly readingNotices: ReadingNoticesService | null = null,
   ) {}
 
   onModuleInit(): void {
@@ -78,11 +82,13 @@ export class DocumentReadingService implements OnModuleInit {
           data: { readingStatus: 'illisible' },
         }),
       ]);
+      await this.clearNotice(documentId);
       return;
     }
 
     const useful = hasUsefulText(pages);
-    const deferReady = useful && this.readingAlertes !== null;
+    const deferReady =
+      useful && (this.readingAlertes !== null || this.readingNotices !== null);
     const readingStatus = useful ? 'pret' : 'illisible';
     await this.prisma.$transaction([
       this.prisma.documentPage.deleteMany({ where: { documentId } }),
@@ -99,8 +105,12 @@ export class DocumentReadingService implements OnModuleInit {
       }),
     ]);
     await this.embedStoredPages(documentId);
-    if (!deferReady || !this.readingAlertes) return;
+    if (!useful) {
+      await this.clearNotice(documentId);
+    }
+    if (!deferReady) return;
     await this.raiseAlertes(documentId);
+    await this.raiseNotice(documentId);
     await this.prisma.document.update({
       where: { id: documentId },
       data: { readingStatus: 'pret' },
@@ -131,6 +141,34 @@ export class DocumentReadingService implements OnModuleInit {
     });
     for (const { id } of pending) {
       await this.process(id);
+    }
+  }
+
+  /** Une Notice ratée ne rend pas le Document illisible. */
+  private async raiseNotice(documentId: string): Promise<void> {
+    if (!this.readingNotices) return;
+    try {
+      await this.readingNotices.raise(documentId);
+    } catch (error: unknown) {
+      this.logger.warn(
+        `Notice ignorée pour ${documentId}: ${
+          error instanceof Error ? error.constructor.name : 'Error'
+        }`,
+      );
+    }
+  }
+
+  /** Un Document illisible ne garde pas une Notice de l'ancienne lecture. */
+  private async clearNotice(documentId: string): Promise<void> {
+    if (!this.readingNotices) return;
+    try {
+      await this.readingNotices.clear(documentId);
+    } catch (error: unknown) {
+      this.logger.warn(
+        `Notice non retirée pour ${documentId}: ${
+          error instanceof Error ? error.constructor.name : 'Error'
+        }`,
+      );
     }
   }
 

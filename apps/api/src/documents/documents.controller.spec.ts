@@ -6,12 +6,17 @@ describe('DocumentsController', () => {
     list: jest.fn(),
     listAVerifier: jest.fn(),
     listNonLus: jest.fn(),
+    listSansNotice: jest.fn(),
     markOpened: jest.fn(),
     get: jest.fn(),
     download: jest.fn(),
     update: jest.fn(),
     copy: jest.fn(),
     reread: jest.fn(),
+    decrire: jest.fn(),
+    redecrire: jest.fn(),
+    ignorerFait: jest.fn(),
+    rattraperNotices: jest.fn(),
   };
   const documentSearch = { search: jest.fn() };
   const controller = new DocumentsController(
@@ -87,6 +92,32 @@ describe('DocumentsController', () => {
     });
     await controller.reread(user, 'd1');
     expect(documents.reread).toHaveBeenCalledWith('u1', 'd1');
+  });
+
+  it('describes a prêt Document and catches up missing Notices', async () => {
+    documents.listSansNotice.mockResolvedValue([{ id: 'd1' }]);
+    documents.decrire.mockResolvedValue({ id: 'd1', notice: null });
+    documents.rattraperNotices.mockResolvedValue({ started: 1 });
+
+    await controller.listSansNotice(user);
+    await controller.decrire(user, 'd1');
+    await controller.rattraperNotices(user);
+
+    expect(documents.listSansNotice).toHaveBeenCalledWith('u1');
+    expect(documents.decrire).toHaveBeenCalledWith('u1', 'd1');
+    expect(documents.rattraperNotices).toHaveBeenCalledWith('u1');
+  });
+
+  it('replaces an existing Notice for the current user', async () => {
+    documents.redecrire.mockResolvedValue({ id: 'd1' });
+    await controller.redecrire(user, 'd1');
+    expect(documents.redecrire).toHaveBeenCalledWith('u1', 'd1');
+  });
+
+  it('ignores one fact for the current user', async () => {
+    documents.ignorerFait.mockResolvedValue({ id: 'd1', notice: null });
+    await controller.ignorerFait(user, 'd1', 'f1');
+    expect(documents.ignorerFait).toHaveBeenCalledWith('u1', 'd1', 'f1');
   });
 
   it('updates favori for the current user', async () => {

@@ -2,15 +2,19 @@ import { Module } from '@nestjs/common';
 import { AlertesModule } from '../alertes/alertes.module';
 import { loadLlmConfig } from '../ask/llm-config';
 import { EmbeddingsModule } from '../embeddings/embeddings.module';
+import { NoticesModule } from '../notices/notices.module';
 import { DocumentReadingService } from './document-reading.service';
 import { CompositeTextExtractor } from './composite-text.extractor';
 import { HttpReadingAlerteModel } from './http-reading-alerte.model';
+import { HttpReadingNoticeModel } from './http-reading-notice.model';
 import { READING_ALERTE_MODEL } from './reading-alerte.model';
+import { READING_NOTICE_MODEL } from './reading-notice.model';
 import { ReadingAlertesService } from './reading-alertes.service';
+import { ReadingNoticesService } from './reading-notices.service';
 import { TEXT_EXTRACTOR } from './text-extractor';
 
 @Module({
-  imports: [EmbeddingsModule, AlertesModule],
+  imports: [EmbeddingsModule, AlertesModule, NoticesModule],
   providers: [
     {
       provide: TEXT_EXTRACTOR,
@@ -23,9 +27,17 @@ import { TEXT_EXTRACTOR } from './text-extractor';
         return config ? new HttpReadingAlerteModel(config) : null;
       },
     },
+    {
+      provide: READING_NOTICE_MODEL,
+      useFactory: () => {
+        const config = loadLlmConfig();
+        return config ? new HttpReadingNoticeModel(config) : null;
+      },
+    },
     ReadingAlertesService,
+    ReadingNoticesService,
     DocumentReadingService,
   ],
-  exports: [DocumentReadingService],
+  exports: [DocumentReadingService, ReadingNoticesService],
 })
 export class ReadingModule {}

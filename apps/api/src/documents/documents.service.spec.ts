@@ -28,11 +28,21 @@ describe('DocumentsService', () => {
     schedule: jest.fn(),
     copyPages: jest.fn().mockResolvedValue(undefined),
   };
+  const notices = {
+    findForDocument: jest.fn().mockResolvedValue(null),
+    copy: jest.fn().mockResolvedValue(undefined),
+    ignoreFact: jest.fn(),
+  };
+  const readingNotices = {
+    schedule: jest.fn(),
+  };
 
   const service = new DocumentsService(
     prisma as never,
     storage as never,
     reading as never,
+    notices as never,
+    readingNotices as never,
   );
 
   function lastCreatedData(): Record<string, unknown> {
@@ -236,6 +246,135 @@ describe('DocumentsService', () => {
     );
   });
 
+  it('returns the Notice with the fiche', async () => {
+    prisma.document.findFirst.mockResolvedValue(storedDoc);
+    notices.findForDocument.mockResolvedValueOnce({
+      type: 'Facture',
+      summary: null,
+      facts: [{ label: 'Émetteur', value: 'EDF', page: 1 }],
+    });
+
+    const result = await service.get('u1', 'd1');
+
+    expect(notices.findForDocument).toHaveBeenCalledWith('u1', 'd1');
+    expect(result.notice).toEqual({
+      type: 'Facture',
+      summary: null,
+      facts: [{ label: 'Émetteur', value: 'EDF', page: 1 }],
+    });
+    expect(result).not.toHaveProperty('storageKey');
+  });
+
+  describe('decrire', () => {
+    it('schedules a Notice only for a prêt Document without one', async () => {
+      prisma.document.findFirst.mockResolvedValue(storedDoc);
+      notices.findForDocument
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(null);
+
+      const result = await service.decrire('u1', 'd1');
+
+      expect(readingNotices.schedule).toHaveBeenCalledWith('d1', true);
+      expect(result.notice).toBeNull();
+    });
+
+    it('refuses when the Document already has a Notice', async () => {
+      prisma.document.findFirst.mockResolvedValue(storedDoc);
+      notices.findForDocument.mockResolvedValue({
+        type: 'Facture',
+        summary: null,
+        facts: [],
+      });
+
+      await expect(service.decrire('u1', 'd1')).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+      expect(readingNotices.schedule).not.toHaveBeenCalled();
+    });
+
+    it('refuses when the Document is not prêt', async () => {
+      prisma.document.findFirst.mockResolvedValue({
+        ...storedDoc,
+        readingStatus: 'illisible',
+      });
+
+      await expect(service.decrire('u1', 'd1')).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+      expect(readingNotices.schedule).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('redecrire', () => {
+    const current = {
+      type: 'Facture',
+      summary: 'Reste 40 euros.',
+      facts: [{ id: 'f1', label: 'Reste à payer', value: '40 euros', page: 1 }],
+    };
+
+    it('schedules a replacement when a Notice already exists', async () => {
+      prisma.document.findFirst.mockResolvedValue(storedDoc);
+      notices.findForDocument.mockResolvedValue(current);
+
+      const result = await service.redecrire('u1', 'd1');
+
+      expect(readingNotices.schedule).toHaveBeenCalledWith('d1', true);
+      expect(result.notice).toEqual(current);
+    });
+
+    it('refuses when the Document has no Notice', async () => {
+      prisma.document.findFirst.mockResolvedValue(storedDoc);
+      notices.findForDocument.mockResolvedValue(null);
+
+      await expect(service.redecrire('u1', 'd1')).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+      expect(readingNotices.schedule).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('ignorerFait', () => {
+    it('drops the fact and returns the fiche with the rest of the Notice', async () => {
+      prisma.document.findFirst.mockResolvedValue(storedDoc);
+      const remaining = {
+        type: 'Facture',
+        summary: 'Reste 40 euros.',
+        facts: [],
+      };
+      notices.ignoreFact.mockResolvedValue(remaining);
+      notices.findForDocument.mockResolvedValue(remaining);
+
+      const result = await service.ignorerFait('u1', 'd1', 'f1');
+
+      expect(notices.ignoreFact).toHaveBeenCalledWith('u1', 'd1', 'f1');
+      expect(result.notice).toEqual(remaining);
+    });
+  });
+
+  describe('rattraperNotices', () => {
+    it('schedules every prêt Document without a Notice', async () => {
+      prisma.document.findMany.mockResolvedValue([
+        { ...storedDoc, id: 'd1' },
+        { ...storedDoc, id: 'd2' },
+      ]);
+
+      await expect(service.rattraperNotices('u1')).resolves.toEqual({
+        started: 2,
+      });
+      expect(prisma.document.findMany).toHaveBeenCalledWith({
+        where: {
+          ownerId: 'u1',
+          deletedAt: null,
+          readingStatus: 'pret',
+          notice: null,
+        },
+        orderBy: { updatedAt: 'desc' },
+      });
+      expect(readingNotices.schedule).toHaveBeenCalledWith('d1');
+      expect(readingNotices.schedule).toHaveBeenCalledWith('d2');
+    });
+  });
+
   describe('update', () => {
     beforeEach(() => {
       prisma.document.findFirst.mockResolvedValue(storedDoc);
@@ -331,6 +470,7 @@ describe('DocumentsService', () => {
       expect(result.favori).toBe(false);
       expect(result).not.toHaveProperty('storageKey');
       expect(reading.copyPages).toHaveBeenCalledWith('d1', result.id);
+      expect(notices.copy).toHaveBeenCalledWith('u1', 'd1', result.id);
       expect(reading.schedule).not.toHaveBeenCalled();
     });
 

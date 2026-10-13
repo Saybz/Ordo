@@ -16,9 +16,11 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import {
   documentPaths,
   type AuthUser,
+  type DocumentDetail,
   type DocumentDownloadResponse,
   type DocumentSearchResult,
   type DocumentSummary,
+  type NoticeRattrapageResponse,
 } from '@ordo/shared-types';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { SessionGuard } from '../auth/session.guard';
@@ -78,11 +80,25 @@ export class DocumentsController {
     return this.documentSearch.search(user.id, query.q);
   }
 
+  /** Avant `:id` : liste des prêts sans Notice. */
+  @Get(documentPaths.sansNotice)
+  listSansNotice(@CurrentUser() user: AuthUser): Promise<DocumentSummary[]> {
+    return this.documents.listSansNotice(user.id);
+  }
+
+  @Post(documentPaths.noticesRattraper)
+  @HttpCode(200)
+  rattraperNotices(
+    @CurrentUser() user: AuthUser,
+  ): Promise<NoticeRattrapageResponse> {
+    return this.documents.rattraperNotices(user.id);
+  }
+
   @Get(`${documentPaths.root}/:id`)
   get(
     @CurrentUser() user: AuthUser,
     @Param('id') id: string,
-  ): Promise<DocumentSummary> {
+  ): Promise<DocumentDetail> {
     return this.documents.get(user.id, id);
   }
 
@@ -118,7 +134,7 @@ export class DocumentsController {
   markOpened(
     @CurrentUser() user: AuthUser,
     @Param('id') id: string,
-  ): Promise<DocumentSummary> {
+  ): Promise<DocumentDetail> {
     return this.documents.markOpened(user.id, id);
   }
 
@@ -129,6 +145,34 @@ export class DocumentsController {
     @Param('id') id: string,
   ): Promise<DocumentSummary> {
     return this.documents.reread(user.id, id);
+  }
+
+  @Post(documentPaths.decrire(':id'))
+  @HttpCode(200)
+  decrire(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+  ): Promise<DocumentDetail> {
+    return this.documents.decrire(user.id, id);
+  }
+
+  @Post(documentPaths.redecrire(':id'))
+  @HttpCode(200)
+  redecrire(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+  ): Promise<DocumentDetail> {
+    return this.documents.redecrire(user.id, id);
+  }
+
+  @Post(documentPaths.ignorerFait(':id', ':factId'))
+  @HttpCode(200)
+  ignorerFait(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Param('factId') factId: string,
+  ): Promise<DocumentDetail> {
+    return this.documents.ignorerFait(user.id, id, factId);
   }
 
   @Get(`${documentPaths.root}/:id/download`)
