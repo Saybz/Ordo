@@ -112,8 +112,19 @@ export const documentPaths = {
   nonLus: 'documents/non-lus',
   ouvert: (id: string) => `documents/${id}/ouvert`,
   relire: (id: string) => `documents/${id}/relire`,
+  decrire: (id: string) => `documents/${id}/decrire`,
+  redecrire: (id: string) => `documents/${id}/redecrire`,
+  ignorerFait: (id: string, factId: string) =>
+    `documents/${id}/faits/${factId}/ignorer`,
+  sansNotice: 'documents/sans-notice',
+  noticesRattraper: 'documents/notices/rattraper',
   recherche: 'documents/recherche',
 } as const;
+
+/** Combien de Notices absentes le rattrapage a lancé. */
+export type NoticeRattrapageResponse = {
+  started: number;
+};
 
 /** Bornes de `q` pour `GET /documents/recherche?q=`, après `trim`. */
 export const documentSearchQueryLength = { min: 2, max: 200 } as const;
@@ -154,6 +165,32 @@ export type DocumentSummary = {
   openedAt: string | null;
   createdAt: string;
   updatedAt: string;
+};
+
+/** Fait retenu dans une Notice. La page est celle du Document, à partir de 1. */
+export type NoticeFact = {
+  /** Présent une fois le fait enregistré. Sert à l'ignorer. */
+  id?: string;
+  label: string;
+  value: string;
+  page: number;
+};
+
+/**
+ * Ce que le Document est, une fois prêt. `null` tant qu'aucune Notice n'est posée.
+ * Pas le texte intégral des pages.
+ */
+export type DocumentNotice = {
+  type: string;
+  summary: string | null;
+  /** Change quand la Notice est remplacée. Sert à suivre « Décrire à nouveau ». */
+  updatedAt?: string;
+  facts: NoticeFact[];
+};
+
+/** Fiche : le résumé du Document plus sa Notice. Les listes restent un `DocumentSummary`. */
+export type DocumentDetail = DocumentSummary & {
+  notice: DocumentNotice | null;
 };
 
 export type DocumentDownloadResponse = {

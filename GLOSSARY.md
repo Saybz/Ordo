@@ -17,7 +17,7 @@ Endroit unique où un Document est rangé : la racine de la bibliothèque (« Me
 _Avoid_: lien, attacher, « dans plusieurs dossiers »
 
 **Copie**:
-Nouveau Document créé à partir d'un autre, avec son propre contenu et son propre Emplacement. Il garde le titre et le Statut de lecture, mais ni le Favori, ni les Alertes, ni l'ouverture : la Copie est Non lue. Modifier ou supprimer l'un ne touche pas l'autre. C'est la seule façon d'avoir « le même papier » dans deux Folders.
+Nouveau Document créé à partir d'un autre, avec son propre contenu et son propre Emplacement. Il garde le titre, le Statut de lecture et la Notice, mais ni le Favori, ni les Alertes, ni l'ouverture : la Copie est Non lue. Modifier ou supprimer l'un ne touche pas l'autre. C'est la seule façon d'avoir « le même papier » dans deux Folders.
 _Avoid_: raccourci, alias, lien
 
 **Corbeille**:
@@ -48,12 +48,16 @@ _Avoid_: « Demander à Ordo » (réponse rédigée par le modèle)
 Ensemble des Documents qui ont au moins une Alerte ouverte. Vue filtrée, pas un Folder. Sur l'accueil, le même ensemble apparaît en résumé sous « À votre attention ».
 _Avoid_: statut de lecture, pastille « À vérifier » sur une ligne récente
 
+**Notice**:
+Description courte d'un Document prêt : un type, un résumé en deux phrases qui dit de quoi parle le papier, et quelques faits chacun lié à une page. Un fait ignoré disparaît jusqu'à une nouvelle description, qui peut le reposer. Elle décrit le papier ; une Alerte reste le geste à faire, et un Document illisible n'en a pas.
+_Avoid_: Analyse, En analyse
+
 **Alerte**:
 Signal lié à un Document et à une page, posé à la lecture ou à la main. Priorité `urgente` quand la page donne une date limite ou une somme encore due, `a_noter` quand elle demande un geste précis sans montant ni date. Une clause générale n'est pas une Alerte. Tant qu'elle est ouverte, le Document apparaît dans « À vérifier ». L'accueil montre d'abord les urgentes, de la date limite la plus proche à la plus lointaine. Elle se ferme par dismiss manuel. Une nouvelle lecture du Document remplace ses Alertes ouvertes quand le modèle a répondu clairement. Elle ne dit pas qu'une clause est illégale.
 _Avoid_: notification générique, warning UI sans source, score de priorité
 
 **Isolation**:
-Chaque User ne voit et ne modifie que ses propres Documents, Folders et Alertes. Pas de partage en MVP.
+Chaque User ne voit et ne modifie que ses propres Documents, Folders, Alertes et Notices. Pas de partage en MVP.
 _Avoid_: workspace partagé, organisation multi-utilisateur
 
 **Statut de lecture**:

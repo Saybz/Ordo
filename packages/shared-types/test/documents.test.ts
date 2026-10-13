@@ -13,6 +13,14 @@ test('document paths stay stable for web and API', () => {
   assert.equal(documentPaths.download('d1'), 'documents/d1/download');
   assert.equal(documentPaths.copy('d1'), 'documents/d1/copy');
   assert.equal(documentPaths.relire('d1'), 'documents/d1/relire');
+  assert.equal(documentPaths.decrire('d1'), 'documents/d1/decrire');
+  assert.equal(documentPaths.redecrire('d1'), 'documents/d1/redecrire');
+  assert.equal(
+    documentPaths.ignorerFait('d1', 'f1'),
+    'documents/d1/faits/f1/ignorer',
+  );
+  assert.equal(documentPaths.sansNotice, 'documents/sans-notice');
+  assert.equal(documentPaths.noticesRattraper, 'documents/notices/rattraper');
   assert.equal(documentPaths.recherche, 'documents/recherche');
 });
 

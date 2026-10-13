@@ -2,19 +2,23 @@
 
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { Suspense, useCallback, useState, type ReactNode } from 'react';
-import { Download, RefreshCw, Star, Trash2 } from 'lucide-react';
-import type { AlerteSummary, DocumentSummary } from '@ordo/shared-types';
+import { Suspense, useCallback, useRef, useState, type ReactNode } from 'react';
+import { Download, RefreshCw, Sparkles, Star, Trash2 } from 'lucide-react';
+import type { AlerteSummary, DocumentDetail } from '@ordo/shared-types';
 import { useAuth } from '@/components/auth-provider';
 import { DeleteDocumentDialog } from '@/components/documents/delete-document-dialog';
+import { DocumentNoticeBand } from '@/components/documents/document-notice-band';
 import { DocumentPreview } from '@/components/documents/document-preview';
 import { AppShell, useRefreshShellBadge } from '@/components/shell/app-shell';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { listOpenAlertes } from '@/lib/api/alertes';
 import {
+  decrireDocument,
   downloadDocument,
   getDocument,
+  ignorerFait,
   markDocumentOpened,
+  redecrireDocument,
   rereadDocument,
   updateDocument,
 } from '@/lib/api/documents';
@@ -59,13 +63,22 @@ export default function DocumentDetailPage() {
   const router = useRouter();
   const refreshBadge = useRefreshShellBadge();
   const [deleting, setDeleting] = useState(false);
-  const [doc, setDoc] = useState<DocumentSummary | null>(null);
+  const [doc, setDoc] = useState<DocumentDetail | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [error, setError] = useState<string | null>(null);
   const [favoriPending, setFavoriPending] = useState(false);
   const [favoriError, setFavoriError] = useState<string | null>(null);
   const [rereadPending, setRereadPending] = useState(false);
   const [rereadError, setRereadError] = useState<string | null>(null);
+  const [describePending, setDescribePending] = useState(false);
+  const [describeError, setDescribeError] = useState<string | null>(null);
+  const [redescribePending, setRedescribePending] = useState(false);
+  const [redescribeError, setRedescribeError] = useState<string | null>(null);
+  const [ignoringFactId, setIgnoringFactId] = useState<string | null>(null);
+  const [ignoreError, setIgnoreError] = useState<string | null>(null);
+  const describeStarted = useRef<number | null>(null);
+  const redecrireSeenAt = useRef<string | null>(null);
+  const redecrireStarted = useRef<number | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [alertes, setAlertes] = useState<AlerteSummary[]>([]);
 
@@ -98,7 +111,32 @@ export default function DocumentDetailPage() {
   const refreshQuiet = useCallback(async () => {
     if (!id) return;
     try {
-      setDoc(await getDocument(id));
+      const fresh = await getDocument(id);
+      setDoc(fresh);
+      const started = describeStarted.current;
+      if (fresh.notice && describeStarted.current != null) {
+        setDescribePending(false);
+        describeStarted.current = null;
+      } else if (started != null && Date.now() - started > 45_000) {
+        setDescribePending(false);
+        describeStarted.current = null;
+        setDescribeError("Ordo n'a pas pu décrire ce document.");
+      }
+      const seenAt = redecrireSeenAt.current;
+      const nextAt = fresh.notice?.updatedAt;
+      if (seenAt != null && nextAt && nextAt !== seenAt) {
+        redecrireSeenAt.current = null;
+        redecrireStarted.current = null;
+        setRedescribePending(false);
+      } else if (
+        redecrireStarted.current != null &&
+        Date.now() - redecrireStarted.current > 45_000
+      ) {
+        redecrireSeenAt.current = null;
+        redecrireStarted.current = null;
+        setRedescribePending(false);
+        setRedescribeError("Ordo n'a pas pu décrire à nouveau ce document.");
+      }
     } catch {
       // garde l'état affiché
     }
@@ -106,13 +144,19 @@ export default function DocumentDetailPage() {
 
   useWhen(Boolean(user), load);
   usePollWhile(doc?.readingStatus === 'en_analyse', refreshQuiet);
+  usePollWhile(
+    Boolean(describePending && doc && doc.notice == null),
+    refreshQuiet,
+  );
+  usePollWhile(redescribePending, refreshQuiet);
 
   async function onToggleFavori() {
     if (!doc || !id || favoriPending) return;
     setFavoriPending(true);
     setFavoriError(null);
     try {
-      setDoc(await updateDocument(id, { favori: !doc.favori }));
+      const updated = await updateDocument(id, { favori: !doc.favori });
+      setDoc({ ...updated, notice: doc.notice });
     } catch (err) {
       setFavoriError(
         err instanceof Error ? err.message : 'Impossible de modifier le favori',
@@ -148,7 +192,8 @@ export default function DocumentDetailPage() {
     setRereadPending(true);
     setRereadError(null);
     try {
-      setDoc(await rereadDocument(id));
+      const updated = await rereadDocument(id);
+      setDoc({ ...updated, notice: null });
     } catch (err) {
       setRereadError(
         err instanceof Error
@@ -160,11 +205,80 @@ export default function DocumentDetailPage() {
     }
   }
 
+  async function onDescribe() {
+    if (
+      !id ||
+      !doc ||
+      describePending ||
+      doc.readingStatus !== 'pret' ||
+      doc.notice
+    ) {
+      return;
+    }
+    setDescribePending(true);
+    setDescribeError(null);
+    describeStarted.current = Date.now();
+    try {
+      setDoc(await decrireDocument(id));
+    } catch (err) {
+      setDescribePending(false);
+      setDescribeError(
+        err instanceof Error
+          ? err.message
+          : 'Impossible de décrire le document',
+      );
+    }
+  }
+
+  async function onRedescribe() {
+    if (
+      !id ||
+      !doc?.notice ||
+      redescribePending ||
+      doc.readingStatus !== 'pret'
+    ) {
+      return;
+    }
+    redecrireSeenAt.current = doc.notice.updatedAt ?? '';
+    redecrireStarted.current = Date.now();
+    setRedescribePending(true);
+    setRedescribeError(null);
+    try {
+      await redecrireDocument(id);
+    } catch (err) {
+      redecrireSeenAt.current = null;
+      redecrireStarted.current = null;
+      setRedescribePending(false);
+      setRedescribeError(
+        err instanceof Error
+          ? err.message
+          : 'Impossible de décrire à nouveau ce document',
+      );
+    }
+  }
+
+  async function onIgnoreFact(factId: string) {
+    if (!id || ignoringFactId) return;
+    setIgnoringFactId(factId);
+    setIgnoreError(null);
+    try {
+      setDoc(await ignorerFait(id, factId));
+    } catch (err) {
+      setIgnoreError(
+        err instanceof Error ? err.message : 'Impossible d’ignorer ce fait',
+      );
+    } finally {
+      setIgnoringFactId(null);
+    }
+  }
+
   return (
     <AppShell onRefresh={() => void refreshQuiet()}>
       {state === 'ready' && doc ? (
         <div className="sticky -top-[calc(1.5rem+1px)] z-20 -mx-4 -mt-6 mb-4 border-b border-[var(--border-default)] bg-[var(--background-default)] px-4 py-3 md:-top-8 md:-mx-6 md:-mt-8 md:px-6 lg:-top-10 lg:-mx-10 lg:-mt-10 lg:px-10">
-          <div className="mx-auto w-full max-w-3xl">
+          <div
+            className={`mx-auto w-full max-w-3xl ${doc.notice ? 'xl:max-w-6xl' : ''}`}
+          >
             <p className="text-sm text-[var(--text-tertiary)]">
               <Link
                 href="/documents"
@@ -231,7 +345,9 @@ export default function DocumentDetailPage() {
           {error ?? 'Document introuvable'}
         </p>
       ) : (
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+        <div
+          className={`mx-auto flex w-full max-w-3xl flex-col gap-4 ${doc.notice ? 'xl:max-w-6xl' : ''}`}
+        >
           <p className="flex min-w-0 items-center gap-2 text-sm text-[var(--text-tertiary)]">
             <span className="truncate">{doc.originalFilename}</span>
             <span aria-hidden>·</span>
@@ -273,23 +389,70 @@ export default function DocumentDetailPage() {
               ) : null}
             </div>
           ) : null}
+          {doc.readingStatus === 'pret' && !doc.notice ? (
+            <div>
+              <button
+                type="button"
+                onClick={() => void onDescribe()}
+                disabled={describePending}
+                className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <Sparkles
+                  aria-hidden
+                  className={`h-4 w-4 ${describePending ? 'animate-pulse' : ''}`}
+                  strokeWidth={1.75}
+                />
+                {describePending ? 'Description en cours…' : 'Décrire'}
+              </button>
+              {describeError ? (
+                <p
+                  className="mt-1 text-xs text-[var(--status-error)]"
+                  role="alert"
+                >
+                  {describeError}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
 
-          <Suspense
-            fallback={
-              <div
-                className="h-[28rem] animate-pulse rounded-sm bg-white shadow-[0_0_0_1px_rgba(26,25,23,0.08)]"
-                role="status"
-                aria-label="Chargement de l'aperçu"
-              />
+          <div
+            className={
+              doc.notice
+                ? 'grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]'
+                : undefined
             }
           >
-            <DocumentPreview
-              documentId={doc.id}
-              mimeType={doc.mimeType}
-              title={doc.title}
-              alertes={alertes}
-            />
-          </Suspense>
+            <Suspense
+              fallback={
+                <div
+                  className="h-[28rem] animate-pulse rounded-sm bg-white shadow-[0_0_0_1px_rgba(26,25,23,0.08)]"
+                  role="status"
+                  aria-label="Chargement de l'aperçu"
+                />
+              }
+            >
+              <DocumentPreview
+                documentId={doc.id}
+                mimeType={doc.mimeType}
+                title={doc.title}
+                alertes={alertes}
+              />
+            </Suspense>
+            {doc.notice ? (
+              <aside className="order-first xl:sticky xl:top-16 xl:order-none xl:self-start">
+                <DocumentNoticeBand
+                  documentId={doc.id}
+                  notice={doc.notice}
+                  ignoringFactId={ignoringFactId}
+                  onIgnore={(factId) => void onIgnoreFact(factId)}
+                  ignoreError={ignoreError}
+                  onRedescribe={() => void onRedescribe()}
+                  redescribePending={redescribePending}
+                  redescribeError={redescribeError}
+                />
+              </aside>
+            ) : null}
+          </div>
         </div>
       )}
 

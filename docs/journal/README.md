@@ -66,6 +66,10 @@ Les phases sont définies dans [`phases.mjs`](./phases.mjs) (miroir Notion : une
 | [023-recherche-sens.md](./023-recherche-sens.md)           | Recherche : secours par le sens               | [#49](https://github.com/Saybz/Ordo/issues/49) |
 | [024-alertes-lecture.md](./024-alertes-lecture.md)         | Alertes nées de la lecture                    | [#51](https://github.com/Saybz/Ordo/issues/51) |
 | [025-apercu-document.md](./025-apercu-document.md)         | Aperçu du Document, à la page citée           | [#53](https://github.com/Saybz/Ordo/issues/53) |
+| [027-notice-lecture.md](./027-notice-lecture.md)           | Notice posée à la lecture                     | [#57](https://github.com/Saybz/Ordo/issues/57) |
+| [028-en-bref-ui.md](./028-en-bref-ui.md)                   | En bref sur la fiche et rattrapage            | [#58](https://github.com/Saybz/Ordo/issues/58) |
+| [029-ignorer-fait.md](./029-ignorer-fait.md)               | Ignorer un fait faux de la Notice             | [#59](https://github.com/Saybz/Ordo/issues/59) |
+| [030-decrire-a-nouveau.md](./030-decrire-a-nouveau.md)     | Décrire à nouveau une Notice                  | [#59](https://github.com/Saybz/Ordo/issues/59) |
 
 ## Template
 

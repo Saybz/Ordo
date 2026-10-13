@@ -32,6 +32,7 @@ model User {
   documents Document[]
   folders   Folder[]
   alertes   Alerte[]
+  notices   Notice[]
 }
 
 model Document {
@@ -59,6 +60,7 @@ model Document {
   folder  Folder?        @relation(fields: [folderId], references: [id], onDelete: SetNull)
   alertes Alerte[]
   pages   DocumentPage[]
+  notice  Notice?
 
   @@unique([storageKey])
   @@index([ownerId])
@@ -117,5 +119,33 @@ model Alerte {
   owner    User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
 
   @@index([ownerId, dismissedAt])
+  @@index([documentId])
+}
+
+/// Description courte d'un Document prêt. Une par Document. Jamais le texte intégral.
+model Notice {
+  documentId String   @id
+  ownerId    String
+  type       String
+  summary    String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  document Document     @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  owner    User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  facts    NoticeFact[]
+}
+
+/// Un fait de la Notice, cité sur une page. `position` garde l'ordre proposé.
+model NoticeFact {
+  id         String @id @default(cuid())
+  documentId String
+  label      String
+  value      String
+  page       Int
+  position   Int
+
+  notice Notice @relation(fields: [documentId], references: [documentId], onDelete: Cascade)
+
   @@index([documentId])
 }

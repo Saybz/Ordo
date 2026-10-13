@@ -7,12 +7,16 @@ import {
 import { randomUUID } from 'node:crypto';
 import type {
   CopyDocumentRequest,
+  DocumentDetail,
   DocumentDownloadResponse,
   DocumentSummary,
+  NoticeRattrapageResponse,
   UpdateDocumentRequest,
 } from '@ordo/shared-types';
 import { PrismaService } from '../prisma/prisma.service';
+import { NoticesService } from '../notices/notices.service';
 import { DocumentReadingService } from '../reading/document-reading.service';
+import { ReadingNoticesService } from '../reading/reading-notices.service';
 import { StorageService } from '../storage/storage.service';
 import { toDocumentSummary, type DocumentRow } from './document-summary';
 
@@ -37,6 +41,8 @@ export class DocumentsService {
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
     private readonly reading: DocumentReadingService,
+    private readonly notices: NoticesService,
+    private readonly readingNotices: ReadingNoticesService,
   ) {}
 
   async upload(
@@ -129,7 +135,7 @@ export class DocumentsService {
   async markOpened(
     ownerId: string,
     documentId: string,
-  ): Promise<DocumentSummary> {
+  ): Promise<DocumentDetail> {
     await this.requireOwnedActive(ownerId, documentId);
     await this.prisma.document.updateMany({
       where: { id: documentId, ownerId, deletedAt: null, openedAt: null },
@@ -138,9 +144,10 @@ export class DocumentsService {
     return this.get(ownerId, documentId);
   }
 
-  async get(ownerId: string, documentId: string): Promise<DocumentSummary> {
+  async get(ownerId: string, documentId: string): Promise<DocumentDetail> {
     const document = await this.requireOwnedActive(ownerId, documentId);
-    return toDocumentSummary(document);
+    const notice = await this.notices.findForDocument(ownerId, documentId);
+    return { ...toDocumentSummary(document), notice };
   }
 
   async update(
@@ -200,10 +207,79 @@ export class DocumentsService {
       }),
     );
     await this.reading.copyPages(source.id, document.id);
+    await this.notices.copy(ownerId, source.id, document.id);
     if (source.readingStatus === 'en_analyse') {
       this.reading.schedule(document.id);
     }
     return toDocumentSummary(document);
+  }
+
+  /** Documents prêts sans Notice : ceux que le rattrapage peut encore décrire. */
+  async listSansNotice(ownerId: string): Promise<DocumentSummary[]> {
+    const documents = await this.prisma.document.findMany({
+      where: {
+        ownerId,
+        deletedAt: null,
+        readingStatus: 'pret',
+        notice: null,
+      },
+      orderBy: { updatedAt: 'desc' },
+    });
+    return documents.map((document) => toDocumentSummary(document));
+  }
+
+  /**
+   * Pose une Notice absente. Le Document reste prêt ; la fiche suit jusqu'à l'arrivée.
+   * Refuse s'il n'est pas prêt, ou s'il a déjà une Notice.
+   */
+  async decrire(ownerId: string, documentId: string): Promise<DocumentDetail> {
+    const document = await this.requireOwnedActive(ownerId, documentId);
+    if (document.readingStatus !== 'pret') {
+      throw new ConflictException('Document is not pret');
+    }
+    const existing = await this.notices.findForDocument(ownerId, documentId);
+    if (existing) {
+      throw new ConflictException('Document already has a Notice');
+    }
+    this.readingNotices.schedule(documentId, true);
+    return this.get(ownerId, documentId);
+  }
+
+  /**
+   * Remplace la Notice d'un Document prêt qui en a déjà une.
+   * Le statut et les Alertes ne changent pas. Un fait ignoré peut revenir.
+   */
+  async redecrire(ownerId: string, documentId: string): Promise<DocumentDetail> {
+    const document = await this.requireOwnedActive(ownerId, documentId);
+    if (document.readingStatus !== 'pret') {
+      throw new ConflictException('Document is not pret');
+    }
+    const existing = await this.notices.findForDocument(ownerId, documentId);
+    if (!existing) {
+      throw new ConflictException('Document has no Notice');
+    }
+    this.readingNotices.schedule(documentId, true);
+    return this.get(ownerId, documentId);
+  }
+
+  /** Retire un fait. La Notice reste, même sans fait. */
+  async ignorerFait(
+    ownerId: string,
+    documentId: string,
+    factId: string,
+  ): Promise<DocumentDetail> {
+    await this.requireOwnedActive(ownerId, documentId);
+    await this.notices.ignoreFact(ownerId, documentId, factId);
+    return this.get(ownerId, documentId);
+  }
+
+  /** Lance une Notice pour chaque Document prêt qui n'en a pas encore. */
+  async rattraperNotices(ownerId: string): Promise<NoticeRattrapageResponse> {
+    const pending = await this.listSansNotice(ownerId);
+    for (const document of pending) {
+      this.readingNotices.schedule(document.id);
+    }
+    return { started: pending.length };
   }
 
   /**

@@ -190,6 +190,35 @@ describe('DocumentReadingService', () => {
       });
     });
 
+    it('raises a Notice before marking pret and clears it when illisible', async () => {
+      const readingNotices = { raise: jest.fn(), clear: jest.fn() };
+      const withNotice = new DocumentReadingService(
+        prisma as never,
+        storage as never,
+        extractor,
+        null,
+        null,
+        readingNotices as never,
+      );
+      prisma.document.findFirst.mockResolvedValue(doc);
+      storage.getObject.mockResolvedValue(Buffer.from('%PDF'));
+      extract.mockResolvedValue([{ page: 1, text: 'Facture EDF' }]);
+
+      await withNotice.process('d1');
+
+      expect(readingNotices.raise).toHaveBeenCalledWith('d1');
+      expect(readingNotices.clear).not.toHaveBeenCalled();
+      expect(prisma.document.update).toHaveBeenLastCalledWith({
+        where: { id: 'd1' },
+        data: { readingStatus: 'pret' },
+      });
+
+      extract.mockResolvedValue([{ page: 1, text: '   ' }]);
+      await withNotice.process('d1');
+      expect(readingNotices.clear).toHaveBeenCalledWith('d1');
+      expect(readingNotices.raise).toHaveBeenCalledTimes(1);
+    });
+
     it('does nothing when the Document is missing or in Corbeille', async () => {
       prisma.document.findFirst.mockResolvedValue(null);
 
