@@ -3,9 +3,17 @@
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { Suspense, useCallback, useRef, useState, type ReactNode } from 'react';
-import { Download, RefreshCw, Sparkles, Star, Trash2 } from 'lucide-react';
+import {
+  Download,
+  GitCompare,
+  RefreshCw,
+  Sparkles,
+  Star,
+  Trash2,
+} from 'lucide-react';
 import type { AlerteSummary, DocumentDetail } from '@ordo/shared-types';
 import { useAuth } from '@/components/auth-provider';
+import { ComparePicker } from '@/components/documents/compare-picker';
 import { DeleteDocumentDialog } from '@/components/documents/delete-document-dialog';
 import { DocumentNoticeBand } from '@/components/documents/document-notice-band';
 import { DocumentPreview } from '@/components/documents/document-preview';
@@ -72,6 +80,7 @@ export default function DocumentDetailPage() {
   const [rereadError, setRereadError] = useState<string | null>(null);
   const [describePending, setDescribePending] = useState(false);
   const [describeError, setDescribeError] = useState<string | null>(null);
+  const [compareOpen, setCompareOpen] = useState(false);
   const [redescribePending, setRedescribePending] = useState(false);
   const [redescribeError, setRedescribeError] = useState<string | null>(null);
   const [ignoringFactId, setIgnoringFactId] = useState<string | null>(null);
@@ -414,6 +423,16 @@ export default function DocumentDetailPage() {
               ) : null}
             </div>
           ) : null}
+          {doc.readingStatus === 'pret' && doc.notice ? (
+            <button
+              type="button"
+              onClick={() => setCompareOpen(true)}
+              className="inline-flex h-10 w-fit cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]"
+            >
+              <GitCompare aria-hidden className="h-4 w-4" strokeWidth={1.75} />
+              Comparer avec…
+            </button>
+          ) : null}
 
           <div
             className={
@@ -455,6 +474,20 @@ export default function DocumentDetailPage() {
           </div>
         </div>
       )}
+
+      {doc ? (
+        <ComparePicker
+          open={compareOpen}
+          excludeId={doc.id}
+          onClose={() => setCompareOpen(false)}
+          onPick={(otherId) => {
+            setCompareOpen(false);
+            router.push(
+              `/documents/${doc.id}/comparer?avec=${encodeURIComponent(otherId)}`,
+            );
+          }}
+        />
+      ) : null}
 
       {deleting && doc ? (
         <DeleteDocumentDialog

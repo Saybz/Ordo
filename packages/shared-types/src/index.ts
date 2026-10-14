@@ -114,9 +114,11 @@ export const documentPaths = {
   relire: (id: string) => `documents/${id}/relire`,
   decrire: (id: string) => `documents/${id}/decrire`,
   redecrire: (id: string) => `documents/${id}/redecrire`,
+  comparer: (id: string) => `documents/${id}/comparer`,
   ignorerFait: (id: string, factId: string) =>
     `documents/${id}/faits/${factId}/ignorer`,
   sansNotice: 'documents/sans-notice',
+  avecNotice: 'documents/avec-notice',
   noticesRattraper: 'documents/notices/rattraper',
   recherche: 'documents/recherche',
 } as const;
@@ -191,6 +193,42 @@ export type DocumentNotice = {
 /** Fiche : le résumé du Document plus sa Notice. Les listes restent un `DocumentSummary`. */
 export type DocumentDetail = DocumentSummary & {
   notice: DocumentNotice | null;
+};
+
+/** Un côté d'un écart. `null` : rien de cité pour ce Document, sans dire qu'il ne l'a pas. */
+export type ComparisonSide = {
+  value: string;
+  page: number;
+};
+
+/** Écart entre les deux Documents, dans l'ordre de la demande. */
+export type ComparisonLine = {
+  label: string;
+  first: ComparisonSide | null;
+  second: ComparisonSide | null;
+};
+
+/** Les deux Documents comparés. Le premier est celui d'où part la demande. */
+export type ComparisonDocument = {
+  id: string;
+  title: string;
+  /** Type de la Notice. */
+  type: string;
+  mimeType: string;
+};
+
+/**
+ * Lecture ponctuelle de deux Documents. Rien n'est enregistré.
+ * `lines` vide : aucun écart cité.
+ */
+export type Comparison = {
+  documents: [ComparisonDocument, ComparisonDocument];
+  lines: ComparisonLine[];
+};
+
+/** Le second Document. Le premier est l'identifiant du chemin. */
+export type CompareDocumentsRequest = {
+  documentId: string;
 };
 
 export type DocumentDownloadResponse = {

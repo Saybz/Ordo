@@ -7,6 +7,7 @@ describe('DocumentsController', () => {
     listAVerifier: jest.fn(),
     listNonLus: jest.fn(),
     listSansNotice: jest.fn(),
+    listAvecNotice: jest.fn(),
     markOpened: jest.fn(),
     get: jest.fn(),
     download: jest.fn(),
@@ -19,9 +20,11 @@ describe('DocumentsController', () => {
     rattraperNotices: jest.fn(),
   };
   const documentSearch = { search: jest.fn() };
+  const comparisons = { compare: jest.fn() };
   const controller = new DocumentsController(
     documents as never,
     documentSearch as never,
+    comparisons as never,
   );
   const user = { id: 'u1', email: 'ada@example.com', displayName: 'Ada' };
 
@@ -106,6 +109,18 @@ describe('DocumentsController', () => {
     expect(documents.listSansNotice).toHaveBeenCalledWith('u1');
     expect(documents.decrire).toHaveBeenCalledWith('u1', 'd1');
     expect(documents.rattraperNotices).toHaveBeenCalledWith('u1');
+  });
+
+  it('lists prêt Documents that already have a Notice', async () => {
+    documents.listAvecNotice.mockResolvedValue([{ id: 'd1' }]);
+    await controller.listAvecNotice(user);
+    expect(documents.listAvecNotice).toHaveBeenCalledWith('u1');
+  });
+
+  it('compares two Documents for the current user', async () => {
+    comparisons.compare.mockResolvedValue({ documents: [], lines: [] });
+    await controller.compare(user, 'd1', { documentId: 'd2' });
+    expect(comparisons.compare).toHaveBeenCalledWith('u1', 'd1', 'd2');
   });
 
   it('replaces an existing Notice for the current user', async () => {

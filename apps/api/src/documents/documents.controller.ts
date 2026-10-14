@@ -16,6 +16,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import {
   documentPaths,
   type AuthUser,
+  type Comparison,
   type DocumentDetail,
   type DocumentDownloadResponse,
   type DocumentSearchResult,
@@ -24,7 +25,9 @@ import {
 } from '@ordo/shared-types';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { SessionGuard } from '../auth/session.guard';
+import { ComparisonsService } from '../comparisons/comparisons.service';
 import { DocumentSearchService } from './document-search.service';
+import { CompareDocumentsDto } from './dto/compare-documents.dto';
 import { CopyDocumentDto } from './dto/copy-document.dto';
 import { SearchDocumentsDto } from './dto/search-documents.dto';
 import { UpdateDocumentDto } from './dto/update-document.dto';
@@ -36,6 +39,7 @@ export class DocumentsController {
   constructor(
     private readonly documents: DocumentsService,
     private readonly documentSearch: DocumentSearchService,
+    private readonly comparisons: ComparisonsService,
   ) {}
 
   @Post(documentPaths.root)
@@ -84,6 +88,12 @@ export class DocumentsController {
   @Get(documentPaths.sansNotice)
   listSansNotice(@CurrentUser() user: AuthUser): Promise<DocumentSummary[]> {
     return this.documents.listSansNotice(user.id);
+  }
+
+  /** Avant `:id` : prêts qui ont une Notice, pour choisir le second Document. */
+  @Get(documentPaths.avecNotice)
+  listAvecNotice(@CurrentUser() user: AuthUser): Promise<DocumentSummary[]> {
+    return this.documents.listAvecNotice(user.id);
   }
 
   @Post(documentPaths.noticesRattraper)
@@ -154,6 +164,16 @@ export class DocumentsController {
     @Param('id') id: string,
   ): Promise<DocumentDetail> {
     return this.documents.decrire(user.id, id);
+  }
+
+  @Post(documentPaths.comparer(':id'))
+  @HttpCode(200)
+  compare(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() body: CompareDocumentsDto,
+  ): Promise<Comparison> {
+    return this.comparisons.compare(user.id, id, body.documentId);
   }
 
   @Post(documentPaths.redecrire(':id'))
