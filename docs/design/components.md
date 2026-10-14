@@ -36,6 +36,15 @@ Référence visuelle : screenshots dans `screens/` + liens dans `figma.md`. Pas 
 - **Pages** : barre fixe en bas de l’écran, au-dessus des onglets mobiles, « 2 / 7 », précédent / suivant. Même taille que dans la vue lecture : 24 px en mobile, 28 px dès la tablette. Elle suit la page la plus visible et sert à sauter. Masquée s’il n’y a qu’une page. Flèches clavier quand la pile a le focus. Un texte hors écran annonce le changement de page.
 - **Vue lecture** : la page touchée se soulève (environ 240 ms, retour plus court) et s’arrête un peu plus large que sur la fiche, avec une marge. Puis la pile entière est là, jusqu’en bas de l’écran. La fiche derrière est floue, sous un voile chaud. La barre du haut a un fond plein (fermer, titre, page, Agrandir / Réduire). « 2 / 7 » flotte en bas, plus petit que sur la fiche, par-dessus les pages. Cliquer le voile, en dehors du papier, quitte la vue, comme Fermer ou Échap. Le texte déjà dans le PDF se sélectionne et se copie ; un scan sans texte dans le fichier reste une image. Ce n’est pas le plein écran du navigateur. Pincer, ou Agrandir / Réduire, pour zoomer. Si les animations sont réduites, le voile apparaît sans déplacement.
 
+## Comparaison (#64, hors maquette)
+
+- Depuis la fiche, **Comparer avec…** seulement si le Document est prêt et a une Notice.
+- Fenêtre : recherche par titre. Proposés : les autres Documents prêts qui ont une Notice. **Annuler**, × ou le fond ferme sans comparer.
+- Vue à part. Le Document de départ est le premier : à gauche dès `lg`, en haut en dessous. Chaque Document a **Aperçu** et son type. Un titre trop long est coupé pour que le bouton reste dans l'écran.
+- Ordinateur : tableau, noms collés au défilement. Libellé, valeur, **Page N**. Tablette et téléphone : une carte par écart, titre du Document sur la valeur.
+- Un côté vide est un tiret. **Page N** et **Aperçu** ouvrent la lecture par-dessus. Fermer ramène à la liste. Pas la fiche.
+- « Comparaison en cours… » · « Aucun écart cité » · « Ordo n'a pas pu comparer ces documents. » et Relancer. Rien n'est gardé.
+
 ## Demander à Ordo (#44, hors maquette)
 
 - Colonne centrée (`max-w-3xl`) : titre · **champ sur la page** (`AskForm`, aussi en mobile ; celui de la Top Bar est masqué sur `/demander`). Les deux champs proposent les questions récentes au focus (navigateur seulement, « Effacer l'historique »)

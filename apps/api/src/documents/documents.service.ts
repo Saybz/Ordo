@@ -228,6 +228,20 @@ export class DocumentsService {
     return documents.map((document) => toDocumentSummary(document));
   }
 
+  /** Documents prêts qui ont une Notice : ceux qu'on peut comparer. */
+  async listAvecNotice(ownerId: string): Promise<DocumentSummary[]> {
+    const documents = await this.prisma.document.findMany({
+      where: {
+        ownerId,
+        deletedAt: null,
+        readingStatus: 'pret',
+        notice: { isNot: null },
+      },
+      orderBy: { title: 'asc' },
+    });
+    return documents.map((document) => toDocumentSummary(document));
+  }
+
   /**
    * Pose une Notice absente. Le Document reste prêt ; la fiche suit jusqu'à l'arrivée.
    * Refuse s'il n'est pas prêt, ou s'il a déjà une Notice.

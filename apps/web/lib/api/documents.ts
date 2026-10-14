@@ -1,5 +1,7 @@
 import {
   documentPaths,
+  type Comparison,
+  type CompareDocumentsRequest,
   type CopyDocumentRequest,
   type DocumentDetail,
   type DocumentDownloadResponse,
@@ -60,6 +62,13 @@ export function rereadDocument(id: string): Promise<DocumentSummary> {
   });
 }
 
+/** Documents prêts qui ont une Notice. */
+export function listAvecNotice(): Promise<DocumentSummary[]> {
+  return apiFetch<DocumentSummary[]>(documentPaths.avecNotice, {
+    method: 'GET',
+  });
+}
+
 /** Documents prêts sans Notice (bouton de rattrapage). */
 export function listSansNotice(): Promise<DocumentSummary[]> {
   return apiFetch<DocumentSummary[]>(documentPaths.sansNotice, {
@@ -71,6 +80,18 @@ export function listSansNotice(): Promise<DocumentSummary[]> {
 export function decrireDocument(id: string): Promise<DocumentDetail> {
   return apiFetch<DocumentDetail>(documentPaths.decrire(id), {
     method: 'POST',
+  });
+}
+
+/** Écarts cités entre ce Document et un second. Rien n'est enregistré. */
+export function compareDocuments(
+  id: string,
+  documentId: string,
+): Promise<Comparison> {
+  const body: CompareDocumentsRequest = { documentId };
+  return apiFetch<Comparison>(documentPaths.comparer(id), {
+    method: 'POST',
+    body,
   });
 }
 

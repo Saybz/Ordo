@@ -52,6 +52,10 @@ _Avoid_: statut de lecture, pastille « À vérifier » sur une ligne récente
 Description courte d'un Document prêt : un type, un résumé en deux phrases qui dit de quoi parle le papier, et quelques faits chacun lié à une page. Un fait ignoré disparaît jusqu'à une nouvelle description, qui peut le reposer. Elle décrit le papier ; une Alerte reste le geste à faire, et un Document illisible n'en a pas.
 _Avoid_: Analyse, En analyse
 
+**Comparaison**:
+Lecture de deux Documents prêts qui ont une Notice : les écarts concrets entre eux, chaque côté cité par sa page. Elle se consulte puis se quitte, sans être rangée et sans poser d'Alerte.
+_Avoid_: Recherche, Demander à Ordo, page Outils
+
 **Alerte**:
 Signal lié à un Document et à une page, posé à la lecture ou à la main. Priorité `urgente` quand la page donne une date limite ou une somme encore due, `a_noter` quand elle demande un geste précis sans montant ni date. Une clause générale n'est pas une Alerte. Tant qu'elle est ouverte, le Document apparaît dans « À vérifier ». L'accueil montre d'abord les urgentes, de la date limite la plus proche à la plus lointaine. Elle se ferme par dismiss manuel. Une nouvelle lecture du Document remplace ses Alertes ouvertes quand le modèle a répondu clairement. Elle ne dit pas qu'une clause est illégale.
 _Avoid_: notification générique, warning UI sans source, score de priorité
