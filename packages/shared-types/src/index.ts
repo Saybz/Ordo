@@ -294,3 +294,55 @@ export type CreateAlerteRequest = {
   priority?: AlertePriority;
   dueOn?: string | null;
 };
+
+export const demarchePaths = {
+  root: 'demarches',
+  byId: (id: string) => `demarches/${id}`,
+  documents: (id: string) => `demarches/${id}/documents`,
+  document: (id: string, documentId: string) =>
+    `demarches/${id}/documents/${documentId}`,
+} as const;
+
+/** Seul l'utilisateur pose cet état. Une date limite dépassée ne le change pas. */
+export type DemarcheState = 'en_cours' | 'terminee';
+
+/** Démarche en liste : pas les Documents ni les Alertes. */
+export type DemarcheSummary = {
+  id: string;
+  name: string;
+  /** Date limite `AAAA-MM-JJ`, ou null si aucune. */
+  dueOn: string | null;
+  state: DemarcheState;
+  updatedAt: string;
+};
+
+/** Document lié à une Démarche, avec la date d'ajout (ordre d'affichage). */
+export type DemarcheDocumentSummary = DocumentSummary & {
+  addedAt: string;
+};
+
+/**
+ * Détail : la Démarche, ses Documents hors Corbeille (ordre d'ajout),
+ * et les Alertes ouvertes de ces Documents.
+ */
+export type DemarcheDetail = DemarcheSummary & {
+  documents: DemarcheDocumentSummary[];
+  alertes: AlerteSummary[];
+};
+
+export type CreateDemarcheRequest = {
+  name: string;
+  /** Date limite `AAAA-MM-JJ`. Absente ou null = pas de date. */
+  dueOn?: string | null;
+};
+
+/** Au moins un champ. `dueOn: null` efface la date limite. */
+export type UpdateDemarcheRequest = {
+  name?: string;
+  dueOn?: string | null;
+  state?: DemarcheState;
+};
+
+export type AddDemarcheDocumentRequest = {
+  documentId: string;
+};

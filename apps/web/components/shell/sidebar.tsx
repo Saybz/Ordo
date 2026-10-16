@@ -2,8 +2,11 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import type { DemarcheSummary } from '@ordo/shared-types';
+import { DemarcheDueDot } from '@/components/shell/demarche-due-dot';
 import {
   CORBEILLE_ITEM,
+  DEMARCHE_ITEM,
   NAV_ITEMS,
   isNavItemActive,
   navIconFillClass,
@@ -11,16 +14,28 @@ import {
   type NavCounts,
   type NavItem,
 } from '@/components/shell/nav-items';
+import {
+  demarcheDueDotLabel,
+  demarcheDueUrgency,
+  demarcheListUrgency,
+} from '@/lib/demarche-due';
 
 type SidebarNavProps = {
   counts: NavCounts;
+  /** Démarches en cours, déjà triées (date la plus proche d'abord). */
+  demarches: DemarcheSummary[];
   /** `rail` : icônes seules en tablette, libellés dès `lg`. `full` : libellés toujours (tiroir mobile). */
   variant: 'rail' | 'full';
   onNavigate?: () => void;
 };
 
 /** Contenu commun à la barre latérale (tablette, ordinateur) et au tiroir mobile. */
-export function SidebarNav({ counts, variant, onNavigate }: SidebarNavProps) {
+export function SidebarNav({
+  counts,
+  demarches,
+  variant,
+  onNavigate,
+}: SidebarNavProps) {
   const pathname = usePathname();
 
   return (
@@ -38,6 +53,12 @@ export function SidebarNav({ counts, variant, onNavigate }: SidebarNavProps) {
           onNavigate={onNavigate}
         />
       ))}
+      <DemarchesSection
+        demarches={demarches}
+        variant={variant}
+        pathname={pathname}
+        onNavigate={onNavigate}
+      />
       <div className="mt-auto">
         <SidebarLink
           item={CORBEILLE_ITEM}
@@ -52,11 +73,122 @@ export function SidebarNav({ counts, variant, onNavigate }: SidebarNavProps) {
 }
 
 /** Tablette : rail d'icônes. Ordinateur : libellés complets. Mobile : onglets en bas + tiroir. */
-export function Sidebar({ counts }: { counts: NavCounts }) {
+export function Sidebar({
+  counts,
+  demarches,
+}: {
+  counts: NavCounts;
+  demarches: DemarcheSummary[];
+}) {
   return (
     <aside className="hidden h-full min-h-0 w-16 shrink-0 flex-col self-stretch bg-[var(--background-subtle)] px-2 py-4 md:flex lg:w-60 lg:px-3">
-      <SidebarNav counts={counts} variant="rail" />
+      <SidebarNav counts={counts} demarches={demarches} variant="rail" />
     </aside>
+  );
+}
+
+function DemarchesSection({
+  demarches,
+  variant,
+  pathname,
+  onNavigate,
+}: {
+  demarches: DemarcheSummary[];
+  variant: SidebarNavProps['variant'];
+  pathname: string;
+  onNavigate?: () => void;
+}) {
+  const rail = variant === 'rail';
+  const listUrgency = demarcheListUrgency(demarches.map((d) => d.dueOn));
+  const listLabel =
+    listUrgency === 'overdue'
+      ? 'Au moins une date limite dépassée'
+      : listUrgency === 'soon'
+        ? 'Au moins une date limite dans 7 jours ou moins'
+        : null;
+  const railActive = isNavItemActive(DEMARCHE_ITEM.href, pathname);
+  const RailIcon = DEMARCHE_ITEM.icon;
+
+  return (
+    <div className="mt-2 flex flex-col gap-1">
+      {rail ? (
+        <Link
+          href={DEMARCHE_ITEM.href}
+          title={DEMARCHE_ITEM.label}
+          aria-current={railActive ? 'page' : undefined}
+          onClick={onNavigate}
+          className={`relative flex items-center justify-center rounded-xl px-3 py-2.5 text-sm lg:hidden ${
+            railActive
+              ? 'bg-[var(--background-selected)] font-medium text-[var(--text-brand)]'
+              : 'text-[var(--text-secondary)] hover:bg-[var(--background-selected)]/60'
+          }`}
+        >
+          <RailIcon
+            aria-hidden
+            className={`h-4 w-4 shrink-0 ${
+              railActive
+                ? 'text-[var(--icon-brand)]'
+                : 'text-[var(--icon-default)]'
+            } ${navIconFillClass(DEMARCHE_ITEM, railActive)}`}
+            strokeWidth={1.75}
+          />
+          <span className="sr-only">{DEMARCHE_ITEM.label}</span>
+          {listUrgency && listLabel ? (
+            <DemarcheDueDot
+              urgency={listUrgency}
+              label={listLabel}
+              placement="rail"
+            />
+          ) : null}
+        </Link>
+      ) : null}
+
+      <div
+        className={
+          rail ? 'hidden flex-col gap-1 lg:flex' : 'flex flex-col gap-1'
+        }
+      >
+        <p className="px-3 pt-1 pb-0.5 text-[10px] font-medium tracking-wide text-[var(--text-tertiary)] uppercase">
+          Démarches
+        </p>
+        {demarches.map((demarche) => {
+          const href = `/demarches/${demarche.id}`;
+          const active = pathname === href;
+          const urgency = demarcheDueUrgency(demarche.dueOn);
+          const label = demarcheDueDotLabel(demarche.dueOn);
+          return (
+            <Link
+              key={demarche.id}
+              href={href}
+              aria-current={active ? 'page' : undefined}
+              onClick={onNavigate}
+              className={`flex items-center gap-2 rounded-xl px-3 py-2 text-sm ${
+                active
+                  ? 'bg-[var(--background-selected)] font-medium text-[var(--text-brand)]'
+                  : 'text-[var(--text-secondary)] hover:bg-[var(--background-selected)]/60'
+              }`}
+            >
+              <span className="min-w-0 flex-1 truncate">{demarche.name}</span>
+              {urgency && label ? (
+                <DemarcheDueDot urgency={urgency} label={label} />
+              ) : null}
+            </Link>
+          );
+        })}
+        <Link
+          href="/demarches"
+          aria-current={pathname === '/demarches' ? 'page' : undefined}
+          onClick={onNavigate}
+          className={`rounded-xl px-3 py-2 text-sm ${
+            pathname === '/demarches'
+              ? 'bg-[var(--background-selected)] font-medium text-[var(--text-brand)]'
+              : 'text-[var(--text-tertiary)] hover:bg-[var(--background-selected)]/60 hover:text-[var(--text-secondary)]'
+          }`}
+        >
+          Toutes les démarches
+        </Link>
+      </div>
+    </div>
   );
 }
 

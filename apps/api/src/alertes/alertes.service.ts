@@ -97,6 +97,31 @@ export class AlertesService {
       .map((a) => this.toSummary(a));
   }
 
+  /**
+   * Alertes ouvertes des Documents donnés, hors Corbeille.
+   * Même tri que la liste globale. Liste vide → aucun résultat.
+   */
+  async listOpenForDocuments(
+    ownerId: string,
+    documentIds: string[],
+  ): Promise<AlerteSummary[]> {
+    if (documentIds.length === 0) return [];
+
+    const alertes = await this.prisma.alerte.findMany({
+      where: {
+        ownerId,
+        dismissedAt: null,
+        documentId: { in: documentIds },
+        document: { deletedAt: null },
+      },
+      orderBy: [{ priority: 'desc' }, { createdAt: 'desc' }],
+    });
+    return alertes
+      .slice()
+      .sort((a, b) => compareOpen(a, b))
+      .map((a) => this.toSummary(a));
+  }
+
   async dismiss(ownerId: string, alerteId: string): Promise<AlerteSummary> {
     const existing = await this.prisma.alerte.findFirst({
       where: { id: alerteId, ownerId },

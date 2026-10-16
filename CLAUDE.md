@@ -14,13 +14,15 @@ Livré (`dev`) :
 - **Demander à Ordo** : le champ de la barre du haut envoie une question (`POST /ask`). L'API choisit des extraits du User (hors Corbeille) par les mots, puis un modèle compatible « chat completions » répond en citant le Document et la page. Si aucun mot ne correspond, elle prend les pages les plus proches par le sens (embeddings). Sans extrait, pas d'appel au modèle.
 - **Favoris**, **À vérifier** (Documents avec une Alerte ouverte), **Non lus** (fiche pas encore ouverte, pastille « Nouveau »). **Récents** : page hors menu, depuis « Voir tout » sur l'accueil.
 - **Corbeille** : suppression d'un Document ou d'un Folder, restauration pendant 30 jours, puis destruction par un job d'ops (ADR 003).
+- **Comparaison** : deux Documents prêts avec Notice, écarts cités par page, lecture ponctuelle sans enregistrement.
+- **Démarche** : objectif nommé qui lie des Documents sans les ranger (ADR 005). Navigation (sidebar, rail, `/demarches`) et page ; ajout de Documents depuis la fiche / la page à venir (#68).
 - **Responsive** : ordinateur, tablette (rail), mobile (onglets + tiroir) — `docs/design/responsive.md`.
 
-Absent pour l'instant : entité Démarche, page Outils PDF, comparaison.
+Absent pour l'instant : page Outils PDF.
 
 ## Stack
 
-Monorepo pnpm et Turborepo. `apps/web` Next.js. `apps/api` NestJS + Prisma (User, Document, Folder, Alerte) + auth sessions Redis. `packages/shared-types` pour les contrats. Postgres, MinIO et Redis via Docker ; seule l'API parle à MinIO (envoi, copie, URL signées, purge).
+Monorepo pnpm et Turborepo. `apps/web` Next.js. `apps/api` NestJS + Prisma (User, Document, Folder, Démarche, Alerte) + auth sessions Redis. `packages/shared-types` pour les contrats. Postgres, MinIO et Redis via Docker ; seule l'API parle à MinIO (envoi, copie, URL signées, purge).
 
 ## Interdits
 
@@ -37,7 +39,7 @@ Issues et specs vivent dans GitHub Issues (`Saybz/Ordo`), via `gh`. Voir `docs/a
 
 ### Domain docs
 
-Single-context : `GLOSSARY.md` à la racine, ADRs dans `docs/adr/` (001 monorepo, 002 sessions Redis, 003 cascade Folder et Corbeille, 004 emplacement unique). Voir `docs/agents/domain.md`.
+Single-context : `GLOSSARY.md` à la racine, ADRs dans `docs/adr/` (001 monorepo, 002 sessions Redis, 003 cascade Folder et Corbeille, 004 emplacement unique, 005 Démarche lie). Voir `docs/agents/domain.md`.
 
 ### Design
 

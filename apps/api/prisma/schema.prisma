@@ -1,4 +1,4 @@
-// Modèle de données Ordo (glossaire : Document, Folder, User, Corbeille, Alerte).
+// Modèle de données Ordo (glossaire : Document, Folder, Démarche, User, Corbeille, Alerte).
 
 generator client {
   provider = "prisma-client-js"
@@ -21,6 +21,12 @@ enum AlertePriority {
   urgente
 }
 
+/// Seul l'utilisateur termine ou rouvre. Pas d'état dérivé d'une date limite.
+enum DemarcheState {
+  en_cours
+  terminee
+}
+
 model User {
   id           String   @id @default(cuid())
   email        String   @unique
@@ -31,6 +37,7 @@ model User {
 
   documents Document[]
   folders   Folder[]
+  demarches Demarche[]
   alertes   Alerte[]
   notices   Notice[]
 }
@@ -55,12 +62,13 @@ model Document {
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
 
-  owner   User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  owner     User               @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   /// SetNull : un Document en Corbeille dont le Folder est supprimé revient à la racine à la restauration.
-  folder  Folder?        @relation(fields: [folderId], references: [id], onDelete: SetNull)
-  alertes Alerte[]
-  pages   DocumentPage[]
-  notice  Notice?
+  folder    Folder?            @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  alertes   Alerte[]
+  pages     DocumentPage[]
+  notice    Notice?
+  demarches DemarcheDocument[]
 
   @@unique([storageKey])
   @@index([ownerId])
@@ -83,6 +91,36 @@ model Folder {
 
   @@index([ownerId])
   @@index([parentId])
+}
+
+/// Objectif nommé qui lie des Documents sans les ranger (ADR 005). Pas un Folder.
+model Demarche {
+  id        String        @id @default(cuid())
+  ownerId   String
+  name      String
+  /// Date limite posée par l'utilisateur. Jour sans heure. Null = pas de date.
+  dueOn     DateTime?     @db.Date
+  state     DemarcheState @default(en_cours)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  owner     User               @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  documents DemarcheDocument[]
+
+  @@index([ownerId])
+}
+
+/// Lien M2M Démarche ↔ Document. `addedAt` fixe l'ordre d'affichage. Cascade des deux côtés.
+model DemarcheDocument {
+  demarcheId String
+  documentId String
+  addedAt    DateTime @default(now())
+
+  demarche Demarche @relation(fields: [demarcheId], references: [id], onDelete: Cascade)
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@id([demarcheId, documentId])
+  @@index([documentId])
 }
 
 /// Texte lu sur une page du Document (numérotée à partir de 1). Jamais exposé au web.

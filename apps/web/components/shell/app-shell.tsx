@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import type { DemarcheSummary } from '@ordo/shared-types';
 import { useAuth } from '@/components/auth-provider';
 import { BottomNav } from '@/components/shell/bottom-nav';
 import { MobileDrawer } from '@/components/shell/mobile-drawer';
@@ -16,12 +17,13 @@ import { Sidebar } from '@/components/shell/sidebar';
 import { TopBar } from '@/components/shell/top-bar';
 import type { NavCounts } from '@/components/shell/nav-items';
 import { listOpenAlertes } from '@/lib/api/alertes';
+import { listDemarches } from '@/lib/api/demarches';
 import { listNonLus } from '@/lib/api/documents';
 import { useWhen } from '@/lib/use-when';
 
 const BadgeRefreshContext = createContext<() => void>(() => {});
 
-/** À appeler quand des Documents quittent ou rejoignent la bibliothèque (suppression, restauration). */
+/** À appeler quand des Documents ou Démarches changent (suppression, restauration, terminer…). */
 export function useRefreshShellBadge(): () => void {
   return useContext(BadgeRefreshContext);
 }
@@ -51,16 +53,19 @@ export function AppShell({
 }) {
   const { user, loading } = useAuth();
   const [counts, setCounts] = useState<NavCounts>({ nonLus: 0, aVerifier: 0 });
+  const [demarches, setDemarches] = useState<DemarcheSummary[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
 
   const reloadBadge = useCallback(async () => {
     if (!user) return;
     try {
-      const [nonLus, alertes] = await Promise.all([
+      const [nonLus, alertes, allDemarches] = await Promise.all([
         listNonLus(),
         listOpenAlertes(),
+        listDemarches(),
       ]);
       setCounts({ nonLus: nonLus.length, aVerifier: alertes.length });
+      setDemarches(allDemarches.filter((d) => d.state === 'en_cours'));
     } catch {
       /* gate auth gère le 401 */
     }
@@ -89,9 +94,14 @@ export function AppShell({
             onRefresh?.();
           }}
         />
-        <MobileDrawer open={menuOpen} onClose={closeMenu} counts={counts} />
+        <MobileDrawer
+          open={menuOpen}
+          onClose={closeMenu}
+          counts={counts}
+          demarches={demarches}
+        />
         <div className="flex min-h-0 flex-1">
-          <Sidebar counts={counts} />
+          <Sidebar counts={counts} demarches={demarches} />
           <main className="min-h-0 min-w-0 flex-1 overflow-auto px-4 pt-6 pb-28 md:px-6 md:py-8 lg:px-10 lg:py-10">
             {children}
           </main>

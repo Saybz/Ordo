@@ -175,7 +175,7 @@ export class DocumentsService {
 
   /**
    * Nouveau Document à l'emplacement cible, avec ses propres octets.
-   * Garde titre et statut de lecture ; ni favori ni Alertes.
+   * Garde titre et statut de lecture ; ni favori, ni Alertes, ni Démarches.
    */
   async copy(
     ownerId: string,

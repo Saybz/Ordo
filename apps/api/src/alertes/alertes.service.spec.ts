@@ -80,6 +80,25 @@ describe('AlertesService', () => {
     });
   });
 
+  it('lists open Alertes for given Documents only', async () => {
+    prisma.alerte.findMany.mockResolvedValue([]);
+    await service.listOpenForDocuments('u1', ['d1', 'd2']);
+    expect(prisma.alerte.findMany).toHaveBeenCalledWith({
+      where: {
+        ownerId: 'u1',
+        dismissedAt: null,
+        documentId: { in: ['d1', 'd2'] },
+        document: { deletedAt: null },
+      },
+      orderBy: [{ priority: 'desc' }, { createdAt: 'desc' }],
+    });
+  });
+
+  it('skips the query when no Document ids are given', async () => {
+    await expect(service.listOpenForDocuments('u1', [])).resolves.toEqual([]);
+    expect(prisma.alerte.findMany).not.toHaveBeenCalled();
+  });
+
   it('returns urgent Alertes before the others', async () => {
     prisma.alerte.findMany.mockResolvedValue([
       {

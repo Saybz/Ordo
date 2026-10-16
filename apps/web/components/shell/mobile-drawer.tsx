@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
+import type { DemarcheSummary } from '@ordo/shared-types';
 import type { NavCounts } from '@/components/shell/nav-items';
 import { SidebarNav } from '@/components/shell/sidebar';
 
@@ -9,13 +10,19 @@ type MobileDrawerProps = {
   open: boolean;
   onClose: () => void;
   counts: NavCounts;
+  demarches: DemarcheSummary[];
 };
 
 /**
- * Mobile : la barre latérale complète en tiroir (Corbeille, plus tard Démarches).
+ * Mobile : la barre latérale complète en tiroir (Démarches, Corbeille).
  * `<dialog>` natif : Échap, focus piégé et fond inerte sans dépendance.
  */
-export function MobileDrawer({ open, onClose, counts }: MobileDrawerProps) {
+export function MobileDrawer({
+  open,
+  onClose,
+  counts,
+  demarches,
+}: MobileDrawerProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -64,7 +71,12 @@ export function MobileDrawer({ open, onClose, counts }: MobileDrawerProps) {
         </button>
       </div>
       <div className="flex min-h-0 flex-1 flex-col px-3 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        <SidebarNav counts={counts} variant="full" onNavigate={onClose} />
+        <SidebarNav
+          counts={counts}
+          demarches={demarches}
+          variant="full"
+          onNavigate={onClose}
+        />
       </div>
     </dialog>
   );
