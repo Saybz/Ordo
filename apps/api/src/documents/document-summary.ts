@@ -9,6 +9,7 @@ export type DocumentRow = {
   sizeBytes: number;
   originalFilename: string;
   folderId: string | null;
+  openedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -24,6 +25,7 @@ export function toDocumentSummary(document: DocumentRow): DocumentSummary {
     sizeBytes: document.sizeBytes,
     originalFilename: document.originalFilename,
     folderId: document.folderId,
+    openedAt: document.openedAt ? document.openedAt.toISOString() : null,
     createdAt: document.createdAt.toISOString(),
     updatedAt: document.updatedAt.toISOString(),
   };

@@ -17,3 +17,13 @@ body {
   color: var(--text-primary);
   font-family: var(--font-family-sans);
 }
+
+/* Tailwind preflight remet `cursor: default` sur button ; on veut la main. */
+button:not(:disabled),
+[role='button']:not([aria-disabled='true']) {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}

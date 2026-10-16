@@ -1,4 +1,4 @@
-// Modèle de données Ordo (glossaire : Document, Folder, User, Corbeille, Alerte).
+// Modèle de données Ordo (glossaire : Document, Folder, Démarche, User, Corbeille, Alerte).
 
 generator client {
   provider = "prisma-client-js"
@@ -15,6 +15,18 @@ enum ReadingStatus {
   illisible
 }
 
+/// `a_noter` puis `urgente` : un ORDER BY DESC place les urgentes en premier.
+enum AlertePriority {
+  a_noter
+  urgente
+}
+
+/// Seul l'utilisateur termine ou rouvre. Pas d'état dérivé d'une date limite.
+enum DemarcheState {
+  en_cours
+  terminee
+}
+
 model User {
   id           String   @id @default(cuid())
   email        String   @unique
@@ -25,7 +37,9 @@ model User {
 
   documents Document[]
   folders   Folder[]
+  demarches Demarche[]
   alertes   Alerte[]
+  notices   Notice[]
 }
 
 model Document {
@@ -43,13 +57,18 @@ model Document {
   folderId         String?
   /// Soft-delete Corbeille (ADR 003). Purge = deletedAt + 30 jours (#5).
   deletedAt        DateTime?
+  /// Fiche ouverte par l'utilisateur. Null = Non lu (pastille « Nouveau »).
+  openedAt         DateTime?
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
 
-  owner   User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  owner     User               @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   /// SetNull : un Document en Corbeille dont le Folder est supprimé revient à la racine à la restauration.
-  folder  Folder?  @relation(fields: [folderId], references: [id], onDelete: SetNull)
-  alertes Alerte[]
+  folder    Folder?            @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  alertes   Alerte[]
+  pages     DocumentPage[]
+  notice    Notice?
+  demarches DemarcheDocument[]
 
   @@unique([storageKey])
   @@index([ownerId])
@@ -74,6 +93,52 @@ model Folder {
   @@index([parentId])
 }
 
+/// Objectif nommé qui lie des Documents sans les ranger (ADR 005). Pas un Folder.
+model Demarche {
+  id        String        @id @default(cuid())
+  ownerId   String
+  name      String
+  /// Date limite posée par l'utilisateur. Jour sans heure. Null = pas de date.
+  dueOn     DateTime?     @db.Date
+  state     DemarcheState @default(en_cours)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  owner     User               @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  documents DemarcheDocument[]
+
+  @@index([ownerId])
+}
+
+/// Lien M2M Démarche ↔ Document. `addedAt` fixe l'ordre d'affichage. Cascade des deux côtés.
+model DemarcheDocument {
+  demarcheId String
+  documentId String
+  addedAt    DateTime @default(now())
+
+  demarche Demarche @relation(fields: [demarcheId], references: [id], onDelete: Cascade)
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@id([demarcheId, documentId])
+  @@index([documentId])
+}
+
+/// Texte lu sur une page du Document (numérotée à partir de 1). Jamais exposé au web.
+model DocumentPage {
+  documentId   String
+  page         Int
+  text         String
+  /// Calculé par Postgres (`ordo_fr` + `ordo_simple`, sans accents) pour la recherche plein texte. Jamais écrit par l'API.
+  searchVector Unsupported("tsvector")? @default(dbgenerated("(to_tsvector('ordo_fr'::regconfig, text) || to_tsvector('ordo_simple'::regconfig, text))"))
+  /// Sens de la page (pgvector, 768). Écrit par l'API. Null tant que la page n'est pas vectorisée.
+  embedding    Unsupported("vector(768)")?
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@id([documentId, page])
+  @@index([searchVector], type: Gin)
+}
+
 /// Signal lié à un Document + page. Ouverte = dismissedAt null → Document dans « À vérifier ».
 model Alerte {
   id          String    @id @default(cuid())
@@ -81,6 +146,9 @@ model Alerte {
   ownerId     String
   page        Int
   message     String
+  priority    AlertePriority @default(a_noter)
+  /// Date limite d'une Alerte urgente. Null pour « à noter » ou si la date est illisible.
+  dueOn       DateTime?      @db.Date
   dismissedAt DateTime?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
@@ -89,5 +157,33 @@ model Alerte {
   owner    User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
 
   @@index([ownerId, dismissedAt])
+  @@index([documentId])
+}
+
+/// Description courte d'un Document prêt. Une par Document. Jamais le texte intégral.
+model Notice {
+  documentId String   @id
+  ownerId    String
+  type       String
+  summary    String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  document Document     @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  owner    User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  facts    NoticeFact[]
+}
+
+/// Un fait de la Notice, cité sur une page. `position` garde l'ordre proposé.
+model NoticeFact {
+  id         String @id @default(cuid())
+  documentId String
+  label      String
+  value      String
+  page       Int
+  position   Int
+
+  notice Notice @relation(fields: [documentId], references: [documentId], onDelete: Cascade)
+
   @@index([documentId])
 }

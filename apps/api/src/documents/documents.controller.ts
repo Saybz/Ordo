@@ -16,19 +16,31 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import {
   documentPaths,
   type AuthUser,
+  type Comparison,
+  type DocumentDetail,
   type DocumentDownloadResponse,
+  type DocumentSearchResult,
   type DocumentSummary,
+  type NoticeRattrapageResponse,
 } from '@ordo/shared-types';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { SessionGuard } from '../auth/session.guard';
+import { ComparisonsService } from '../comparisons/comparisons.service';
+import { DocumentSearchService } from './document-search.service';
+import { CompareDocumentsDto } from './dto/compare-documents.dto';
 import { CopyDocumentDto } from './dto/copy-document.dto';
+import { SearchDocumentsDto } from './dto/search-documents.dto';
 import { UpdateDocumentDto } from './dto/update-document.dto';
 import { DocumentsService, type UploadFile } from './documents.service';
 
 @Controller()
 @UseGuards(SessionGuard)
 export class DocumentsController {
-  constructor(private readonly documents: DocumentsService) {}
+  constructor(
+    private readonly documents: DocumentsService,
+    private readonly documentSearch: DocumentSearchService,
+    private readonly comparisons: ComparisonsService,
+  ) {}
 
   @Post(documentPaths.root)
   @UseInterceptors(
@@ -53,17 +65,50 @@ export class DocumentsController {
     return this.documents.list(user.id, location);
   }
 
-  /** Avant `:id` pour ne pas capturer « a-verifier » comme id. */
+  /** Avant `:id` pour ne pas capturer « a-verifier », « non-lus » ou « recherche » comme id. */
   @Get(documentPaths.aVerifier)
   listAVerifier(@CurrentUser() user: AuthUser): Promise<DocumentSummary[]> {
     return this.documents.listAVerifier(user.id);
+  }
+
+  @Get(documentPaths.nonLus)
+  listNonLus(@CurrentUser() user: AuthUser): Promise<DocumentSummary[]> {
+    return this.documents.listNonLus(user.id);
+  }
+
+  @Get(documentPaths.recherche)
+  search(
+    @CurrentUser() user: AuthUser,
+    @Query() query: SearchDocumentsDto,
+  ): Promise<DocumentSearchResult[]> {
+    return this.documentSearch.search(user.id, query.q);
+  }
+
+  /** Avant `:id` : liste des prêts sans Notice. */
+  @Get(documentPaths.sansNotice)
+  listSansNotice(@CurrentUser() user: AuthUser): Promise<DocumentSummary[]> {
+    return this.documents.listSansNotice(user.id);
+  }
+
+  /** Avant `:id` : prêts qui ont une Notice, pour choisir le second Document. */
+  @Get(documentPaths.avecNotice)
+  listAvecNotice(@CurrentUser() user: AuthUser): Promise<DocumentSummary[]> {
+    return this.documents.listAvecNotice(user.id);
+  }
+
+  @Post(documentPaths.noticesRattraper)
+  @HttpCode(200)
+  rattraperNotices(
+    @CurrentUser() user: AuthUser,
+  ): Promise<NoticeRattrapageResponse> {
+    return this.documents.rattraperNotices(user.id);
   }
 
   @Get(`${documentPaths.root}/:id`)
   get(
     @CurrentUser() user: AuthUser,
     @Param('id') id: string,
-  ): Promise<DocumentSummary> {
+  ): Promise<DocumentDetail> {
     return this.documents.get(user.id, id);
   }
 
@@ -92,6 +137,62 @@ export class DocumentsController {
     @Param('id') id: string,
   ): Promise<void> {
     return this.documents.remove(user.id, id);
+  }
+
+  @Post(documentPaths.ouvert(':id'))
+  @HttpCode(200)
+  markOpened(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+  ): Promise<DocumentDetail> {
+    return this.documents.markOpened(user.id, id);
+  }
+
+  @Post(documentPaths.relire(':id'))
+  @HttpCode(200)
+  reread(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+  ): Promise<DocumentSummary> {
+    return this.documents.reread(user.id, id);
+  }
+
+  @Post(documentPaths.decrire(':id'))
+  @HttpCode(200)
+  decrire(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+  ): Promise<DocumentDetail> {
+    return this.documents.decrire(user.id, id);
+  }
+
+  @Post(documentPaths.comparer(':id'))
+  @HttpCode(200)
+  compare(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() body: CompareDocumentsDto,
+  ): Promise<Comparison> {
+    return this.comparisons.compare(user.id, id, body.documentId);
+  }
+
+  @Post(documentPaths.redecrire(':id'))
+  @HttpCode(200)
+  redecrire(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+  ): Promise<DocumentDetail> {
+    return this.documents.redecrire(user.id, id);
+  }
+
+  @Post(documentPaths.ignorerFait(':id', ':factId'))
+  @HttpCode(200)
+  ignorerFait(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Param('factId') factId: string,
+  ): Promise<DocumentDetail> {
+    return this.documents.ignorerFait(user.id, id, factId);
   }
 
   @Get(`${documentPaths.root}/:id/download`)

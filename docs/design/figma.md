@@ -39,7 +39,7 @@ Login, register, upload (flux modal ou page) : **pas de frame dédiée**. Réuti
 
 Présents dans les frames mais **pas** dans le glossaire / MVP API actuel :
 
-- Section sidebar **MES DÉMARCHES** (entité Démarche absente)
+- Section sidebar **MES DÉMARCHES** (entité livrée côté API + navigation #67 ; ajout de Documents #68)
 - Champ **Demander à Ordo…** (IA hors MVP)
 - Panneaux détail **Actions de l’assistant** / analyse IA
 - Page **Tools** / Outils PDF

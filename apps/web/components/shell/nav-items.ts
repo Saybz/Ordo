@@ -1,6 +1,8 @@
 import {
   Clock,
+  Flag,
   Folder,
+  Inbox,
   LayoutGrid,
   Star,
   Trash2,
@@ -19,29 +21,64 @@ export type NavItem = {
    * Classes écrites en entier : Tailwind ne voit pas les classes construites dynamiquement.
    */
   filledIconClass?: string;
-  /** Affiche le compteur À vérifier. */
-  counted?: boolean;
+  /** Compteur affiché sur l'entrée. */
+  count?: 'nonLus' | 'aVerifier';
+  /** Présent dans la barre du bas mobile. Favoris reste dans le menu. */
+  tab?: boolean;
 };
+
+export type NavCounts = {
+  nonLus: number;
+  aVerifier: number;
+};
+
+export function navItemCount(item: NavItem, counts: NavCounts): number {
+  if (item.count === 'nonLus') return counts.nonLus;
+  if (item.count === 'aVerifier') return counts.aVerifier;
+  return 0;
+}
 
 /** Entrées de navigation partagées par la barre latérale (tablette, ordinateur) et les onglets mobile. */
 export const NAV_ITEMS: ReadonlyArray<NavItem> = [
-  { href: '/', label: 'Accueil', icon: LayoutGrid },
+  { href: '/', label: 'Accueil', icon: LayoutGrid, tab: true },
   {
     href: '/documents',
     label: 'Mes documents',
     shortLabel: 'Documents',
     icon: Folder,
+    tab: true,
   },
-  { href: '/favoris', label: 'Favoris', icon: Star },
+  {
+    href: '/non-lus',
+    label: 'Non lus',
+    icon: Inbox,
+    count: 'nonLus',
+    tab: true,
+  },
   {
     href: '/a-verifier',
     label: 'À vérifier',
     icon: Clock,
     filledIconClass:
       'fill-current [&>path]:stroke-[var(--background-selected)]',
-    counted: true,
+    count: 'aVerifier',
+    tab: true,
   },
+  { href: '/favoris', label: 'Favoris', icon: Star },
 ];
+
+/** Onglets mobile : le quotidien. Favoris et Corbeille restent dans le tiroir. */
+export const TAB_ITEMS = NAV_ITEMS.filter((item) => item.tab);
+
+/**
+ * Rail tablette : icône vers `/demarches`.
+ * Ordinateur et tiroir : la section liste les Démarches en cours (voir `SidebarNav`).
+ */
+export const DEMARCHE_ITEM: NavItem = {
+  href: '/demarches',
+  label: 'Démarches',
+  icon: Flag,
+};
 
 /** En bas de la barre latérale (maquette) ; sur mobile, dans le tiroir. */
 export const CORBEILLE_ITEM: NavItem = {

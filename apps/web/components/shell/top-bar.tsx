@@ -1,10 +1,13 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { useState, type FormEvent } from 'react';
 import { CirclePlus, LogOut, Menu, Sparkles } from 'lucide-react';
+import { AskHistoryField } from '@/components/ask/ask-history-field';
 import { useAuth } from '@/components/auth-provider';
 import { ImportButton } from '@/components/documents/import-button';
 import { RowMenu } from '@/components/ui/row-menu';
+import { askHref } from '@/lib/ask-sources';
 
 type TopBarProps = {
   onUploaded?: () => void;
@@ -21,7 +24,19 @@ function folderIdFromPath(pathname: string): string | undefined {
 export function TopBar({ onUploaded, onOpenMenu }: TopBarProps) {
   const { user, signOut } = useAuth();
   const pathname = usePathname();
+  const router = useRouter();
   const folderId = folderIdFromPath(pathname);
+  const [question, setQuestion] = useState('');
+
+  const onAskPage = pathname === '/demander';
+
+  function onAsk(event: FormEvent) {
+    event.preventDefault();
+    const href = askHref(question);
+    if (!href) return;
+    setQuestion('');
+    router.push(href);
+  }
 
   return (
     <header className="flex h-16 items-center gap-3 border-b border-[var(--border-default)] bg-[var(--background-elevated)] px-4 md:h-20 md:gap-4 md:px-6">
@@ -45,14 +60,30 @@ export function TopBar({ onUploaded, onOpenMenu }: TopBarProps) {
         </span>
       </div>
 
-      <div className="mx-auto hidden w-full max-w-xl items-center rounded-full md:flex border border-[var(--ai-border)] bg-[var(--background-elevated)] px-4 py-2.5 text-sm text-[var(--text-tertiary)]">
-        <CirclePlus
-          aria-hidden
-          className="mr-2 h-4 w-4 shrink-0 text-[var(--ai-default)]"
-          strokeWidth={1.75}
+      <form
+        onSubmit={onAsk}
+        className={`relative mx-auto hidden w-full max-w-xl items-center rounded-full border border-[var(--ai-border)] bg-[var(--background-elevated)] px-4 py-2.5 text-sm ${onAskPage ? 'pointer-events-none invisible md:flex' : 'md:flex'}`}
+      >
+        <button
+          type="submit"
+          aria-label="Demander"
+          className="mr-2 shrink-0 text-[var(--ai-default)]"
+        >
+          <CirclePlus aria-hidden className="h-4 w-4" strokeWidth={1.75} />
+        </button>
+        <AskHistoryField
+          value={question}
+          onChange={setQuestion}
+          onPick={(picked) => {
+            setQuestion('');
+            const href = askHref(picked);
+            if (href) router.push(href);
+          }}
+          placeholder="Demander à Ordo…"
+          label="Demander à Ordo"
+          inputClassName="w-full bg-transparent text-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-tertiary)]"
         />
-        Demander à Ordo…
-      </div>
+      </form>
 
       <div className="ml-auto md:ml-0">
         <ImportButton folderId={folderId} onUploaded={onUploaded} />

@@ -4,3 +4,4 @@ dist
 coverage
 pnpm-lock.yaml
 .turbo
+apps/web/next-env.d.ts

@@ -1,9 +1,14 @@
 import {
   documentPaths,
+  type Comparison,
+  type CompareDocumentsRequest,
   type CopyDocumentRequest,
+  type DocumentDetail,
   type DocumentDownloadResponse,
   type DocumentListLocation,
+  type DocumentSearchResult,
   type DocumentSummary,
+  type NoticeRattrapageResponse,
   type UpdateDocumentRequest,
 } from '@ordo/shared-types';
 import { apiFetch } from './client';
@@ -28,14 +33,101 @@ export function copyDocument(
   });
 }
 
+/** Toute la bibliothèque du User : texte lu, titre, nom de fichier. */
+export function searchDocuments(
+  q: string,
+  signal?: AbortSignal,
+): Promise<DocumentSearchResult[]> {
+  return apiFetch<DocumentSearchResult[]>(
+    `${documentPaths.recherche}?q=${encodeURIComponent(q)}`,
+    { method: 'GET', signal },
+  );
+}
+
+export function listNonLus(): Promise<DocumentSummary[]> {
+  return apiFetch<DocumentSummary[]>(documentPaths.nonLus, { method: 'GET' });
+}
+
+/** Ouvre la fiche : retire le Document de « Non lus ». */
+export function markDocumentOpened(id: string): Promise<DocumentDetail> {
+  return apiFetch<DocumentDetail>(documentPaths.ouvert(id), {
+    method: 'POST',
+  });
+}
+
+/** Relance la lecture d'un Document encore Illisible. */
+export function rereadDocument(id: string): Promise<DocumentSummary> {
+  return apiFetch<DocumentSummary>(documentPaths.relire(id), {
+    method: 'POST',
+  });
+}
+
+/** Documents prêts qui ont une Notice. */
+export function listAvecNotice(): Promise<DocumentSummary[]> {
+  return apiFetch<DocumentSummary[]>(documentPaths.avecNotice, {
+    method: 'GET',
+  });
+}
+
+/** Documents prêts sans Notice (bouton de rattrapage). */
+export function listSansNotice(): Promise<DocumentSummary[]> {
+  return apiFetch<DocumentSummary[]>(documentPaths.sansNotice, {
+    method: 'GET',
+  });
+}
+
+/** Pose une Notice absente. Le Document reste prêt. */
+export function decrireDocument(id: string): Promise<DocumentDetail> {
+  return apiFetch<DocumentDetail>(documentPaths.decrire(id), {
+    method: 'POST',
+  });
+}
+
+/** Écarts cités entre ce Document et un second. Rien n'est enregistré. */
+export function compareDocuments(
+  id: string,
+  documentId: string,
+): Promise<Comparison> {
+  const body: CompareDocumentsRequest = { documentId };
+  return apiFetch<Comparison>(documentPaths.comparer(id), {
+    method: 'POST',
+    body,
+  });
+}
+
+/** Remplace la Notice d'un Document qui en a déjà une. */
+export function redecrireDocument(id: string): Promise<DocumentDetail> {
+  return apiFetch<DocumentDetail>(documentPaths.redecrire(id), {
+    method: 'POST',
+  });
+}
+
+/** Retire un fait. Le type et le résumé restent. */
+export function ignorerFait(
+  documentId: string,
+  factId: string,
+): Promise<DocumentDetail> {
+  return apiFetch<DocumentDetail>(
+    documentPaths.ignorerFait(documentId, factId),
+    { method: 'POST' },
+  );
+}
+
+/** Lance une Notice pour chaque Document prêt qui n'en a pas. */
+export function rattraperNotices(): Promise<NoticeRattrapageResponse> {
+  return apiFetch<NoticeRattrapageResponse>(documentPaths.noticesRattraper, {
+    method: 'POST',
+  });
+}
+
 export function listAVerifier(): Promise<DocumentSummary[]> {
   return apiFetch<DocumentSummary[]>(documentPaths.aVerifier, {
     method: 'GET',
   });
 }
 
-export function getDocument(id: string): Promise<DocumentSummary> {
-  return apiFetch<DocumentSummary>(documentPaths.byId(id), { method: 'GET' });
+export function getDocument(id: string): Promise<DocumentDetail> {
+  return apiFetch<DocumentDetail>(documentPaths.byId(id), { method: 'GET' });
 }
 
 export function updateDocument(

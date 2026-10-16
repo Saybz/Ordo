@@ -7,5 +7,6 @@ import { AlertesService } from './alertes.service';
   imports: [AuthModule],
   controllers: [AlertesController],
   providers: [AlertesService],
+  exports: [AlertesService],
 })
 export class AlertesModule {}

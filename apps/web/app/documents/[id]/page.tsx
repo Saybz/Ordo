@@ -2,51 +2,173 @@
 
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { useCallback, useState } from 'react';
-import { Download, Star, Trash2 } from 'lucide-react';
-import type { DocumentSummary } from '@ordo/shared-types';
-import { useAuth } from '@/components/auth-provider';
-import { DeleteDocumentDialog } from '@/components/documents/delete-document-dialog';
-import { AppShell } from '@/components/shell/app-shell';
-import { StatusBadge } from '@/components/ui/status-badge';
+import { Suspense, useCallback, useRef, useState, type ReactNode } from 'react';
 import {
+  Download,
+  Flag,
+  GitCompare,
+  RefreshCw,
+  Sparkles,
+  Star,
+  Trash2,
+} from 'lucide-react';
+import type { AlerteSummary, DocumentDetail } from '@ordo/shared-types';
+import { useAuth } from '@/components/auth-provider';
+import { AddToDemarchePicker } from '@/components/demarches/add-to-demarche-picker';
+import { ComparePicker } from '@/components/documents/compare-picker';
+import { DeleteDocumentDialog } from '@/components/documents/delete-document-dialog';
+import { DocumentNoticeBand } from '@/components/documents/document-notice-band';
+import { DocumentPreview } from '@/components/documents/document-preview';
+import { AppShell, useRefreshShellBadge } from '@/components/shell/app-shell';
+import { StatusBadge } from '@/components/ui/status-badge';
+import { listOpenAlertes } from '@/lib/api/alertes';
+import {
+  decrireDocument,
   downloadDocument,
   getDocument,
+  ignorerFait,
+  markDocumentOpened,
+  redecrireDocument,
+  rereadDocument,
   updateDocument,
 } from '@/lib/api/documents';
+import { fileKindLabel } from '@/lib/document-preview';
+import { usePollWhile } from '@/lib/use-poll-while';
 import { useWhen } from '@/lib/use-when';
+
+function DeskButton({
+  label,
+  onClick,
+  disabled,
+  tone = 'default',
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+  tone?: 'default' | 'danger';
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+      onClick={onClick}
+      className={`inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border bg-[var(--background-elevated)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--text-brand)] disabled:cursor-not-allowed disabled:opacity-60 ${
+        tone === 'danger'
+          ? 'border-[var(--border-default)] text-[var(--status-error)] hover:bg-[var(--status-error-subtle)]'
+          : 'border-[var(--border-default)] text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]'
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
 
 export default function DocumentDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
   const router = useRouter();
+  const refreshBadge = useRefreshShellBadge();
   const [deleting, setDeleting] = useState(false);
-  const [doc, setDoc] = useState<DocumentSummary | null>(null);
+  const [doc, setDoc] = useState<DocumentDetail | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [error, setError] = useState<string | null>(null);
   const [favoriPending, setFavoriPending] = useState(false);
   const [favoriError, setFavoriError] = useState<string | null>(null);
+  const [rereadPending, setRereadPending] = useState(false);
+  const [rereadError, setRereadError] = useState<string | null>(null);
+  const [describePending, setDescribePending] = useState(false);
+  const [describeError, setDescribeError] = useState<string | null>(null);
+  const [compareOpen, setCompareOpen] = useState(false);
+  const [demarcheOpen, setDemarcheOpen] = useState(false);
+  const [redescribePending, setRedescribePending] = useState(false);
+  const [redescribeError, setRedescribeError] = useState<string | null>(null);
+  const [ignoringFactId, setIgnoringFactId] = useState<string | null>(null);
+  const [ignoreError, setIgnoreError] = useState<string | null>(null);
+  const describeStarted = useRef<number | null>(null);
+  const redecrireSeenAt = useRef<string | null>(null);
+  const redecrireStarted = useRef<number | null>(null);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [alertes, setAlertes] = useState<AlerteSummary[]>([]);
 
   const load = useCallback(async () => {
     if (!id) return;
     setState('loading');
     try {
-      setDoc(await getDocument(id));
+      let fresh = await getDocument(id);
+      if (fresh.openedAt == null) {
+        try {
+          fresh = await markDocumentOpened(id);
+          refreshBadge();
+        } catch {
+          // la fiche s'affiche ; elle reste Non lue si l'ouverture échoue
+        }
+      }
+      setDoc(fresh);
       setState('ready');
+      void listOpenAlertes()
+        .then((open) =>
+          setAlertes(open.filter((alerte) => alerte.documentId === id)),
+        )
+        .catch(() => setAlertes([]));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erreur');
       setState('error');
     }
+  }, [id, refreshBadge]);
+
+  const refreshQuiet = useCallback(async () => {
+    if (!id) return;
+    try {
+      const fresh = await getDocument(id);
+      setDoc(fresh);
+      const started = describeStarted.current;
+      if (fresh.notice && describeStarted.current != null) {
+        setDescribePending(false);
+        describeStarted.current = null;
+      } else if (started != null && Date.now() - started > 45_000) {
+        setDescribePending(false);
+        describeStarted.current = null;
+        setDescribeError("Ordo n'a pas pu décrire ce document.");
+      }
+      const seenAt = redecrireSeenAt.current;
+      const nextAt = fresh.notice?.updatedAt;
+      if (seenAt != null && nextAt && nextAt !== seenAt) {
+        redecrireSeenAt.current = null;
+        redecrireStarted.current = null;
+        setRedescribePending(false);
+      } else if (
+        redecrireStarted.current != null &&
+        Date.now() - redecrireStarted.current > 45_000
+      ) {
+        redecrireSeenAt.current = null;
+        redecrireStarted.current = null;
+        setRedescribePending(false);
+        setRedescribeError("Ordo n'a pas pu décrire à nouveau ce document.");
+      }
+    } catch {
+      // garde l'état affiché
+    }
   }, [id]);
 
   useWhen(Boolean(user), load);
+  usePollWhile(doc?.readingStatus === 'en_analyse', refreshQuiet);
+  usePollWhile(
+    Boolean(describePending && doc && doc.notice == null),
+    refreshQuiet,
+  );
+  usePollWhile(redescribePending, refreshQuiet);
 
   async function onToggleFavori() {
     if (!doc || !id || favoriPending) return;
     setFavoriPending(true);
     setFavoriError(null);
     try {
-      setDoc(await updateDocument(id, { favori: !doc.favori }));
+      const updated = await updateDocument(id, { favori: !doc.favori });
+      setDoc({ ...updated, notice: doc.notice });
     } catch (err) {
       setFavoriError(
         err instanceof Error ? err.message : 'Impossible de modifier le favori',
@@ -57,24 +179,176 @@ export default function DocumentDetailPage() {
   }
 
   async function onDownload() {
-    if (!id) return;
+    if (!doc) return;
+    setDownloadError(null);
     try {
-      const { url } = await downloadDocument(id);
-      window.open(url, '_blank', 'noopener,noreferrer');
+      const download = await downloadDocument(doc.id);
+      const anchor = document.createElement('a');
+      anchor.href = download.url;
+      anchor.download = doc.originalFilename;
+      anchor.rel = 'noopener';
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
     } catch (err) {
-      window.alert(
+      setDownloadError(
         err instanceof Error ? err.message : 'Téléchargement impossible',
       );
     }
   }
 
+  async function onReread() {
+    if (!id || !doc || rereadPending || doc.readingStatus !== 'illisible') {
+      return;
+    }
+    setRereadPending(true);
+    setRereadError(null);
+    try {
+      const updated = await rereadDocument(id);
+      setDoc({ ...updated, notice: null });
+    } catch (err) {
+      setRereadError(
+        err instanceof Error
+          ? err.message
+          : 'Impossible de relancer la lecture',
+      );
+    } finally {
+      setRereadPending(false);
+    }
+  }
+
+  async function onDescribe() {
+    if (
+      !id ||
+      !doc ||
+      describePending ||
+      doc.readingStatus !== 'pret' ||
+      doc.notice
+    ) {
+      return;
+    }
+    setDescribePending(true);
+    setDescribeError(null);
+    describeStarted.current = Date.now();
+    try {
+      setDoc(await decrireDocument(id));
+    } catch (err) {
+      setDescribePending(false);
+      setDescribeError(
+        err instanceof Error
+          ? err.message
+          : 'Impossible de décrire le document',
+      );
+    }
+  }
+
+  async function onRedescribe() {
+    if (
+      !id ||
+      !doc?.notice ||
+      redescribePending ||
+      doc.readingStatus !== 'pret'
+    ) {
+      return;
+    }
+    redecrireSeenAt.current = doc.notice.updatedAt ?? '';
+    redecrireStarted.current = Date.now();
+    setRedescribePending(true);
+    setRedescribeError(null);
+    try {
+      await redecrireDocument(id);
+    } catch (err) {
+      redecrireSeenAt.current = null;
+      redecrireStarted.current = null;
+      setRedescribePending(false);
+      setRedescribeError(
+        err instanceof Error
+          ? err.message
+          : 'Impossible de décrire à nouveau ce document',
+      );
+    }
+  }
+
+  async function onIgnoreFact(factId: string) {
+    if (!id || ignoringFactId) return;
+    setIgnoringFactId(factId);
+    setIgnoreError(null);
+    try {
+      setDoc(await ignorerFait(id, factId));
+    } catch (err) {
+      setIgnoreError(
+        err instanceof Error ? err.message : 'Impossible d’ignorer ce fait',
+      );
+    } finally {
+      setIgnoringFactId(null);
+    }
+  }
+
   return (
-    <AppShell>
-      <p className="mb-4 text-sm text-[var(--text-tertiary)]">
-        <Link href="/documents" className="hover:text-[var(--text-brand)]">
-          ← Documents
-        </Link>
-      </p>
+    <AppShell onRefresh={() => void refreshQuiet()}>
+      {state === 'ready' && doc ? (
+        <div className="sticky -top-[calc(1.5rem+1px)] z-20 -mx-4 -mt-6 mb-4 border-b border-[var(--border-default)] bg-[var(--background-default)] px-4 py-3 md:-top-8 md:-mx-6 md:-mt-8 md:px-6 lg:-top-10 lg:-mx-10 lg:-mt-10 lg:px-10">
+          <div
+            className={`mx-auto w-full max-w-3xl ${doc.notice ? 'xl:max-w-6xl' : ''}`}
+          >
+            <p className="text-sm text-[var(--text-tertiary)]">
+              <Link
+                href="/documents"
+                className="hover:text-[var(--text-brand)]"
+              >
+                ← Documents
+              </Link>
+            </p>
+            <div className="mt-1 flex items-center gap-3">
+              <h1 className="min-w-0 flex-1 truncate text-lg font-semibold text-[var(--text-primary)] md:text-xl">
+                {doc.title}
+              </h1>
+              <div className="flex shrink-0 gap-2">
+                <DeskButton
+                  label={
+                    doc.favori ? 'Retirer des favoris' : 'Ajouter aux favoris'
+                  }
+                  disabled={favoriPending}
+                  onClick={() => void onToggleFavori()}
+                >
+                  <Star
+                    aria-hidden
+                    className={
+                      doc.favori
+                        ? 'h-5 w-5 fill-[var(--status-warning-accent)] text-[var(--status-warning-accent)]'
+                        : 'h-5 w-5'
+                    }
+                    strokeWidth={1.75}
+                  />
+                </DeskButton>
+                <DeskButton
+                  label="Télécharger"
+                  onClick={() => void onDownload()}
+                >
+                  <Download
+                    aria-hidden
+                    className="h-5 w-5"
+                    strokeWidth={1.75}
+                  />
+                </DeskButton>
+                <DeskButton
+                  label="Supprimer"
+                  tone="danger"
+                  onClick={() => setDeleting(true)}
+                >
+                  <Trash2 aria-hidden className="h-5 w-5" strokeWidth={1.75} />
+                </DeskButton>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <p className="mb-4 text-sm text-[var(--text-tertiary)]">
+          <Link href="/documents" className="hover:text-[var(--text-brand)]">
+            ← Documents
+          </Link>
+        </p>
+      )}
 
       {state === 'loading' ? (
         <p className="text-[var(--text-tertiary)]">Chargement…</p>
@@ -83,109 +357,165 @@ export default function DocumentDetailPage() {
           {error ?? 'Document introuvable'}
         </p>
       ) : (
-        <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
-          <div>
-            <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-              <h1 className="text-2xl font-semibold md:text-3xl text-[var(--text-primary)]">
-                {doc.title}
-              </h1>
-              <div className="flex flex-col items-end gap-1">
-                <div className="flex flex-wrap justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={() => void onToggleFavori()}
-                    disabled={favoriPending}
-                    className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-4 py-2.5 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    <Star
-                      aria-hidden
-                      className={
-                        doc.favori
-                          ? 'h-4 w-4 fill-[var(--status-warning-accent)] text-[var(--status-warning-accent)]'
-                          : 'h-4 w-4 text-[var(--text-secondary)]'
-                      }
-                      strokeWidth={1.75}
-                    />
-                    {doc.favori ? 'Retirer des favoris' : 'Ajouter aux favoris'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDeleting(true)}
-                    className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--status-error)] bg-[var(--background-elevated)] px-4 py-2.5 text-sm font-medium text-[var(--status-error)] hover:bg-[var(--status-error-subtle)]"
-                  >
-                    <Trash2
-                      aria-hidden
-                      className="h-4 w-4"
-                      strokeWidth={1.75}
-                    />
-                    Supprimer
-                  </button>
-                </div>
-                {favoriError ? (
-                  <p
-                    className="text-xs text-[var(--status-error)]"
-                    role="alert"
-                  >
-                    {favoriError}
-                  </p>
-                ) : null}
-              </div>
-            </div>
-
-            <section className="rounded-3xl border border-[var(--border-default)] bg-[var(--background-elevated)] p-6">
-              <h2 className="mb-4 text-xs font-medium tracking-wide text-[var(--text-tertiary)] uppercase">
-                Aperçu du document
-              </h2>
-              <p className="mb-4 text-sm text-[var(--text-secondary)]">
-                L’aperçu intégré arrive plus tard. Ouvrez le fichier via une URL
-                signée courte fournie par l’API (aucune clé MinIO dans le
-                navigateur).
-              </p>
+        <div
+          className={`mx-auto flex w-full max-w-3xl flex-col gap-4 ${doc.notice ? 'xl:max-w-6xl' : ''}`}
+        >
+          <p className="flex min-w-0 items-center gap-2 text-sm text-[var(--text-tertiary)]">
+            <span className="truncate">{doc.originalFilename}</span>
+            <span aria-hidden>·</span>
+            <span className="shrink-0">{fileKindLabel(doc.mimeType)}</span>
+            <span aria-hidden>·</span>
+            {doc.readingStatus === 'pret' ? (
+              <span className="shrink-0">Prêt</span>
+            ) : (
+              <StatusBadge status={doc.readingStatus} />
+            )}
+          </p>
+          {favoriError || downloadError ? (
+            <p className="text-xs text-[var(--status-error)]" role="alert">
+              {favoriError ?? downloadError}
+            </p>
+          ) : null}
+          {doc.readingStatus === 'illisible' ? (
+            <div>
               <button
                 type="button"
-                onClick={() => void onDownload()}
-                className="inline-flex items-center gap-2 rounded-xl bg-[var(--action-primary)] px-4 py-2.5 text-sm font-medium text-[var(--text-on-brand)] hover:bg-[var(--action-primary-hover)]"
+                onClick={() => void onReread()}
+                disabled={rereadPending}
+                className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] disabled:cursor-not-allowed disabled:opacity-60"
               >
-                <Download className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-                Ouvrir / télécharger
+                <RefreshCw
+                  aria-hidden
+                  className={`h-4 w-4 ${rereadPending ? 'animate-spin' : ''}`}
+                  strokeWidth={1.75}
+                />
+                {rereadPending ? 'Relance…' : 'Relire'}
               </button>
-            </section>
+              {rereadError ? (
+                <p
+                  className="mt-1 text-xs text-[var(--status-error)]"
+                  role="alert"
+                >
+                  {rereadError}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+          {doc.readingStatus === 'pret' && !doc.notice ? (
+            <div>
+              <button
+                type="button"
+                onClick={() => void onDescribe()}
+                disabled={describePending}
+                className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <Sparkles
+                  aria-hidden
+                  className={`h-4 w-4 ${describePending ? 'animate-pulse' : ''}`}
+                  strokeWidth={1.75}
+                />
+                {describePending ? 'Description en cours…' : 'Décrire'}
+              </button>
+              {describeError ? (
+                <p
+                  className="mt-1 text-xs text-[var(--status-error)]"
+                  role="alert"
+                >
+                  {describeError}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setDemarcheOpen(true)}
+              className="inline-flex h-10 w-fit cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]"
+            >
+              <Flag aria-hidden className="h-4 w-4" strokeWidth={1.75} />
+              Ajouter à une Démarche…
+            </button>
+            {doc.readingStatus === 'pret' && doc.notice ? (
+              <button
+                type="button"
+                onClick={() => setCompareOpen(true)}
+                className="inline-flex h-10 w-fit cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]"
+              >
+                <GitCompare
+                  aria-hidden
+                  className="h-4 w-4"
+                  strokeWidth={1.75}
+                />
+                Comparer avec…
+              </button>
+            ) : null}
           </div>
 
-          <aside className="flex flex-col gap-4">
-            <section className="rounded-3xl border border-[var(--border-default)] bg-[var(--background-elevated)] p-5">
-              <h2 className="mb-3 text-xs font-medium tracking-wide text-[var(--text-tertiary)] uppercase">
-                Informations
-              </h2>
-              <dl className="space-y-2 text-sm">
-                <div className="flex justify-between gap-2">
-                  <dt className="text-[var(--text-tertiary)]">Statut</dt>
-                  <dd>
-                    <StatusBadge status={doc.readingStatus} />
-                    {doc.readingStatus === 'pret' ? (
-                      <span className="text-[var(--text-secondary)]">Prêt</span>
-                    ) : null}
-                  </dd>
-                </div>
-                <div className="flex justify-between gap-2">
-                  <dt className="text-[var(--text-tertiary)]">Fichier</dt>
-                  <dd className="truncate text-right font-medium">
-                    {doc.originalFilename}
-                  </dd>
-                </div>
-                <div className="flex justify-between gap-2">
-                  <dt className="text-[var(--text-tertiary)]">Type</dt>
-                  <dd className="font-medium">{doc.mimeType}</dd>
-                </div>
-              </dl>
-            </section>
-
-            <section className="rounded-3xl border border-dashed border-[var(--border-default)] bg-[var(--background-subtle)] p-5 text-center text-sm text-[var(--text-secondary)]">
-              Analyse de l&apos;assistant à venir.
-            </section>
-          </aside>
+          <div
+            className={
+              doc.notice
+                ? 'grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]'
+                : undefined
+            }
+          >
+            <Suspense
+              fallback={
+                <div
+                  className="h-[28rem] animate-pulse rounded-sm bg-white shadow-[0_0_0_1px_rgba(26,25,23,0.08)]"
+                  role="status"
+                  aria-label="Chargement de l'aperçu"
+                />
+              }
+            >
+              <DocumentPreview
+                documentId={doc.id}
+                mimeType={doc.mimeType}
+                title={doc.title}
+                alertes={alertes}
+              />
+            </Suspense>
+            {doc.notice ? (
+              <aside className="order-first xl:sticky xl:top-16 xl:order-none xl:self-start">
+                <DocumentNoticeBand
+                  documentId={doc.id}
+                  notice={doc.notice}
+                  ignoringFactId={ignoringFactId}
+                  onIgnore={(factId) => void onIgnoreFact(factId)}
+                  ignoreError={ignoreError}
+                  onRedescribe={() => void onRedescribe()}
+                  redescribePending={redescribePending}
+                  redescribeError={redescribeError}
+                />
+              </aside>
+            ) : null}
+          </div>
         </div>
       )}
+
+      {doc ? (
+        <>
+          <AddToDemarchePicker
+            open={demarcheOpen}
+            documentId={doc.id}
+            documentTitle={doc.title}
+            onClose={() => setDemarcheOpen(false)}
+            onOpenDemarche={(demarcheId) =>
+              router.push(`/demarches/${demarcheId}`)
+            }
+          />
+          <ComparePicker
+            open={compareOpen}
+            excludeId={doc.id}
+            onClose={() => setCompareOpen(false)}
+            onPick={(otherId) => {
+              setCompareOpen(false);
+              router.push(
+                `/documents/${doc.id}/comparer?avec=${encodeURIComponent(otherId)}`,
+              );
+            }}
+          />
+        </>
+      ) : null}
 
       {deleting && doc ? (
         <DeleteDocumentDialog

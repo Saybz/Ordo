@@ -1,4 +1,8 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { DocumentsService } from './documents.service';
 
 describe('DocumentsService', () => {
@@ -8,6 +12,7 @@ describe('DocumentsService', () => {
       findMany: jest.fn(),
       findFirst: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
     },
     folder: {
       findFirst: jest.fn(),
@@ -19,8 +24,26 @@ describe('DocumentsService', () => {
     deleteObject: jest.fn(),
     presignGetObject: jest.fn(),
   };
+  const reading = {
+    schedule: jest.fn(),
+    copyPages: jest.fn().mockResolvedValue(undefined),
+  };
+  const notices = {
+    findForDocument: jest.fn().mockResolvedValue(null),
+    copy: jest.fn().mockResolvedValue(undefined),
+    ignoreFact: jest.fn(),
+  };
+  const readingNotices = {
+    schedule: jest.fn(),
+  };
 
-  const service = new DocumentsService(prisma as never, storage as never);
+  const service = new DocumentsService(
+    prisma as never,
+    storage as never,
+    reading as never,
+    notices as never,
+    readingNotices as never,
+  );
 
   function lastCreatedData(): Record<string, unknown> {
     const calls = prisma.document.create.mock.calls as unknown as [
@@ -45,6 +68,7 @@ describe('DocumentsService', () => {
     sizeBytes: 12,
     originalFilename: 'bail.pdf',
     folderId: null,
+    openedAt: null,
     storageKey: 'users/u1/documents/d1',
     createdAt: new Date('2026-10-09T10:00:00.000Z'),
     updatedAt: new Date('2026-10-09T10:00:00.000Z'),
@@ -78,6 +102,7 @@ describe('DocumentsService', () => {
       });
       expect(result.folderId).toBeNull();
       expect(result).not.toHaveProperty('storageKey');
+      expect(reading.schedule).toHaveBeenCalledWith(result.id);
     });
 
     it('places the Document only in the given Folder', async () => {
@@ -105,6 +130,7 @@ describe('DocumentsService', () => {
 
       await expect(service.upload('u1', file)).rejects.toThrow('db down');
       expect(storage.deleteObject).toHaveBeenCalled();
+      expect(reading.schedule).not.toHaveBeenCalled();
     });
 
     it('rejects missing or unsupported files', async () => {
@@ -154,6 +180,48 @@ describe('DocumentsService', () => {
         orderBy: { createdAt: 'desc' },
       });
     });
+
+    it('lists Non lus as Documents whose fiche was never opened', async () => {
+      prisma.document.findMany.mockResolvedValue([]);
+      await service.listNonLus('u1');
+      expect(prisma.document.findMany).toHaveBeenCalledWith({
+        where: { ownerId: 'u1', deletedAt: null, openedAt: null },
+        orderBy: { createdAt: 'desc' },
+      });
+    });
+  });
+
+  describe('markOpened', () => {
+    it('sets openedAt on an active Document that was never opened', async () => {
+      const opened = new Date('2026-10-11T12:00:00.000Z');
+      prisma.document.findFirst
+        .mockResolvedValueOnce({ ...storedDoc, openedAt: null })
+        .mockResolvedValueOnce({ ...storedDoc, openedAt: opened });
+      prisma.document.updateMany.mockResolvedValue({ count: 1 });
+
+      const result = await service.markOpened('u1', 'd1');
+
+      const update = prisma.document.updateMany.mock.calls[0] as [
+        { where: Record<string, unknown>; data: { openedAt: unknown } },
+      ];
+      expect(update[0].where).toEqual({
+        id: 'd1',
+        ownerId: 'u1',
+        deletedAt: null,
+        openedAt: null,
+      });
+      expect(update[0].data.openedAt).toBeInstanceOf(Date);
+      expect(result.openedAt).toBe(opened.toISOString());
+      expect(result).not.toHaveProperty('storageKey');
+    });
+
+    it('returns 404 when the Document is missing', async () => {
+      prisma.document.findFirst.mockResolvedValue(null);
+      await expect(service.markOpened('u1', 'missing')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(prisma.document.updateMany).not.toHaveBeenCalled();
+    });
   });
 
   it('download checks ownership then returns a short URL', async () => {
@@ -176,6 +244,135 @@ describe('DocumentsService', () => {
     await expect(service.get('u1', 'missing')).rejects.toBeInstanceOf(
       NotFoundException,
     );
+  });
+
+  it('returns the Notice with the fiche', async () => {
+    prisma.document.findFirst.mockResolvedValue(storedDoc);
+    notices.findForDocument.mockResolvedValueOnce({
+      type: 'Facture',
+      summary: null,
+      facts: [{ label: 'Émetteur', value: 'EDF', page: 1 }],
+    });
+
+    const result = await service.get('u1', 'd1');
+
+    expect(notices.findForDocument).toHaveBeenCalledWith('u1', 'd1');
+    expect(result.notice).toEqual({
+      type: 'Facture',
+      summary: null,
+      facts: [{ label: 'Émetteur', value: 'EDF', page: 1 }],
+    });
+    expect(result).not.toHaveProperty('storageKey');
+  });
+
+  describe('decrire', () => {
+    it('schedules a Notice only for a prêt Document without one', async () => {
+      prisma.document.findFirst.mockResolvedValue(storedDoc);
+      notices.findForDocument
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(null);
+
+      const result = await service.decrire('u1', 'd1');
+
+      expect(readingNotices.schedule).toHaveBeenCalledWith('d1', true);
+      expect(result.notice).toBeNull();
+    });
+
+    it('refuses when the Document already has a Notice', async () => {
+      prisma.document.findFirst.mockResolvedValue(storedDoc);
+      notices.findForDocument.mockResolvedValue({
+        type: 'Facture',
+        summary: null,
+        facts: [],
+      });
+
+      await expect(service.decrire('u1', 'd1')).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+      expect(readingNotices.schedule).not.toHaveBeenCalled();
+    });
+
+    it('refuses when the Document is not prêt', async () => {
+      prisma.document.findFirst.mockResolvedValue({
+        ...storedDoc,
+        readingStatus: 'illisible',
+      });
+
+      await expect(service.decrire('u1', 'd1')).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+      expect(readingNotices.schedule).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('redecrire', () => {
+    const current = {
+      type: 'Facture',
+      summary: 'Reste 40 euros.',
+      facts: [{ id: 'f1', label: 'Reste à payer', value: '40 euros', page: 1 }],
+    };
+
+    it('schedules a replacement when a Notice already exists', async () => {
+      prisma.document.findFirst.mockResolvedValue(storedDoc);
+      notices.findForDocument.mockResolvedValue(current);
+
+      const result = await service.redecrire('u1', 'd1');
+
+      expect(readingNotices.schedule).toHaveBeenCalledWith('d1', true);
+      expect(result.notice).toEqual(current);
+    });
+
+    it('refuses when the Document has no Notice', async () => {
+      prisma.document.findFirst.mockResolvedValue(storedDoc);
+      notices.findForDocument.mockResolvedValue(null);
+
+      await expect(service.redecrire('u1', 'd1')).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+      expect(readingNotices.schedule).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('ignorerFait', () => {
+    it('drops the fact and returns the fiche with the rest of the Notice', async () => {
+      prisma.document.findFirst.mockResolvedValue(storedDoc);
+      const remaining = {
+        type: 'Facture',
+        summary: 'Reste 40 euros.',
+        facts: [],
+      };
+      notices.ignoreFact.mockResolvedValue(remaining);
+      notices.findForDocument.mockResolvedValue(remaining);
+
+      const result = await service.ignorerFait('u1', 'd1', 'f1');
+
+      expect(notices.ignoreFact).toHaveBeenCalledWith('u1', 'd1', 'f1');
+      expect(result.notice).toEqual(remaining);
+    });
+  });
+
+  describe('rattraperNotices', () => {
+    it('schedules every prêt Document without a Notice', async () => {
+      prisma.document.findMany.mockResolvedValue([
+        { ...storedDoc, id: 'd1' },
+        { ...storedDoc, id: 'd2' },
+      ]);
+
+      await expect(service.rattraperNotices('u1')).resolves.toEqual({
+        started: 2,
+      });
+      expect(prisma.document.findMany).toHaveBeenCalledWith({
+        where: {
+          ownerId: 'u1',
+          deletedAt: null,
+          readingStatus: 'pret',
+          notice: null,
+        },
+        orderBy: { updatedAt: 'desc' },
+      });
+      expect(readingNotices.schedule).toHaveBeenCalledWith('d1');
+      expect(readingNotices.schedule).toHaveBeenCalledWith('d2');
+    });
   });
 
   describe('update', () => {
@@ -272,6 +469,21 @@ describe('DocumentsService', () => {
       expect(result.id).not.toBe('d1');
       expect(result.favori).toBe(false);
       expect(result).not.toHaveProperty('storageKey');
+      expect(reading.copyPages).toHaveBeenCalledWith('d1', result.id);
+      expect(notices.copy).toHaveBeenCalledWith('u1', 'd1', result.id);
+      expect(reading.schedule).not.toHaveBeenCalled();
+      // ADR 005 : une Copie ne reprend pas les Démarches.
+      expect(lastCreatedData()).not.toHaveProperty('demarches');
+    });
+
+    it('schedules reading when the source is still en_analyse', async () => {
+      prisma.document.findFirst.mockResolvedValue({
+        ...storedDoc,
+        readingStatus: 'en_analyse',
+      });
+      const result = await service.copy('u1', 'd1', { folderId: null });
+      expect(reading.copyPages).toHaveBeenCalledWith('d1', result.id);
+      expect(reading.schedule).toHaveBeenCalledWith(result.id);
     });
 
     it('copies to the root with folderId null', async () => {
@@ -306,6 +518,55 @@ describe('DocumentsService', () => {
         string,
       ];
       expect(storage.deleteObject).toHaveBeenCalledWith(targetKey);
+    });
+  });
+
+  describe('reread', () => {
+    it('claims an illisible Document then schedules reading', async () => {
+      prisma.document.findFirst
+        .mockResolvedValueOnce({
+          ...storedDoc,
+          readingStatus: 'illisible',
+        })
+        .mockResolvedValueOnce({
+          ...storedDoc,
+          readingStatus: 'en_analyse',
+        });
+      prisma.document.updateMany.mockResolvedValue({ count: 1 });
+
+      const result = await service.reread('u1', 'd1');
+
+      expect(prisma.document.updateMany).toHaveBeenCalledWith({
+        where: {
+          id: 'd1',
+          ownerId: 'u1',
+          deletedAt: null,
+          readingStatus: 'illisible',
+        },
+        data: { readingStatus: 'en_analyse' },
+      });
+      expect(reading.schedule).toHaveBeenCalledWith('d1');
+      expect(result.readingStatus).toBe('en_analyse');
+    });
+
+    it('returns 409 without scheduling when the Document is not illisible', async () => {
+      prisma.document.findFirst.mockResolvedValue(storedDoc);
+      prisma.document.updateMany.mockResolvedValue({ count: 0 });
+
+      await expect(service.reread('u1', 'd1')).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+      expect(reading.schedule).not.toHaveBeenCalled();
+    });
+
+    it('returns 404 for a missing Document', async () => {
+      prisma.document.findFirst.mockResolvedValue(null);
+
+      await expect(service.reread('u1', 'missing')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(prisma.document.updateMany).not.toHaveBeenCalled();
+      expect(reading.schedule).not.toHaveBeenCalled();
     });
   });
 

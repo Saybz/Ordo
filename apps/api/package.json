@@ -23,6 +23,7 @@
     "prisma:migrate:deploy": "prisma migrate deploy"
   },
   "dependencies": {
+    "@napi-rs/canvas": "^1.0.10",
     "@nestjs/common": "^11.0.1",
     "@nestjs/core": "^11.0.1",
     "@nestjs/platform-express": "^11.0.1",
@@ -34,7 +35,9 @@
     "cookie-parser": "^1.4.7",
     "ioredis": "^6.0.0",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.1"
+    "rxjs": "^7.8.1",
+    "tesseract.js": "^7.0.0",
+    "unpdf": "^1.8.1"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.2.0",
@@ -84,7 +87,11 @@
       "!**/session.tokens.ts",
       "!**/storage.tokens.ts",
       "!**/s3-compatible.client.ts",
-      "!**/corbeille.tokens.ts"
+      "!**/corbeille.tokens.ts",
+      "!**/text-extractor.ts",
+      "!**/pdf-text.extractor.ts",
+      "!**/pdf-page-renderer.ts",
+      "!**/image-ocr.extractor.ts"
     ],
     "coverageDirectory": "../coverage",
     "coverageThreshold": {

@@ -2,12 +2,18 @@
 /**
  * Sync a docs/journal/*.md entry to Notion (readable layout).
  * Usage: node scripts/sync-journal-to-notion.mjs docs/journal/000-socle.md [--replace]
- * --replace : archive existing child pages with the same title, then recreate.
+ * --replace : archive existing pages with the same title, then recreate under the phase page.
  */
 
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  createNotionClient,
+  loadEnv,
+  phaseForTranche,
+  trancheNumber,
+} from './journal-notion-lib.mjs';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 loadEnv(resolve(root, '.env'));
@@ -33,22 +39,17 @@ const mdPath = resolve(root, fileArg);
 const markdown = readFileSync(mdPath, 'utf8');
 const titleMatch = markdown.match(/^#\s+(.+)$/m);
 const title = titleMatch ? titleMatch[1].trim() : basename(mdPath, '.md');
-
-const NOTION_VERSION = '2022-06-28';
-const headers = {
-  Authorization: `Bearer ${token}`,
-  'Notion-Version': NOTION_VERSION,
-  'Content-Type': 'application/json',
-};
-
-function loadEnv(path) {
-  if (!existsSync(path)) return;
-  for (const line of readFileSync(path, 'utf8').split('\n')) {
-    const m = line.match(/^([A-Z0-9_]+)=(.*)$/);
-    if (!m || process.env[m[1]]) continue;
-    process.env[m[1]] = m[2].trim();
-  }
+const n = trancheNumber(basename(mdPath));
+const phase = n === null ? null : phaseForTranche(n);
+if (!phase) {
+  console.error(
+    `No phase mapped for ${basename(mdPath)} — update docs/journal/phases.mjs`,
+  );
+  process.exit(1);
 }
+
+const api = createNotionClient(token);
+const { notion, appendBlocks, archivePagesNamed, ensurePhasePage } = api;
 
 function rt(content, extra = {}) {
   const chunks = [];
@@ -243,75 +244,12 @@ function mdToBlocks(md) {
   return blocks;
 }
 
-async function notion(path, method, body) {
-  const res = await fetch(`https://api.notion.com/v1${path}`, {
-    method,
-    headers,
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  const data = await res.json();
-  if (!res.ok) {
-    const err = new Error(data.message || res.statusText);
-    err.body = data;
-    throw err;
-  }
-  return data;
-}
+if (replace) await archivePagesNamed(title, new Set([parentId]));
 
-async function appendBlocks(pageId, blocks) {
-  for (let i = 0; i < blocks.length; i += 100) {
-    await notion(`/blocks/${pageId}/children`, 'PATCH', {
-      children: blocks.slice(i, i + 100),
-    });
-  }
-}
-
-async function archiveSameTitle() {
-  const search = await notion('/search', 'POST', {
-    query: title,
-    filter: { property: 'object', value: 'page' },
-    page_size: 20,
-  });
-  for (const page of search.results || []) {
-    const titleProp = Object.values(page.properties || {}).find(
-      (p) => p.type === 'title',
-    );
-    const t = titleProp?.title?.map((x) => x.plain_text).join('') || '';
-    if (t === title && page.id !== parentId) {
-      await notion(`/pages/${page.id}`, 'PATCH', { archived: true });
-      console.log(`Archived previous: ${page.id}`);
-    }
-  }
-}
-
-async function ensureParentIntro() {
-  const children = await notion(
-    `/blocks/${parentId}/children?page_size=5`,
-    'GET',
-  );
-  if ((children.results || []).length > 0) return;
-  await appendBlocks(parentId, [
-    block('callout', {
-      icon: { type: 'emoji', emoji: '📓' },
-      color: 'gray_background',
-      rich_text: rt(
-        'Journal de bord Ordo — une entrée par tranche. Source de vérité : `docs/journal/` dans le dépôt Git. Voix impersonnelle, pour un recruteur ou un entretien.',
-      ),
-    }),
-    block('paragraph', {
-      rich_text: rt(
-        'Ouvrir une sous-page ci-dessous pour une tranche (000 = socle, puis 001…).',
-      ),
-    }),
-  ]);
-}
-
-if (replace) await archiveSameTitle();
-await ensureParentIntro();
-
+const phasePageId = await ensurePhasePage(parentId, phase);
 const blocks = mdToBlocks(markdown);
 const page = await notion('/pages', 'POST', {
-  parent: { page_id: parentId },
+  parent: { page_id: phasePageId },
   properties: {
     title: {
       title: [{ type: 'text', text: { content: title.slice(0, 2000) } }],
@@ -320,5 +258,5 @@ const page = await notion('/pages', 'POST', {
 });
 
 await appendBlocks(page.id, blocks);
-console.log(`Synced: ${title}`);
+console.log(`Synced: ${title} → ${phase.title}`);
 console.log(page.url || `https://notion.so/${page.id.replace(/-/g, '')}`);

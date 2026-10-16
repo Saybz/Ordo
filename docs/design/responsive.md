@@ -16,8 +16,8 @@ Seuils Tailwind par défaut, rien de personnalisé :
 
 ## Cadre de l’app
 
-- **Navigation** : ordinateur = barre latérale avec libellés (`Sidebar`) ; tablette = rail d’icônes (libellé en `title` et `sr-only`) ; mobile = onglets en bas (`BottomNav`). Les entrées viennent d’une seule liste (`nav-items.ts`). Un dossier ou un détail Document garde « Mes documents » actif.
-- **Tiroir mobile** : ☰ à gauche du logo ouvre la barre latérale complète (`SidebarNav`, libellés visibles) — Corbeille en bas, Démarches plus tard. Les onglets restent à quatre écrans quotidiens ; toute nouvelle entrée de navigation va dans `SidebarNav`, donc apparaît partout.
+- **Navigation** : ordinateur = barre latérale avec libellés (`Sidebar`) ; tablette = rail d’icônes (libellé en `title` et `sr-only`) ; mobile = quatre onglets en bas (`BottomNav` : Accueil, Documents, Non lus, À vérifier). Favoris est dans le menu, pas dans les onglets. Les entrées viennent d’une seule liste (`nav-items.ts`). Un dossier ou un détail Document garde « Mes documents » actif. Récents n’est pas une entrée : on y arrive par « Voir tout » sur l’accueil.
+- **Tiroir mobile** : ☰ à gauche du logo ouvre la barre latérale complète (`SidebarNav`, libellés visibles) — Favoris avec les vues, section Démarches, Corbeille en bas.
 - **Barre du haut mobile** : ☰, logo, Importer en icône (`aria-label`), avatar = menu du compte (Se déconnecter). « Demander à Ordo » est masqué sous `md`.
 - **Marges de page** : `px-4` mobile, `px-6` tablette, `px-10` ordinateur ; `pb-28` en mobile pour ne pas passer sous les onglets.
 - **Titres de page** : `text-2xl` mobile, `text-3xl` dès `md`.

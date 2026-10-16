@@ -6,18 +6,23 @@ Assistant administratif personnel. L'application range les documents, signale ce
 
 Livré (`dev`) :
 
-- **Accueil** : alertes « À votre attention » et documents récents.
+- **Accueil** : alertes « À votre attention » (les plus urgentes d'abord, trois cartes) et documents récents.
 - **Bibliothèque** : « Mes documents » (racine) et Folders en arbre. Un Document a un seul Emplacement ; on le déplace ou on le copie (ADR 004).
-- **Document** : détail, import (PDF, PNG, JPEG, WebP, 20 Mo) vers MinIO, téléchargement par URL signée courte fournie par l'API.
-- **Favoris**, **À vérifier** (Documents avec une Alerte ouverte).
+- **Document** : détail en colonne de lecture (les pages d'un PDF se suivent, une image telle quelle ; une Alerte amène la page citée ; toucher une page ouvre une vue lecture avec zoom). Import (PDF, PNG, JPEG, WebP, 20 Mo) vers MinIO, téléchargement par URL signée courte fournie par l'API.
+- **Lecture** : après l'import, l'API extrait le texte (PDF natif, OCR des images et des pages PDF scannées), pose le Statut de lecture (`en analyse` → `prêt` / `illisible`), range le texte par page en base (non exposé au web, hors court extrait de recherche). Un Document `prêt` reçoit une Notice (type, résumé en deux phrases, quelques faits cités par une page) et peut recevoir jusqu'à trois Alertes tirées de ces pages. Un Document encore `illisible` peut être relu (`POST /documents/:id/relire`) depuis la fiche. Une Notice absente peut être posée à la demande (`POST /documents/:id/decrire`) ou en rattrapage pour tous les prêts sans Notice (`POST /documents/notices/rattraper`). La Notice n'apparaît pas dans les listes.
+- **Recherche** : la barre de « Mes documents » interroge l'API (`GET /documents/recherche`) sur toute la bibliothèque : texte lu (plein texte Postgres, sans accents), titre, nom de fichier. Si aucun mot ne correspond, les pages les plus proches par le sens. Résultat : Document + pages + court extrait. Pas de réponse rédigée.
+- **Demander à Ordo** : le champ de la barre du haut envoie une question (`POST /ask`). L'API choisit des extraits du User (hors Corbeille) par les mots, puis un modèle compatible « chat completions » répond en citant le Document et la page. Si aucun mot ne correspond, elle prend les pages les plus proches par le sens (embeddings). Sans extrait, pas d'appel au modèle.
+- **Favoris**, **À vérifier** (Documents avec une Alerte ouverte), **Non lus** (fiche pas encore ouverte, pastille « Nouveau »). **Récents** : page hors menu, depuis « Voir tout » sur l'accueil.
 - **Corbeille** : suppression d'un Document ou d'un Folder, restauration pendant 30 jours, puis destruction par un job d'ops (ADR 003).
+- **Comparaison** : deux Documents prêts avec Notice, écarts cités par page, lecture ponctuelle sans enregistrement.
+- **Démarche** : objectif nommé qui lie des Documents sans les ranger (ADR 005). Navigation (sidebar, rail, `/demarches`), page, ajout depuis la fiche ou depuis la page.
 - **Responsive** : ordinateur, tablette (rail), mobile (onglets + tiroir) — `docs/design/responsive.md`.
 
-Absent pour l'instant : OCR, IA (dont « Demander à Ordo »), entité Démarche, page Outils PDF, aperçu PDF intégré, recherche côté serveur (la recherche filtre la page affichée), comparaison.
+Absent pour l'instant : page Outils PDF.
 
 ## Stack
 
-Monorepo pnpm et Turborepo. `apps/web` Next.js. `apps/api` NestJS + Prisma (User, Document, Folder, Alerte) + auth sessions Redis. `packages/shared-types` pour les contrats. Postgres, MinIO et Redis via Docker ; seule l'API parle à MinIO (envoi, copie, URL signées, purge).
+Monorepo pnpm et Turborepo. `apps/web` Next.js. `apps/api` NestJS + Prisma (User, Document, Folder, Démarche, Alerte) + auth sessions Redis. `packages/shared-types` pour les contrats. Postgres, MinIO et Redis via Docker ; seule l'API parle à MinIO (envoi, copie, URL signées, purge).
 
 ## Interdits
 
@@ -34,7 +39,7 @@ Issues et specs vivent dans GitHub Issues (`Saybz/Ordo`), via `gh`. Voir `docs/a
 
 ### Domain docs
 
-Single-context : `GLOSSARY.md` à la racine, ADRs dans `docs/adr/` (001 monorepo, 002 sessions Redis, 003 cascade Folder et Corbeille, 004 emplacement unique). Voir `docs/agents/domain.md`.
+Single-context : `GLOSSARY.md` à la racine, ADRs dans `docs/adr/` (001 monorepo, 002 sessions Redis, 003 cascade Folder et Corbeille, 004 emplacement unique, 005 Démarche lie). Voir `docs/agents/domain.md`.
 
 ### Design
 

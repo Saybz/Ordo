@@ -1,5 +1,37 @@
 export const healthPath = 'health';
 
+export const askPath = 'ask';
+
+/** Bornes de `question` pour `POST /ask`, après `trim`. */
+export const askQuestionLength = { min: 2, max: 500 } as const;
+
+export type AskRequest = {
+  question: string;
+};
+
+/**
+ * Encadrent les mots trouvés dans `AskSource.excerpt`. Caractères à usage privé :
+ * ils n'apparaissent pas dans un texte lu, et le web les découpe sans HTML.
+ */
+export const askHighlightMarks = { start: '\uE000', end: '\uE001' } as const;
+
+/** Passage envoyé au modèle et affiché tel quel. Jamais le texte complet ni la clé de stockage. */
+export type AskSource = {
+  documentId: string;
+  title: string;
+  /** Chemin du Folder (« Logement / Bail »), `null` à la racine. */
+  location: string | null;
+  page: number;
+  /** Court extrait, mots trouvés entre `askHighlightMarks`. */
+  excerpt: string;
+};
+
+export type AskResponse = {
+  /** `null` quand le modèle n'a pas pu répondre : les passages restent affichés. */
+  answer: string | null;
+  sources: AskSource[];
+};
+
 export type HealthResponse = {
   status: 'ok';
 };
@@ -77,7 +109,43 @@ export const documentPaths = {
   download: (id: string) => `documents/${id}/download`,
   copy: (id: string) => `documents/${id}/copy`,
   aVerifier: 'documents/a-verifier',
+  nonLus: 'documents/non-lus',
+  ouvert: (id: string) => `documents/${id}/ouvert`,
+  relire: (id: string) => `documents/${id}/relire`,
+  decrire: (id: string) => `documents/${id}/decrire`,
+  redecrire: (id: string) => `documents/${id}/redecrire`,
+  comparer: (id: string) => `documents/${id}/comparer`,
+  ignorerFait: (id: string, factId: string) =>
+    `documents/${id}/faits/${factId}/ignorer`,
+  sansNotice: 'documents/sans-notice',
+  avecNotice: 'documents/avec-notice',
+  noticesRattraper: 'documents/notices/rattraper',
+  recherche: 'documents/recherche',
 } as const;
+
+/** Combien de Notices absentes le rattrapage a lancé. */
+export type NoticeRattrapageResponse = {
+  started: number;
+};
+
+/** Bornes de `q` pour `GET /documents/recherche?q=`, après `trim`. */
+export const documentSearchQueryLength = { min: 2, max: 200 } as const;
+
+/** Page où la recherche a trouvé le texte, avec un court extrait (pas le texte complet). */
+export type DocumentSearchPage = {
+  page: number;
+  excerpt: string;
+};
+
+/**
+ * Document actif du User qui correspond à la recherche (texte lu, titre ou nom de fichier).
+ * `pages` est vide si seuls le titre ou le nom de fichier correspondent.
+ */
+export type DocumentSearchResult = DocumentSummary & {
+  pages: DocumentSearchPage[];
+  /** Vrai quand aucun mot ne correspondait : le Document a été rapproché par le sens. */
+  byMeaning?: boolean;
+};
 
 /** `GET /documents?location=root` : seulement les Documents sans Folder. Sans paramètre : tous. */
 export type DocumentListLocation = 'root';
@@ -95,8 +163,72 @@ export type DocumentSummary = {
   originalFilename: string;
   /** Emplacement unique : null = racine « Mes documents ». */
   folderId: string | null;
+  /** Null tant que la fiche n'a pas été ouverte : pastille « Nouveau », vue Non lus. */
+  openedAt: string | null;
   createdAt: string;
   updatedAt: string;
+};
+
+/** Fait retenu dans une Notice. La page est celle du Document, à partir de 1. */
+export type NoticeFact = {
+  /** Présent une fois le fait enregistré. Sert à l'ignorer. */
+  id?: string;
+  label: string;
+  value: string;
+  page: number;
+};
+
+/**
+ * Ce que le Document est, une fois prêt. `null` tant qu'aucune Notice n'est posée.
+ * Pas le texte intégral des pages.
+ */
+export type DocumentNotice = {
+  type: string;
+  summary: string | null;
+  /** Change quand la Notice est remplacée. Sert à suivre « Décrire à nouveau ». */
+  updatedAt?: string;
+  facts: NoticeFact[];
+};
+
+/** Fiche : le résumé du Document plus sa Notice. Les listes restent un `DocumentSummary`. */
+export type DocumentDetail = DocumentSummary & {
+  notice: DocumentNotice | null;
+};
+
+/** Un côté d'un écart. `null` : rien de cité pour ce Document, sans dire qu'il ne l'a pas. */
+export type ComparisonSide = {
+  value: string;
+  page: number;
+};
+
+/** Écart entre les deux Documents, dans l'ordre de la demande. */
+export type ComparisonLine = {
+  label: string;
+  first: ComparisonSide | null;
+  second: ComparisonSide | null;
+};
+
+/** Les deux Documents comparés. Le premier est celui d'où part la demande. */
+export type ComparisonDocument = {
+  id: string;
+  title: string;
+  /** Type de la Notice. */
+  type: string;
+  mimeType: string;
+};
+
+/**
+ * Lecture ponctuelle de deux Documents. Rien n'est enregistré.
+ * `lines` vide : aucun écart cité.
+ */
+export type Comparison = {
+  documents: [ComparisonDocument, ComparisonDocument];
+  lines: ComparisonLine[];
+};
+
+/** Le second Document. Le premier est l'identifiant du chemin. */
+export type CompareDocumentsRequest = {
+  documentId: string;
 };
 
 export type DocumentDownloadResponse = {
@@ -139,12 +271,18 @@ export const alertePaths = {
   dismiss: (id: string) => `alertes/${id}/dismiss`,
 } as const;
 
+/** `urgente` : date limite ou somme encore due. `a_noter` : fait utile, sans échéance. */
+export type AlertePriority = 'urgente' | 'a_noter';
+
 /** Alerte exposée au client — cite Document + page, pas de jugement juridique. */
 export type AlerteSummary = {
   id: string;
   documentId: string;
   page: number;
   message: string;
+  priority: AlertePriority;
+  /** Date limite `AAAA-MM-JJ`, seulement pour une urgente. */
+  dueOn: string | null;
   dismissedAt: string | null;
   createdAt: string;
 };
@@ -153,4 +291,58 @@ export type CreateAlerteRequest = {
   documentId: string;
   page: number;
   message: string;
+  priority?: AlertePriority;
+  dueOn?: string | null;
+};
+
+export const demarchePaths = {
+  root: 'demarches',
+  byId: (id: string) => `demarches/${id}`,
+  documents: (id: string) => `demarches/${id}/documents`,
+  document: (id: string, documentId: string) =>
+    `demarches/${id}/documents/${documentId}`,
+} as const;
+
+/** Seul l'utilisateur pose cet état. Une date limite dépassée ne le change pas. */
+export type DemarcheState = 'en_cours' | 'terminee';
+
+/** Démarche en liste : pas les Documents ni les Alertes. */
+export type DemarcheSummary = {
+  id: string;
+  name: string;
+  /** Date limite `AAAA-MM-JJ`, ou null si aucune. */
+  dueOn: string | null;
+  state: DemarcheState;
+  updatedAt: string;
+};
+
+/** Document lié à une Démarche, avec la date d'ajout (ordre d'affichage). */
+export type DemarcheDocumentSummary = DocumentSummary & {
+  addedAt: string;
+};
+
+/**
+ * Détail : la Démarche, ses Documents hors Corbeille (ordre d'ajout),
+ * et les Alertes ouvertes de ces Documents.
+ */
+export type DemarcheDetail = DemarcheSummary & {
+  documents: DemarcheDocumentSummary[];
+  alertes: AlerteSummary[];
+};
+
+export type CreateDemarcheRequest = {
+  name: string;
+  /** Date limite `AAAA-MM-JJ`. Absente ou null = pas de date. */
+  dueOn?: string | null;
+};
+
+/** Au moins un champ. `dueOn: null` efface la date limite. */
+export type UpdateDemarcheRequest = {
+  name?: string;
+  dueOn?: string | null;
+  state?: DemarcheState;
+};
+
+export type AddDemarcheDocumentRequest = {
+  documentId: string;
 };
