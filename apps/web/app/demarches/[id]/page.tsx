@@ -48,7 +48,7 @@ import { useWhen } from '@/lib/use-when';
 const menuIconClass = 'h-4 w-4 shrink-0';
 
 const btnSecondary =
-  'inline-flex items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 py-2 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] disabled:opacity-60';
+  'inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 py-2 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] disabled:cursor-not-allowed disabled:opacity-60';
 
 export default function DemarchePage() {
   const { user } = useAuth();

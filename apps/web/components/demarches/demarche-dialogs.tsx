@@ -7,10 +7,84 @@ const inputClass =
   'w-full rounded-xl border border-[var(--border-default)] bg-[var(--background-subtle)] px-4 py-2.5 text-sm outline-none focus:border-[var(--text-brand)]';
 
 const btnPrimary =
-  'rounded-xl bg-[var(--action-primary)] px-4 py-2.5 text-sm font-medium text-[var(--text-on-brand)] hover:bg-[var(--action-primary-hover)] disabled:opacity-60';
+  'cursor-pointer rounded-xl bg-[var(--action-primary)] px-4 py-2.5 text-sm font-medium text-[var(--text-on-brand)] hover:bg-[var(--action-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60';
 
 const btnSecondary =
-  'rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-4 py-2.5 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]';
+  'cursor-pointer rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-4 py-2.5 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]';
+
+type CreateDemarcheDialogProps = {
+  open: boolean;
+  onClose: () => void;
+  onConfirm: (name: string) => Promise<void>;
+};
+
+function CreateDemarcheDialogBody({
+  onClose,
+  onConfirm,
+}: Omit<CreateDemarcheDialogProps, 'open'>) {
+  const [value, setValue] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    const trimmed = value.trim();
+    if (!trimmed) {
+      setError('Le nom est obligatoire.');
+      return;
+    }
+    setPending(true);
+    setError(null);
+    try {
+      await onConfirm(trimmed);
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erreur');
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <Modal open title="Nouvelle démarche" onClose={onClose}>
+      <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+        <label className="block text-sm text-[var(--text-secondary)]">
+          Nom
+          <input
+            className={`${inputClass} mt-1.5`}
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            placeholder="ex. Déclarer les impôts 2026"
+            autoComplete="off"
+            maxLength={200}
+            autoFocus
+          />
+        </label>
+        {error ? (
+          <p className="text-sm text-[var(--status-error)]" role="alert">
+            {error}
+          </p>
+        ) : null}
+        <div className="flex justify-end gap-2 pt-2">
+          <button type="button" className={btnSecondary} onClick={onClose}>
+            Annuler
+          </button>
+          <button type="submit" className={btnPrimary} disabled={pending}>
+            {pending ? 'Création…' : 'Créer'}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+export function CreateDemarcheDialog({
+  open,
+  ...rest
+}: CreateDemarcheDialogProps) {
+  if (!open) return null;
+  return <CreateDemarcheDialogBody {...rest} />;
+}
 
 type RenameDemarcheDialogProps = {
   open: boolean;
@@ -205,7 +279,7 @@ function DeleteDemarcheDialogBody({
           <button
             type="button"
             onClick={() => void confirm()}
-            className="rounded-xl bg-[var(--status-error)] px-4 py-2.5 text-sm font-medium text-white hover:opacity-90 disabled:opacity-60"
+            className="cursor-pointer rounded-xl bg-[var(--status-error)] px-4 py-2.5 text-sm font-medium text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
             disabled={pending}
           >
             {pending ? 'Suppression…' : 'Supprimer'}
