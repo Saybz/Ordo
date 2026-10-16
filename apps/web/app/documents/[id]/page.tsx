@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { Suspense, useCallback, useRef, useState, type ReactNode } from 'react';
 import {
   Download,
+  Flag,
   GitCompare,
   RefreshCw,
   Sparkles,
@@ -13,6 +14,7 @@ import {
 } from 'lucide-react';
 import type { AlerteSummary, DocumentDetail } from '@ordo/shared-types';
 import { useAuth } from '@/components/auth-provider';
+import { AddToDemarchePicker } from '@/components/demarches/add-to-demarche-picker';
 import { ComparePicker } from '@/components/documents/compare-picker';
 import { DeleteDocumentDialog } from '@/components/documents/delete-document-dialog';
 import { DocumentNoticeBand } from '@/components/documents/document-notice-band';
@@ -81,6 +83,7 @@ export default function DocumentDetailPage() {
   const [describePending, setDescribePending] = useState(false);
   const [describeError, setDescribeError] = useState<string | null>(null);
   const [compareOpen, setCompareOpen] = useState(false);
+  const [demarcheOpen, setDemarcheOpen] = useState(false);
   const [redescribePending, setRedescribePending] = useState(false);
   const [redescribeError, setRedescribeError] = useState<string | null>(null);
   const [ignoringFactId, setIgnoringFactId] = useState<string | null>(null);
@@ -423,16 +426,30 @@ export default function DocumentDetailPage() {
               ) : null}
             </div>
           ) : null}
-          {doc.readingStatus === 'pret' && doc.notice ? (
+          <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => setCompareOpen(true)}
+              onClick={() => setDemarcheOpen(true)}
               className="inline-flex h-10 w-fit cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]"
             >
-              <GitCompare aria-hidden className="h-4 w-4" strokeWidth={1.75} />
-              Comparer avec…
+              <Flag aria-hidden className="h-4 w-4" strokeWidth={1.75} />
+              Ajouter à une Démarche…
             </button>
-          ) : null}
+            {doc.readingStatus === 'pret' && doc.notice ? (
+              <button
+                type="button"
+                onClick={() => setCompareOpen(true)}
+                className="inline-flex h-10 w-fit cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]"
+              >
+                <GitCompare
+                  aria-hidden
+                  className="h-4 w-4"
+                  strokeWidth={1.75}
+                />
+                Comparer avec…
+              </button>
+            ) : null}
+          </div>
 
           <div
             className={
@@ -476,17 +493,28 @@ export default function DocumentDetailPage() {
       )}
 
       {doc ? (
-        <ComparePicker
-          open={compareOpen}
-          excludeId={doc.id}
-          onClose={() => setCompareOpen(false)}
-          onPick={(otherId) => {
-            setCompareOpen(false);
-            router.push(
-              `/documents/${doc.id}/comparer?avec=${encodeURIComponent(otherId)}`,
-            );
-          }}
-        />
+        <>
+          <AddToDemarchePicker
+            open={demarcheOpen}
+            documentId={doc.id}
+            documentTitle={doc.title}
+            onClose={() => setDemarcheOpen(false)}
+            onOpenDemarche={(demarcheId) =>
+              router.push(`/demarches/${demarcheId}`)
+            }
+          />
+          <ComparePicker
+            open={compareOpen}
+            excludeId={doc.id}
+            onClose={() => setCompareOpen(false)}
+            onPick={(otherId) => {
+              setCompareOpen(false);
+              router.push(
+                `/documents/${doc.id}/comparer?avec=${encodeURIComponent(otherId)}`,
+              );
+            }}
+          />
+        </>
       ) : null}
 
       {deleting && doc ? (

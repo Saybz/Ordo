@@ -15,7 +15,7 @@ Livré (`dev`) :
 - **Favoris**, **À vérifier** (Documents avec une Alerte ouverte), **Non lus** (fiche pas encore ouverte, pastille « Nouveau »). **Récents** : page hors menu, depuis « Voir tout » sur l'accueil.
 - **Corbeille** : suppression d'un Document ou d'un Folder, restauration pendant 30 jours, puis destruction par un job d'ops (ADR 003).
 - **Comparaison** : deux Documents prêts avec Notice, écarts cités par page, lecture ponctuelle sans enregistrement.
-- **Démarche** : objectif nommé qui lie des Documents sans les ranger (ADR 005). Navigation (sidebar, rail, `/demarches`) et page ; ajout de Documents depuis la fiche / la page à venir (#68).
+- **Démarche** : objectif nommé qui lie des Documents sans les ranger (ADR 005). Navigation (sidebar, rail, `/demarches`), page, ajout depuis la fiche ou depuis la page.
 - **Responsive** : ordinateur, tablette (rail), mobile (onglets + tiroir) — `docs/design/responsive.md`.
 
 Absent pour l'instant : page Outils PDF.

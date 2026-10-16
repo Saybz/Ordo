@@ -8,11 +8,13 @@ import {
   CheckCircle2,
   MoreHorizontal,
   Pencil,
+  Plus,
   RotateCcw,
   Trash2,
 } from 'lucide-react';
 import type { DemarcheDetail, FolderSummary } from '@ordo/shared-types';
 import { useAuth } from '@/components/auth-provider';
+import { AddDocumentsToDemarchePicker } from '@/components/demarches/add-documents-to-demarche-picker';
 import {
   DeleteDemarcheDialog,
   DueOnDemarcheDialog,
@@ -46,7 +48,7 @@ import { useWhen } from '@/lib/use-when';
 const menuIconClass = 'h-4 w-4 shrink-0';
 
 const btnSecondary =
-  'inline-flex items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 py-2 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] disabled:opacity-60';
+  'inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 py-2 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] disabled:cursor-not-allowed disabled:opacity-60';
 
 export default function DemarchePage() {
   const { user } = useAuth();
@@ -126,6 +128,7 @@ function DemarcheBody({
   const [dialog, setDialog] = useState<'rename' | 'dueOn' | 'delete' | null>(
     null,
   );
+  const [addDocsOpen, setAddDocsOpen] = useState(false);
 
   async function onDismiss(alerteId: string) {
     try {
@@ -282,9 +285,19 @@ function DemarcheBody({
       ) : null}
 
       <section>
-        <h2 className="mb-3 text-sm font-medium tracking-wide text-[var(--text-tertiary)] uppercase">
-          Documents
-        </h2>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-medium tracking-wide text-[var(--text-tertiary)] uppercase">
+            Documents
+          </h2>
+          <button
+            type="button"
+            className={btnSecondary}
+            onClick={() => setAddDocsOpen(true)}
+          >
+            <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+            Ajouter des documents
+          </button>
+        </div>
         <DocumentsTable
           documents={detail.documents}
           emptyMessage="Aucun document dans cette démarche."
@@ -306,6 +319,17 @@ function DemarcheBody({
           )}
         />
       </section>
+
+      <AddDocumentsToDemarchePicker
+        open={addDocsOpen}
+        demarcheId={detail.id}
+        demarcheName={detail.name}
+        linkedIds={new Set(detail.documents.map((d) => d.id))}
+        onClose={() => setAddDocsOpen(false)}
+        onAdded={async () => {
+          onDetailChange(await getDemarche(detail.id));
+        }}
+      />
 
       <RenameDemarcheDialog
         open={dialog === 'rename'}

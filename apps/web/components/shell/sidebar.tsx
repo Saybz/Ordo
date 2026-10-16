@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { DemarcheSummary } from '@ordo/shared-types';
+import { CreateDemarcheSidebarButton } from '@/components/demarches/create-demarche-sidebar-button';
 import { DemarcheDueDot } from '@/components/shell/demarche-due-dot';
 import {
   CORBEILLE_ITEM,
@@ -148,9 +149,15 @@ function DemarchesSection({
           rail ? 'hidden flex-col gap-1 lg:flex' : 'flex flex-col gap-1'
         }
       >
-        <p className="px-3 pt-1 pb-0.5 text-[10px] font-medium tracking-wide text-[var(--text-tertiary)] uppercase">
-          Démarches
-        </p>
+        <div className="group flex items-center gap-1 px-2 pt-1 pb-0.5">
+          <p className="min-w-0 flex-1 px-1 text-[10px] font-medium tracking-wide text-[var(--text-tertiary)] uppercase">
+            Démarches
+          </p>
+          <CreateDemarcheSidebarButton
+            alwaysVisible={variant === 'full'}
+            onNavigate={onNavigate}
+          />
+        </div>
         {demarches.map((demarche) => {
           const href = `/demarches/${demarche.id}`;
           const active = pathname === href;
