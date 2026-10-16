@@ -10,14 +10,14 @@ _Avoid_: File (terme produit), Fichier (dans l'UI et le glossaire)
 
 **Folder**:
 Conteneur créé par l'utilisateur pour ranger des Documents. Les Folders forment un arbre (un Folder peut avoir un Folder parent). Lister un Folder ne montre que les Documents rangés directement dedans (pas le sous-arbre). Supprimer un Folder cascade sur ses sous-Folders ; tous les Documents de ce sous-arbre partent en Corbeille.
-_Avoid_: Favoris, À vérifier, Non lus, Récents, Démarche (ce ne sont pas des Folders ; pas d'entité Démarche en MVP)
+_Avoid_: Favoris, À vérifier, Non lus, Récents, Démarche (ce ne sont pas des Folders)
 
 **Emplacement**:
 Endroit unique où un Document est rangé : la racine de la bibliothèque (« Mes documents ») ou un seul Folder. Déplacer un Document change son Emplacement ; il quitte l'ancien. Importer depuis un Folder range le Document dans ce Folder uniquement. Favoris, À vérifier, Non lus et Récents montrent des Documents quel que soit leur Emplacement.
 _Avoid_: lien, attacher, « dans plusieurs dossiers »
 
 **Copie**:
-Nouveau Document créé à partir d'un autre, avec son propre contenu et son propre Emplacement. Il garde le titre, le Statut de lecture et la Notice, mais ni le Favori, ni les Alertes, ni l'ouverture : la Copie est Non lue. Modifier ou supprimer l'un ne touche pas l'autre. C'est la seule façon d'avoir « le même papier » dans deux Folders.
+Nouveau Document créé à partir d'un autre, avec son propre contenu et son propre Emplacement. Il garde le titre, le Statut de lecture et la Notice, mais ni le Favori, ni les Alertes, ni les Démarches, ni l'ouverture : la Copie est Non lue. Modifier ou supprimer l'un ne touche pas l'autre. C'est la seule façon d'avoir « le même papier » dans deux Folders.
 _Avoid_: raccourci, alias, lien
 
 **Corbeille**:
@@ -56,12 +56,16 @@ _Avoid_: Analyse, En analyse
 Lecture de deux Documents prêts qui ont une Notice : les écarts concrets entre eux, chaque côté cité par sa page. Elle se consulte puis se quitte, sans être rangée et sans poser d'Alerte.
 _Avoid_: Recherche, Demander à Ordo, page Outils
 
+**Démarche**:
+Objectif nommé que l'utilisateur mène (« Déclarer les impôts 2026 »). Elle rassemble des Documents sans les déplacer ; un Document peut être dans plusieurs. Elle peut avoir une date limite, posée par l'utilisateur. Elle est en cours ou terminée ; seul l'utilisateur la termine ou la rouvre. Elle montre les Alertes ouvertes de ses Documents sans en posséder. La supprimer ne touche aucun Document.
+_Avoid_: Folder, dossier, Emplacement, tâche, projet
+
 **Alerte**:
 Signal lié à un Document et à une page, posé à la lecture ou à la main. Priorité `urgente` quand la page donne une date limite ou une somme encore due, `a_noter` quand elle demande un geste précis sans montant ni date. Une clause générale n'est pas une Alerte. Tant qu'elle est ouverte, le Document apparaît dans « À vérifier ». L'accueil montre d'abord les urgentes, de la date limite la plus proche à la plus lointaine. Elle se ferme par dismiss manuel. Une nouvelle lecture du Document remplace ses Alertes ouvertes quand le modèle a répondu clairement. Elle ne dit pas qu'une clause est illégale.
 _Avoid_: notification générique, warning UI sans source, score de priorité
 
 **Isolation**:
-Chaque User ne voit et ne modifie que ses propres Documents, Folders, Alertes et Notices. Pas de partage en MVP.
+Chaque User ne voit et ne modifie que ses propres Documents, Folders, Démarches, Alertes et Notices. Pas de partage en MVP.
 _Avoid_: workspace partagé, organisation multi-utilisateur
 
 **Statut de lecture**:
@@ -69,5 +73,5 @@ _Avoid_: workspace partagé, organisation multi-utilisateur
 _Avoid_: À vérifier, Non lu
 
 **User**:
-Personne propriétaire de ses Documents et Folders. S'authentifie avec email et mot de passe. A un `displayName` à l'inscription. L'inscription est ouverte (self-register) ; la vérification d'email n'est pas requise en MVP.
+Personne propriétaire de ses Documents, Folders et Démarches. S'authentifie avec email et mot de passe. A un `displayName` à l'inscription. L'inscription est ouverte (self-register) ; la vérification d'email n'est pas requise en MVP.
 _Avoid_: Compte Particulier, Client, Account

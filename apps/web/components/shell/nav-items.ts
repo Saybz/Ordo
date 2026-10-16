@@ -1,5 +1,6 @@
 import {
   Clock,
+  Flag,
   Folder,
   Inbox,
   LayoutGrid,
@@ -68,6 +69,16 @@ export const NAV_ITEMS: ReadonlyArray<NavItem> = [
 
 /** Onglets mobile : le quotidien. Favoris et Corbeille restent dans le tiroir. */
 export const TAB_ITEMS = NAV_ITEMS.filter((item) => item.tab);
+
+/**
+ * Rail tablette : icône vers `/demarches`.
+ * Ordinateur et tiroir : la section liste les Démarches en cours (voir `SidebarNav`).
+ */
+export const DEMARCHE_ITEM: NavItem = {
+  href: '/demarches',
+  label: 'Démarches',
+  icon: Flag,
+};
 
 /** En bas de la barre latérale (maquette) ; sur mobile, dans le tiroir. */
 export const CORBEILLE_ITEM: NavItem = {

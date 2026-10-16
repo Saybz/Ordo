@@ -73,6 +73,8 @@ Les phases sont définies dans [`phases.mjs`](./phases.mjs) (miroir Notion : une
 | [030-decrire-a-nouveau.md](./030-decrire-a-nouveau.md)     | Décrire à nouveau une Notice                             | [#59](https://github.com/Saybz/Ordo/issues/59) |
 | [031-comparaison-api.md](./031-comparaison-api.md)         | Comparer deux Documents : écarts cités                   | [#63](https://github.com/Saybz/Ordo/issues/63) |
 | [032-comparaison-vue.md](./032-comparaison-vue.md)         | Afficher la Comparaison                                  | [#64](https://github.com/Saybz/Ordo/issues/64) |
+| [033-demarche-api.md](./033-demarche-api.md)               | Démarche : entité et API                                 | [#66](https://github.com/Saybz/Ordo/issues/66) |
+| [034-demarche-nav.md](./034-demarche-nav.md)               | Démarche : navigation et page                            | [#67](https://github.com/Saybz/Ordo/issues/67) |
 
 ## Template
 

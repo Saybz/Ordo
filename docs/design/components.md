@@ -6,10 +6,10 @@ Référence visuelle : screenshots dans `screens/` + liens dans `figma.md`. Pas 
 
 - **Top Bar** : logo Ordo + pastille marque · champ « Demander à Ordo… » (question → `/demander`, masqué sous `md`) · bouton **Importer** (upload) · `displayName` + avatar = menu du compte (Se déconnecter) · mobile : ☰ à gauche du logo ouvre le **tiroir**
 - **Bandeau** (`ToastProvider`, hors maquette) : message court en bas d’écran, 6 s, action optionnelle (« Annuler » après suppression, « Ouvrir » après restauration) ; au-dessus des onglets en mobile
-- **Sidebar** : Accueil · Mes documents · Non lus (compteur de Documents) · À vérifier (compteur d’Alertes ouvertes, pas de Documents) · Favoris · (plus tard) Démarches · Corbeille en bas — rail d’icônes en tablette. Mobile : les quatre premiers en onglets ; Favoris dans le tiroir. Récents hors menu (`/recents`, lien « Voir tout » de l’accueil).
+- **Sidebar** : Accueil · Mes documents · Non lus (compteur de Documents) · À vérifier (compteur d’Alertes ouvertes, pas de Documents) · Favoris · section **Démarches** (en cours, date la plus proche d’abord, point rouge / orange) · lien « Toutes les démarches » · Corbeille en bas — rail d’icônes en tablette (icône Flag + point agrégé). Mobile : les quatre premiers en onglets ; Favoris et Démarches dans le tiroir. Récents hors menu (`/recents`, lien « Voir tout » de l’accueil).
 - **Bottom Nav** (mobile, hors maquette) : 4 écrans quotidiens en onglets, badge sur À vérifier — barre flottante (marges 12 px, 384 px max centrée, `rounded-3xl`, ombre, fond légèrement translucide), onglet actif en pastille teintée et icône pleine, libellé court « Documents » — voir `responsive.md`
-- **Tiroir** (mobile, hors maquette) : la Sidebar complète avec libellés (même composant `SidebarNav`), depuis la gauche ; Corbeille en bas, Démarches plus tard
-- **Item sidebar** : icône + label · actif (fond teinté) · badge numérique · hover + menu `…` sur items démarches
+- **Tiroir** (mobile, hors maquette) : la Sidebar complète avec libellés (même composant `SidebarNav`), depuis la gauche ; Démarches puis Corbeille en bas
+- **Item sidebar** : icône + label · actif (fond teinté) · badge numérique
 
 ## Accueil
 
@@ -58,6 +58,14 @@ Référence visuelle : screenshots dans `screens/` + liens dans `figma.md`. Pas 
 - Ligne : icône, titre, « Dans {Folder d’origine | Mes documents} », délai avant destruction, bouton **Restaurer** (icône seule en mobile)
 - Vide : « La Corbeille est vide. » · pas de destruction manuelle depuis le web
 - Pas de panneau « analyse à venir » sur la fiche. Les métadonnées affichées sont celles de la ligne sous le titre.
+
+## Démarches (#67, hors maquette)
+
+- Section sidebar / tiroir : en cours seulement, point rouge si date dépassée (`--status-error`), orange à ≤ 7 jours (`--status-warning-accent`), libellé au survol et pour le lecteur d’écran. Pas de compteur. Lien « Toutes les démarches ».
+- Rail tablette : une icône Flag vers `/demarches`, même point agrégé.
+- `/demarches` : en cours puis terminées ; ligne = nom + « Date limite dans N jours » / « dépassée… » / « Sans date limite ».
+- Page Démarche : fil « ← Démarches », nom + point, date relative, **Terminer** / **Rouvrir**, menu ⋮ (Renommer, Date limite…, Supprimer avec confirmation : aucun Document n’est touché). Alertes ouvertes en cartes Finding. Documents en lignes habituelles (Emplacement en sous-titre), ⋮ **Retirer de la démarche** sans confirmation. Ajout de Documents : tranche suivante (#68).
+- Rien sur l’accueil. Onglets mobiles inchangés.
 
 ## États
 

@@ -1,0 +1,3 @@
+# ADR 005 — Une Démarche lie, elle ne range pas
+
+Une Démarche est un objectif nommé (« Déclarer les impôts 2026 ») qui rassemble des Documents sans les déplacer. Le Document garde son Emplacement unique (ADR 004) ; le lien est plusieurs-à-plusieurs, avec la date d'ajout. Supprimer la Démarche, ou en retirer un Document, ne touche aucun Document : pas de cascade vers la Corbeille. Une Copie ne reprend pas les liens. Un Document en Corbeille disparaît du détail de la Démarche et revient s'il est restauré ; sa destruction retire le lien. Ranger dans un Folder a été écarté : l'utilisateur lisait ça comme un second Emplacement, alors qu'une Démarche n'est pas un dossier.

@@ -472,6 +472,8 @@ describe('DocumentsService', () => {
       expect(reading.copyPages).toHaveBeenCalledWith('d1', result.id);
       expect(notices.copy).toHaveBeenCalledWith('u1', 'd1', result.id);
       expect(reading.schedule).not.toHaveBeenCalled();
+      // ADR 005 : une Copie ne reprend pas les Démarches.
+      expect(lastCreatedData()).not.toHaveProperty('demarches');
     });
 
     it('schedules reading when the source is still en_analyse', async () => {

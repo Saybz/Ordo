@@ -26,4 +26,10 @@ describe('isNavItemActive', () => {
     assert.equal(isNavItemActive('/favoris', '/favoris'), true);
     assert.equal(isNavItemActive('/a-verifier', '/favoris'), false);
   });
+
+  it('keeps Démarches active on the list and on a Demarche page', () => {
+    assert.equal(isNavItemActive('/demarches', '/demarches'), true);
+    assert.equal(isNavItemActive('/demarches', '/demarches/m1'), true);
+    assert.equal(isNavItemActive('/demarches', '/documents'), false);
+  });
 });
