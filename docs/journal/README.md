@@ -75,6 +75,7 @@ Les phases sont définies dans [`phases.mjs`](./phases.mjs) (miroir Notion : une
 | [032-comparaison-vue.md](./032-comparaison-vue.md)         | Afficher la Comparaison                                  | [#64](https://github.com/Saybz/Ordo/issues/64) |
 | [033-demarche-api.md](./033-demarche-api.md)               | Démarche : entité et API                                 | [#66](https://github.com/Saybz/Ordo/issues/66) |
 | [034-demarche-nav.md](./034-demarche-nav.md)               | Démarche : navigation et page                            | [#67](https://github.com/Saybz/Ordo/issues/67) |
+| [035-demarche-ajouter.md](./035-demarche-ajouter.md)       | Démarche : ajouter des Documents                         | [#68](https://github.com/Saybz/Ordo/issues/68) |
 
 ## Template
 

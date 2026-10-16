@@ -38,6 +38,16 @@ export function deleteDemarche(id: string): Promise<void> {
   return apiFetch<void>(demarchePaths.byId(id), { method: 'DELETE' });
 }
 
+export function addDemarcheDocument(
+  demarcheId: string,
+  documentId: string,
+): Promise<DemarcheDetail> {
+  return apiFetch<DemarcheDetail>(demarchePaths.documents(demarcheId), {
+    method: 'POST',
+    body: { documentId },
+  });
+}
+
 export function removeDemarcheDocument(
   demarcheId: string,
   documentId: string,

@@ -64,7 +64,8 @@ Référence visuelle : screenshots dans `screens/` + liens dans `figma.md`. Pas 
 - Section sidebar / tiroir : en cours seulement, point rouge si date dépassée (`--status-error`), orange à ≤ 7 jours (`--status-warning-accent`), libellé au survol et pour le lecteur d’écran. Pas de compteur. Lien « Toutes les démarches ».
 - Rail tablette : une icône Flag vers `/demarches`, même point agrégé.
 - `/demarches` : en cours puis terminées ; ligne = nom + « Date limite dans N jours » / « dépassée… » / « Sans date limite ».
-- Page Démarche : fil « ← Démarches », nom + point, date relative, **Terminer** / **Rouvrir**, menu ⋮ (Renommer, Date limite…, Supprimer avec confirmation : aucun Document n’est touché). Alertes ouvertes en cartes Finding. Documents en lignes habituelles (Emplacement en sous-titre), ⋮ **Retirer de la démarche** sans confirmation. Ajout de Documents : tranche suivante (#68).
+- Page Démarche : fil « ← Démarches », nom + point, date relative, **Terminer** / **Rouvrir**, menu ⋮ (Renommer, Date limite…, Supprimer avec confirmation : aucun Document n’est touché). Alertes ouvertes en cartes Finding. Documents en lignes habituelles (Emplacement en sous-titre), **Ajouter des documents** (recherche par titre, déjà présents signalés), ⋮ **Retirer de la démarche** sans confirmation.
+- Fiche Document : **Ajouter à une Démarche…** — fenêtre avec les en cours (déjà liées cochées), champ **Nouvelle démarche**, bandeau après ajout avec lien vers la Démarche.
 - Rien sur l’accueil. Onglets mobiles inchangés.
 
 ## États
