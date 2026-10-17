@@ -14,6 +14,7 @@ const docRow = {
   originalFilename: 'avis.pdf',
   folderId: null,
   openedAt: null,
+  source: 'manuel' as const,
   createdAt: at,
   updatedAt: at,
 };

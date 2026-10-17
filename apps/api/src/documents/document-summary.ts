@@ -1,4 +1,8 @@
-import type { DocumentSummary, ReadingStatus } from '@ordo/shared-types';
+import type {
+  DocumentSource,
+  DocumentSummary,
+  ReadingStatus,
+} from '@ordo/shared-types';
 
 export type DocumentRow = {
   id: string;
@@ -10,6 +14,7 @@ export type DocumentRow = {
   originalFilename: string;
   folderId: string | null;
   openedAt: Date | null;
+  source: DocumentSource;
   createdAt: Date;
   updatedAt: Date;
   rangement?: { dismissedAt: Date | null } | null;
@@ -32,6 +37,7 @@ export function toDocumentSummary(document: DocumentRow): DocumentSummary {
     originalFilename: document.originalFilename,
     folderId: document.folderId,
     openedAt: document.openedAt ? document.openedAt.toISOString() : null,
+    source: document.source,
     createdAt: document.createdAt.toISOString(),
     updatedAt: document.updatedAt.toISOString(),
     ...(document.rangement !== undefined

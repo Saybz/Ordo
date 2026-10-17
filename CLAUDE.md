@@ -16,6 +16,7 @@ Livré (`dev`) :
 - **Corbeille** : suppression d'un Document ou d'un Folder, restauration pendant 30 jours, puis destruction par un job d'ops (ADR 003).
 - **Comparaison** : deux Documents prêts avec Notice, écarts cités par page, lecture ponctuelle sans enregistrement.
 - **Démarche** : objectif nommé qui lie des Documents sans les ranger (ADR 005). Navigation (sidebar, rail, `/demarches`), page, ajout depuis la fiche ou depuis la page.
+- **Boîte** : menu du compte, `/boite`. Connexion Gmail en lecture seule (ADR 006). Le jeton est chiffré dans l'API ; le web ne voit que l'adresse. **Relever les pièces jointes** (`POST /boites/relever`) dépose PDF/images à la racine, Non lus, pastille « Mail » ; les messages déjà vus sont mémorisés dans Ordo.
 - **Responsive** : ordinateur, tablette (rail), mobile (onglets + tiroir) — `docs/design/responsive.md`.
 
 Absent pour l'instant : page Outils PDF.

@@ -49,9 +49,17 @@ export const JOURNAL_PHASES = [
     id: 'phase-5-rangement',
     title: 'Phase 5 — Rangement proposé à l’import',
     from: 36,
-    to: 99,
+    to: 38,
     blurb:
       'Ordo propose un Folder après la lecture ; l’utilisateur accepte, choisit ailleurs ou écarte (#72).',
+  },
+  {
+    id: 'phase-6-boite',
+    title: 'Phase 6 — Boîte Gmail',
+    from: 39,
+    to: 99,
+    blurb:
+      'Connexion Gmail en lecture seule, jeton chiffré, puis relevé des pièces jointes.',
   },
 ];
 

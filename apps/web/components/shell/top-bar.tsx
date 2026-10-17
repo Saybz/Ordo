@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
-import { CirclePlus, LogOut, Menu, Sparkles } from 'lucide-react';
+import { CirclePlus, LogOut, Mail, Menu, Sparkles } from 'lucide-react';
 import { AskHistoryField } from '@/components/ask/ask-history-field';
 import { useAuth } from '@/components/auth-provider';
 import { ImportButton } from '@/components/documents/import-button';
@@ -110,6 +110,11 @@ export function TopBar({ onUploaded, onOpenMenu }: TopBarProps) {
           ),
         }}
         items={[
+          {
+            label: 'Boîte mail',
+            icon: <Mail className="h-4 w-4 shrink-0" aria-hidden />,
+            onSelect: () => router.push('/boite'),
+          },
           {
             label: 'Se déconnecter',
             icon: <LogOut className="h-4 w-4 shrink-0" aria-hidden />,

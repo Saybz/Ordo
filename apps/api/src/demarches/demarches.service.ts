@@ -84,6 +84,7 @@ export class DemarchesService {
                 originalFilename: true,
                 folderId: true,
                 openedAt: true,
+                source: true,
                 createdAt: true,
                 updatedAt: true,
               },

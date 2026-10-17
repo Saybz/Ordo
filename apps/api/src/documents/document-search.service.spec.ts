@@ -23,6 +23,7 @@ describe('DocumentSearchService', () => {
       originalFilename: `${id}.pdf`,
       folderId: null,
       openedAt: null,
+      source: 'manuel' as const,
       storageKey: `users/u1/documents/${id}`,
       createdAt: new Date('2026-10-11T10:00:00.000Z'),
       updatedAt: new Date('2026-10-11T10:00:00.000Z'),

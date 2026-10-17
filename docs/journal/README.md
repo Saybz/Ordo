@@ -84,6 +84,13 @@ Les phases sont définies dans [`phases.mjs`](./phases.mjs) (miroir Notion : une
 | [036-rangement-api.md](./036-rangement-api.md)     | Rangement proposé : poser, accepter, écarter      | [#73](https://github.com/Saybz/Ordo/issues/73) |
 | [037-rangement-fiche.md](./037-rangement-fiche.md) | Rangement proposé : fiche, listes et « À ranger » | [#74](https://github.com/Saybz/Ordo/issues/74) |
 
+### Phase 6 — Boîte Gmail
+
+| Fichier                                            | Tranche                                  | Issues                                         |
+| -------------------------------------------------- | ---------------------------------------- | ---------------------------------------------- |
+| [039-boite-connexion.md](./039-boite-connexion.md) | Boîte Gmail : connexion en lecture seule | [#79](https://github.com/Saybz/Ordo/issues/79) |
+| [040-boite-relever.md](./040-boite-relever.md)     | Boîte Gmail : relever les pièces jointes | [#80](https://github.com/Saybz/Ordo/issues/80) |
+
 ## Template
 
 Chaque entrée suit la structure de `000-socle.md` :

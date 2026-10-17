@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { File as FileIcon, Folder } from 'lucide-react';
 import type { DocumentSummary, FolderSummary } from '@ordo/shared-types';
 import { ARangerBadge } from '@/components/ui/a-ranger-badge';
+import { MailBadge } from '@/components/ui/mail-badge';
 import { NouveauBadge } from '@/components/ui/nouveau-badge';
 import { StatusBadge } from '@/components/ui/status-badge';
 
@@ -150,6 +151,7 @@ function DocumentMarks({ doc }: { doc: DocumentSummary }) {
     <span className="inline-flex flex-wrap items-center gap-1">
       {doc.openedAt == null ? <NouveauBadge /> : null}
       {doc.aRanger ? <ARangerBadge /> : null}
+      {doc.source === 'gmail' ? <MailBadge /> : null}
       <StatusBadge status={doc.readingStatus} />
     </span>
   );
