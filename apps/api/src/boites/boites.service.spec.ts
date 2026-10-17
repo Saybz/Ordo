@@ -73,16 +73,20 @@ describe('BoitesService', () => {
     gmail.profileEmail.mockResolvedValue('ada@gmail.com');
     const state = service.authorize('u1').url;
     expect(state).toBe('https://accounts.google.com/start');
-    const signed = gmail.authorizeUrl.mock.calls[0][1] as string;
+    const signed = (
+      gmail.authorizeUrl.mock.calls as unknown as [string, string][]
+    )[0][1];
     expect(readBoiteState(signed, key)).toBe('u1');
 
     await expect(
       service.complete('u1', { code: 'code', state: signed }),
     ).resolves.toEqual({ ok: true });
 
-    const saved = prisma.boite.upsert.mock.calls[0][0] as {
-      create: { refreshTokenCipher: string; email: string };
-    };
+    const saved = (
+      prisma.boite.upsert.mock.calls as unknown as [
+        { create: { refreshTokenCipher: string; email: string } },
+      ][]
+    )[0][0];
     expect(saved.create.email).toBe('ada@gmail.com');
     expect(saved.create.refreshTokenCipher).not.toContain('refresh-secret');
     expect(openToken(saved.create.refreshTokenCipher, key)).toBe(
@@ -92,7 +96,9 @@ describe('BoitesService', () => {
 
   it('refuses a state signed for someone else', async () => {
     service.authorize('u1');
-    const state = gmail.authorizeUrl.mock.calls[0][1] as string;
+    const state = (
+      gmail.authorizeUrl.mock.calls as unknown as [string, string][]
+    )[0][1];
     await expect(
       service.complete('u2', { code: 'code', state }),
     ).resolves.toEqual({ ok: false, raison: 'etat' });
@@ -101,7 +107,9 @@ describe('BoitesService', () => {
 
   it('does not store a token when Google fails', async () => {
     service.authorize('u1');
-    const state = gmail.authorizeUrl.mock.calls[0][1] as string;
+    const state = (
+      gmail.authorizeUrl.mock.calls as unknown as [string, string][]
+    )[0][1];
     gmail.exchange.mockRejectedValue(new GmailOAuthError('token'));
 
     await expect(
@@ -157,11 +165,20 @@ describe('BoitesService', () => {
     expect(gmail.messageAttachments).toHaveBeenCalledTimes(1);
     expect(gmail.messageAttachments).toHaveBeenCalledWith('access', 'm1');
     expect(documents.upload).toHaveBeenCalledTimes(1);
-    expect(documents.upload.mock.calls[0][1]).toMatchObject({
+    const uploadCall = (
+      documents.upload.mock.calls as unknown as [
+        string,
+        { originalname: string; mimetype: string },
+        unknown,
+        unknown,
+        string,
+      ][]
+    )[0];
+    expect(uploadCall[1]).toMatchObject({
       originalname: 'avis.pdf',
       mimetype: 'application/pdf',
     });
-    expect(documents.upload.mock.calls[0][4]).toBe('gmail');
+    expect(uploadCall[4]).toBe('gmail');
     expect(prisma.boiteMessage.create).toHaveBeenCalledWith({
       data: { ownerId: 'u1', gmailMessageId: 'm1' },
     });
