@@ -23,6 +23,18 @@ const openAtRoot = {
   document: { deletedAt: null, folderId: null },
 } as const;
 
+/** Noms déjà en bibliothèque, puis le nombre de dossiers encore à créer. */
+function presented(
+  existing: readonly FolderNode[],
+  missing: readonly string[],
+): DocumentRangement {
+  return {
+    path: [...existing.map((folder) => folder.name), ...missing],
+    nouveau: missing.length > 0,
+    aCreer: missing.length,
+  };
+}
+
 @Injectable()
 export class RangementsService {
   private readonly logger = new Logger(RangementsService.name);
@@ -96,6 +108,41 @@ export class RangementsService {
     });
   }
 
+  /**
+   * Documents prêts, à la racine, avec une Notice, et sans ligne de rangement.
+   * Une proposition écartée a une ligne : elle ne revient pas.
+   */
+  async eligibleIds(ownerId: string): Promise<string[]> {
+    const documents = await this.prisma.document.findMany({
+      where: {
+        ownerId,
+        deletedAt: null,
+        folderId: null,
+        readingStatus: 'pret',
+        notice: { isNot: null },
+        rangement: { is: null },
+      },
+      select: { id: true },
+      orderBy: { updatedAt: 'desc' },
+    });
+    return documents.map((document) => document.id);
+  }
+
+  /** Lance une proposition pour chaque Document éligible. Le modèle reste en file. */
+  async catchUp(ownerId: string): Promise<number> {
+    const ids = await this.eligibleIds(ownerId);
+    for (const id of ids) {
+      void this.propose(id).catch((error: unknown) => {
+        this.logger.warn(
+          `Rattrapage ignoré pour ${id}: ${
+            error instanceof Error ? error.constructor.name : 'Error'
+          }`,
+        );
+      });
+    }
+    return ids.length;
+  }
+
   /** Propositions ouvertes du User, une lecture des Folders pour toutes. */
   async listOpen(
     ownerId: string,
@@ -109,10 +156,7 @@ export class RangementsService {
       const { existing, missing } = resolvePath(folders, row.path);
       return {
         documentId: row.documentId,
-        rangement: {
-          path: [...existing.map((folder) => folder.name), ...missing],
-          nouveau: missing.length > 0,
-        },
+        rangement: presented(existing, missing),
       };
     });
   }
@@ -132,10 +176,7 @@ export class RangementsService {
       await this.listFolders(ownerId),
       rangement.path,
     );
-    return {
-      path: [...existing.map((folder) => folder.name), ...missing],
-      nouveau: missing.length > 0,
-    };
+    return presented(existing, missing);
   }
 
   /**
