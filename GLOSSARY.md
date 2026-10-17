@@ -68,6 +68,10 @@ _Avoid_: Folder, dossier, Emplacement, tâche, projet
 Signal lié à un Document et à une page, posé à la lecture ou à la main. Priorité `urgente` quand la page donne une date limite ou une somme encore due, `a_noter` quand elle demande un geste précis sans montant ni date. Une clause générale n'est pas une Alerte. Tant qu'elle est ouverte, le Document apparaît dans « À vérifier ». L'accueil montre d'abord les urgentes, de la date limite la plus proche à la plus lointaine. Elle se ferme par dismiss manuel. Une nouvelle lecture du Document remplace ses Alertes ouvertes quand le modèle a répondu clairement. Elle ne dit pas qu'une clause est illégale.
 _Avoid_: notification générique, warning UI sans source, score de priorité
 
+**Boîte**:
+Connexion en lecture seule à la messagerie Gmail d'un User. Une seule par User. Le jeton de rafraîchissement est chiffré dans l'API ; le web ne voit que l'adresse et si la connexion est possible. Déconnecter efface le jeton. Ordo ne modifie pas la boîte : les messages déjà relevés sont mémorisés ici par leur identifiant Gmail. Un relevé manuel dépose les pièces jointes acceptées (PDF, PNG, JPEG, WebP, 20 Mo) comme Documents à la racine, Non lus, avec la pastille « Mail ».
+_Avoid_: mot de passe mail, IMAP, transfert, libellé « Ordo »
+
 **Isolation**:
 Chaque User ne voit et ne modifie que ses propres Documents, Folders, Démarches, Alertes et Notices. Pas de partage en MVP.
 _Avoid_: workspace partagé, organisation multi-utilisateur

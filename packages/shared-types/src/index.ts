@@ -162,6 +162,9 @@ export type DocumentListLocation = 'root';
 
 export type ReadingStatus = 'en_analyse' | 'pret' | 'illisible';
 
+/** D'où vient le Document. Une Copie est toujours `manuel`. */
+export type DocumentSource = 'manuel' | 'gmail';
+
 /** Document exposé au client — jamais storageKey ni credentials MinIO. */
 export type DocumentSummary = {
   id: string;
@@ -177,6 +180,8 @@ export type DocumentSummary = {
   openedAt: string | null;
   /** Vrai quand une proposition de rangement est ouverte. Absent si la liste ne la calcule pas. */
   aRanger?: boolean;
+  /** `gmail` : relevé depuis la Boîte. Pastille « Mail ». */
+  source: DocumentSource;
   createdAt: string;
   updatedAt: string;
 };
@@ -376,4 +381,31 @@ export type UpdateDemarcheRequest = {
 
 export type AddDemarcheDocumentRequest = {
   documentId: string;
+};
+
+export const boitePaths = {
+  root: 'boites',
+  gmailAutoriser: 'boites/gmail/autoriser',
+  gmailRetour: 'boites/gmail/retour',
+  relever: 'boites/relever',
+} as const;
+
+/**
+ * État de la Boîte vu par le web. Jamais le jeton.
+ * `disponible` est faux tant que le serveur n'a pas de clé ni de client Google.
+ */
+export type BoiteStatus = {
+  disponible: boolean;
+  email: string | null;
+};
+
+/** URL Google vers laquelle le navigateur doit aller. */
+export type BoiteAutorisation = {
+  url: string;
+};
+
+/** Résultat d'un relevé manuel. Lecture seule ; rien n'est écrit dans Gmail. */
+export type BoiteReleve = {
+  imported: number;
+  messages: number;
 };

@@ -79,6 +79,7 @@ describe('DocumentsService', () => {
     originalFilename: 'bail.pdf',
     folderId: null,
     openedAt: null,
+    source: 'manuel' as const,
     storageKey: 'users/u1/documents/d1',
     createdAt: new Date('2026-10-09T10:00:00.000Z'),
     updatedAt: new Date('2026-10-09T10:00:00.000Z'),

@@ -15,6 +15,12 @@ enum ReadingStatus {
   illisible
 }
 
+/// D'où vient le Document. `gmail` = relevé depuis la Boîte (ADR 006).
+enum DocumentSource {
+  manuel
+  gmail
+}
+
 /// `a_noter` puis `urgente` : un ORDER BY DESC place les urgentes en premier.
 enum AlertePriority {
   a_noter
@@ -35,12 +41,14 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  documents  Document[]
-  folders    Folder[]
-  demarches  Demarche[]
-  alertes    Alerte[]
-  notices    Notice[]
-  rangements Rangement[]
+  documents     Document[]
+  folders       Folder[]
+  demarches     Demarche[]
+  alertes       Alerte[]
+  notices       Notice[]
+  rangements    Rangement[]
+  boite         Boite?
+  boiteMessages BoiteMessage[]
 }
 
 model Document {
@@ -60,6 +68,8 @@ model Document {
   deletedAt        DateTime?
   /// Fiche ouverte par l'utilisateur. Null = Non lu (pastille « Nouveau »).
   openedAt         DateTime?
+  /// Import manuel ou relevé Gmail. Une Copie est toujours `manuel`.
+  source           DocumentSource @default(manuel)
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
 
@@ -205,4 +215,28 @@ model NoticeFact {
   notice Notice @relation(fields: [documentId], references: [documentId], onDelete: Cascade)
 
   @@index([documentId])
+}
+
+/// Connexion Gmail en lecture seule (ADR 006). Un User, une Boîte. Le jeton n'est jamais en clair.
+model Boite {
+  ownerId            String   @id
+  email              String
+  refreshTokenCipher String
+  connectedAt        DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+}
+
+/// Message Gmail déjà vu. Ordo ne le relit pas ; pas de libellé écrit dans la boîte (ADR 006).
+model BoiteMessage {
+  id             String   @id @default(cuid())
+  ownerId        String
+  gmailMessageId String
+  seenAt         DateTime @default(now())
+
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@unique([ownerId, gmailMessageId])
+  @@index([ownerId])
 }

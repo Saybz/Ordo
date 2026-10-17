@@ -20,5 +20,6 @@ import { DocumentsService } from './documents.service';
   ],
   controllers: [DocumentsController],
   providers: [DocumentsService, DocumentSearchService],
+  exports: [DocumentsService],
 })
 export class DocumentsModule {}

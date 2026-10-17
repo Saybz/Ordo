@@ -10,6 +10,7 @@ import type {
   DocumentDetail,
   DocumentDownloadResponse,
   DocumentARanger,
+  DocumentSource,
   DocumentSummary,
   NoticeRattrapageResponse,
   RangementRattrapageResponse,
@@ -58,6 +59,7 @@ export class DocumentsService {
     file: UploadFile | undefined,
     title?: string,
     folderId?: string,
+    source: DocumentSource = 'manuel',
   ): Promise<DocumentSummary> {
     if (!file || !file.buffer?.length) {
       throw new BadRequestException('file is required');
@@ -95,6 +97,8 @@ export class DocumentsService {
           sizeBytes: file.size,
           originalFilename: safeName,
           folderId: targetFolderId,
+          source,
+          // Non lu : openedAt reste null → pastille Nouveau et vue Non lus.
         },
       }),
     );
@@ -262,6 +266,7 @@ export class DocumentsService {
           sizeBytes: source.sizeBytes,
           originalFilename: source.originalFilename,
           folderId: dto.folderId,
+          source: 'manuel',
         },
       }),
     );

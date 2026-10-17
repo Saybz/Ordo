@@ -4,7 +4,7 @@ Référence visuelle : screenshots dans `screens/` + liens dans `figma.md`. Pas 
 
 ## Shell
 
-- **Top Bar** : logo Ordo + pastille marque · champ « Demander à Ordo… » (question → `/demander`, masqué sous `md`) · bouton **Importer** (upload) · `displayName` + avatar = menu du compte (Se déconnecter) · mobile : ☰ à gauche du logo ouvre le **tiroir**
+- **Top Bar** : logo Ordo + pastille marque · champ « Demander à Ordo… » (question → `/demander`, masqué sous `md`) · bouton **Importer** (upload) · `displayName` + avatar = menu du compte (**Boîte mail**, Se déconnecter) · mobile : ☰ à gauche du logo ouvre le **tiroir**
 - **Bandeau** (`ToastProvider`, hors maquette) : message court en bas d’écran, 6 s, action optionnelle (« Annuler » après suppression, « Ouvrir » après restauration) ; au-dessus des onglets en mobile
 - **Sidebar** : Accueil · Mes documents · Non lus (compteur de Documents) · À vérifier (compteur d’Alertes ouvertes, pas de Documents) · Favoris · section **Démarches** (en cours, date la plus proche d’abord, point rouge / orange) · lien « Toutes les démarches » · Corbeille en bas — rail d’icônes en tablette (icône Flag + point agrégé). Mobile : les quatre premiers en onglets ; Favoris et Démarches dans le tiroir. Récents hors menu (`/recents`, lien « Voir tout » de l’accueil).
 - **Bottom Nav** (mobile, hors maquette) : 4 écrans quotidiens en onglets, badge sur À vérifier — barre flottante (marges 12 px, 384 px max centrée, `rounded-3xl`, ombre, fond légèrement translucide), onglet actif en pastille teintée et icône pleine, libellé court « Documents » — voir `responsive.md`
@@ -77,6 +77,12 @@ Référence visuelle : screenshots dans `screens/` + liens dans `figma.md`. Pas 
 - Page Démarche : fil « ← Démarches », nom + point, date relative, **Terminer** / **Rouvrir**, menu ⋮ (Renommer, Date limite…, Supprimer avec confirmation : aucun Document n’est touché). Alertes ouvertes en cartes Finding. Documents en lignes habituelles (Emplacement en sous-titre), **Ajouter des documents** (recherche par titre, déjà présents signalés), ⋮ **Retirer de la démarche** sans confirmation.
 - Fiche Document : **Ajouter à une Démarche…** — fenêtre avec les en cours (déjà liées cochées), champ **Nouvelle démarche**, bandeau après ajout avec lien vers la Démarche.
 - Rien sur l’accueil. Onglets mobiles inchangés.
+
+## Boîte mail (#79–#80, hors maquette)
+
+- Menu du compte → `/boite`. Titre « Boîte mail ». Texte : lecture des pièces jointes, rien n’est envoyé, la boîte n’est pas modifiée.
+- Pas activée sur le serveur : « La connexion Gmail n’est pas activée sur ce serveur. »
+- Sinon **Connecter Gmail** (le navigateur part chez Google) ou l’adresse, **Relever les pièces jointes**, et **Déconnecter**. Toast après relevé (N documents / aucun nouveau). Les Documents relevés ont les pastilles **Nouveau** et **Mail** ; ils apparaissent dans Non lus. Retour annulé, expiré ou raté : une phrase, pas le détail Google. Jamais le jeton.
 
 ## États
 

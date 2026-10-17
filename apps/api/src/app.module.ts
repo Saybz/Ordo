@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { AlertesModule } from './alertes/alertes.module';
 import { AskModule } from './ask/ask.module';
 import { AuthModule } from './auth/auth.module';
+import { BoitesModule } from './boites/boites.module';
 import { CorbeilleModule } from './corbeille/corbeille.module';
 import { DemarchesModule } from './demarches/demarches.module';
 import { DocumentsModule } from './documents/documents.module';
@@ -17,6 +18,7 @@ import { StorageModule } from './storage/storage.module';
     SessionsModule,
     StorageModule,
     AuthModule,
+    BoitesModule,
     FoldersModule,
     DocumentsModule,
     DemarchesModule,
