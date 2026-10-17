@@ -7,11 +7,16 @@ import {
 } from 'node:crypto';
 
 const STATE_TTL_MS = 10 * 60 * 1000;
+/** Longueur fixe du tag GCM (octets). Sans ça, un tag trop court pourrait passer. */
+const GCM_TAG_LENGTH = 16;
+const GCM_IV_LENGTH = 12;
 
 /** Chiffre un jeton. Le résultat n'est pas le secret en clair. */
 export function sealToken(plain: string, key: Buffer): string {
-  const iv = randomBytes(12);
-  const cipher = createCipheriv('aes-256-gcm', key, iv);
+  const iv = randomBytes(GCM_IV_LENGTH);
+  const cipher = createCipheriv('aes-256-gcm', key, iv, {
+    authTagLength: GCM_TAG_LENGTH,
+  });
   const data = Buffer.concat([cipher.update(plain, 'utf8'), cipher.final()]);
   const tag = cipher.getAuthTag();
   return Buffer.concat([iv, tag, data]).toString('base64url');
@@ -20,10 +25,15 @@ export function sealToken(plain: string, key: Buffer): string {
 /** Déchiffre un jeton posé par `sealToken`. Échoue si la clé ou le message a changé. */
 export function openToken(sealed: string, key: Buffer): string {
   const raw = Buffer.from(sealed, 'base64url');
-  const iv = raw.subarray(0, 12);
-  const tag = raw.subarray(12, 28);
-  const data = raw.subarray(28);
-  const decipher = createDecipheriv('aes-256-gcm', key, iv);
+  if (raw.length < GCM_IV_LENGTH + GCM_TAG_LENGTH) {
+    throw new Error('sealed token too short');
+  }
+  const iv = raw.subarray(0, GCM_IV_LENGTH);
+  const tag = raw.subarray(GCM_IV_LENGTH, GCM_IV_LENGTH + GCM_TAG_LENGTH);
+  const data = raw.subarray(GCM_IV_LENGTH + GCM_TAG_LENGTH);
+  const decipher = createDecipheriv('aes-256-gcm', key, iv, {
+    authTagLength: GCM_TAG_LENGTH,
+  });
   decipher.setAuthTag(tag);
   return Buffer.concat([decipher.update(data), decipher.final()]).toString(
     'utf8',

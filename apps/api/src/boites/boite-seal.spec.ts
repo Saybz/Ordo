@@ -19,6 +19,12 @@ describe('boite seal', () => {
     expect(() => openToken(sealed, Buffer.alloc(32, 8))).toThrow();
   });
 
+  it('rejects a sealed token that is too short for iv and tag', () => {
+    expect(() => openToken(Buffer.alloc(20).toString('base64url'), key)).toThrow(
+      /too short/,
+    );
+  });
+
   it('accepts a fresh state for the same user', () => {
     const state = signBoiteState('user-1', key, 1_000);
     expect(readBoiteState(state, key, 1_000)).toBe('user-1');
