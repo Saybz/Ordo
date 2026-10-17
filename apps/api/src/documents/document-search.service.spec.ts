@@ -177,6 +177,7 @@ describe('DocumentSearchService', () => {
 
     expect(prisma.document.findMany).toHaveBeenCalledWith({
       where: { id: { in: ['d1', 'gone'] }, ownerId: 'u1', deletedAt: null },
+      include: { rangement: { select: { dismissedAt: true } } },
     });
     expect(results.map((r) => r.id)).toEqual(['d1']);
   });

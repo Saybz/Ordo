@@ -25,6 +25,7 @@ describe('RangementsService', () => {
     rangement: {
       upsert: jest.fn(),
       findFirst: jest.fn(),
+      findMany: jest.fn(),
       updateMany: jest.fn(),
     },
     $transaction: jest.fn((run: (client: typeof tx) => Promise<unknown>) =>
@@ -155,6 +156,25 @@ describe('RangementsService', () => {
         },
         select: { path: true },
       });
+    });
+
+    it('lists every open proposal with one read of the Folders', async () => {
+      prisma.rangement.findMany.mockResolvedValue([
+        { documentId: 'd1', path: ['impots', '2026'] },
+        { documentId: 'd2', path: ['Logement'] },
+      ]);
+
+      await expect(service.listOpen('u1')).resolves.toEqual([
+        {
+          documentId: 'd1',
+          rangement: { path: ['Impôts', '2026'], nouveau: true },
+        },
+        {
+          documentId: 'd2',
+          rangement: { path: ['Logement'], nouveau: true },
+        },
+      ]);
+      expect(prisma.folder.findMany).toHaveBeenCalledTimes(1);
     });
 
     it('returns null without an open proposal', async () => {

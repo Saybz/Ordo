@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { File as FileIcon } from 'lucide-react';
 import type { DocumentSummary } from '@ordo/shared-types';
+import { ARangerBadge } from '@/components/ui/a-ranger-badge';
 import { NouveauBadge } from '@/components/ui/nouveau-badge';
 import { StatusBadge } from '@/components/ui/status-badge';
 
@@ -28,6 +29,7 @@ export function RecentRow({ document }: { document: DocumentSummary }) {
         {document.title}
       </span>
       {document.openedAt == null ? <NouveauBadge /> : null}
+      {document.aRanger ? <ARangerBadge /> : null}
       <StatusBadge status={document.readingStatus} />
       <span className="shrink-0 text-[var(--text-tertiary)]">
         {formatRelative(document.createdAt)}

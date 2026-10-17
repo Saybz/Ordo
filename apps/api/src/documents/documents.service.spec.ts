@@ -41,6 +41,7 @@ describe('DocumentsService', () => {
     accept: jest.fn().mockResolvedValue(undefined),
     dismiss: jest.fn().mockResolvedValue(undefined),
     dismissOnMove: jest.fn().mockResolvedValue(undefined),
+    listOpen: jest.fn().mockResolvedValue([]),
   };
 
   const service = new DocumentsService(
@@ -156,6 +157,7 @@ describe('DocumentsService', () => {
       await service.list('u1');
       expect(prisma.document.findMany).toHaveBeenCalledWith({
         where: { ownerId: 'u1', deletedAt: null },
+        include: { rangement: { select: { dismissedAt: true } } },
         orderBy: { createdAt: 'desc' },
       });
     });
@@ -165,6 +167,7 @@ describe('DocumentsService', () => {
       await service.list('u1', 'root');
       expect(prisma.document.findMany).toHaveBeenCalledWith({
         where: { ownerId: 'u1', deletedAt: null, folderId: null },
+        include: { rangement: { select: { dismissedAt: true } } },
         orderBy: { createdAt: 'desc' },
       });
     });
@@ -184,6 +187,7 @@ describe('DocumentsService', () => {
           deletedAt: null,
           alertes: { some: { dismissedAt: null } },
         },
+        include: { rangement: { select: { dismissedAt: true } } },
         orderBy: { createdAt: 'desc' },
       });
     });
@@ -193,6 +197,7 @@ describe('DocumentsService', () => {
       await service.listNonLus('u1');
       expect(prisma.document.findMany).toHaveBeenCalledWith({
         where: { ownerId: 'u1', deletedAt: null, openedAt: null },
+        include: { rangement: { select: { dismissedAt: true } } },
         orderBy: { createdAt: 'desc' },
       });
     });
@@ -316,6 +321,12 @@ describe('DocumentsService', () => {
 
     it('lists active Documents at the root with an open proposal', async () => {
       prisma.document.findMany.mockResolvedValue([storedDoc]);
+      rangements.listOpen.mockResolvedValue([
+        {
+          documentId: 'd1',
+          rangement: { path: ['Impôts', '2026'], nouveau: true },
+        },
+      ]);
 
       const result = await service.listARanger('u1');
 
@@ -326,9 +337,15 @@ describe('DocumentsService', () => {
           folderId: null,
           rangement: { is: { dismissedAt: null } },
         },
+        include: { rangement: { select: { dismissedAt: true } } },
         orderBy: { createdAt: 'desc' },
       });
-      expect(result.map((document) => document.id)).toEqual(['d1']);
+      expect(result).toEqual([
+        expect.objectContaining({
+          id: 'd1',
+          rangement: { path: ['Impôts', '2026'], nouveau: true },
+        }),
+      ]);
     });
   });
 

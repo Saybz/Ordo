@@ -2,13 +2,17 @@
 
 import Link from 'next/link';
 import { useCallback, useState } from 'react';
-import type { AlerteSummary, DocumentSummary } from '@ordo/shared-types';
+import type {
+  AlerteSummary,
+  DocumentARanger,
+  DocumentSummary,
+} from '@ordo/shared-types';
 import { useAuth } from '@/components/auth-provider';
 import { RecentRow } from '@/components/documents/recent-row';
 import { FindingCard } from '@/components/findings/finding-card';
 import { AppShell, SyncAVerifierBadge } from '@/components/shell/app-shell';
 import { dismissAlerte, listOpenAlertes } from '@/lib/api/alertes';
-import { listDocuments } from '@/lib/api/documents';
+import { listARanger, listDocuments } from '@/lib/api/documents';
 import { usePollWhile } from '@/lib/use-poll-while';
 import { useWhen } from '@/lib/use-when';
 
@@ -16,6 +20,7 @@ export default function HomePage() {
   const { user } = useAuth();
   const [alertes, setAlertes] = useState<AlerteSummary[]>([]);
   const [recents, setRecents] = useState<DocumentSummary[]>([]);
+  const [aRanger, setARanger] = useState<DocumentARanger[]>([]);
   const [titles, setTitles] = useState<Record<string, string>>({});
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [error, setError] = useState<string | null>(null);
@@ -24,11 +29,13 @@ export default function HomePage() {
     setState('loading');
     setError(null);
     try {
-      const [open, docs] = await Promise.all([
+      const [open, docs, proposed] = await Promise.all([
         listOpenAlertes(),
         listDocuments(),
+        listARanger(),
       ]);
       setAlertes(open);
+      setARanger(proposed);
       setRecents(docs.slice(0, 5));
       const map: Record<string, string> = {};
       for (const d of docs) map[d.id] = d.title;
@@ -42,11 +49,13 @@ export default function HomePage() {
 
   const refreshQuiet = useCallback(async () => {
     try {
-      const [docs, open] = await Promise.all([
+      const [docs, open, proposed] = await Promise.all([
         listDocuments(),
         listOpenAlertes(),
+        listARanger(),
       ]);
       setAlertes(open);
+      setARanger(proposed);
       setRecents(docs.slice(0, 5));
       const map: Record<string, string> = {};
       for (const d of docs) map[d.id] = d.title;
@@ -92,72 +101,107 @@ export default function HomePage() {
           </button>
         </p>
       ) : (
-        <div className="grid min-w-0 grid-cols-1 items-start gap-10 lg:grid-cols-2">
-          <section className="min-w-0">
-            <div className="mb-4 flex items-start justify-between gap-3">
-              <div>
+        <>
+          {aRanger.length > 0 ? (
+            <section className="mb-10 min-w-0">
+              <div className="mb-4 flex items-baseline justify-between">
                 <h2 className="text-base font-semibold text-[var(--text-primary)]">
-                  À votre attention
+                  À ranger
                 </h2>
-                {alertes.length > 0 ? (
-                  <p className="mt-1 text-xs text-[var(--text-tertiary)]">
-                    {attentionSummary(alertes)}
-                  </p>
-                ) : null}
+                <Link
+                  href="/a-ranger"
+                  className="text-sm text-[var(--text-brand)]"
+                >
+                  Voir tout
+                </Link>
               </div>
-              <Link
-                href="/a-verifier"
-                className="shrink-0 pt-0.5 text-sm text-[var(--text-brand)]"
-              >
-                Voir tout
-              </Link>
-            </div>
-            {alertes.length === 0 ? (
-              <p className="text-sm text-[var(--text-tertiary)]">
-                Rien à signaler pour le moment.
-              </p>
-            ) : (
-              <ul className="flex flex-col gap-3">
-                {alertes.slice(0, 3).map((a) => (
-                  <li key={a.id}>
-                    <FindingCard
-                      alerte={a}
-                      documentTitle={titles[a.documentId]}
-                      onDismiss={(id) => void onDismiss(id)}
-                    />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          <section className="min-w-0 lg:sticky lg:top-8 lg:self-start">
-            <div className="mb-4 flex items-baseline justify-between">
-              <h2 className="text-base font-semibold text-[var(--text-primary)]">
-                Récemment ajoutés
-              </h2>
-              <Link
-                href="/recents"
-                className="text-sm text-[var(--text-brand)]"
-              >
-                Voir tout
-              </Link>
-            </div>
-            {recents.length === 0 ? (
-              <p className="text-sm text-[var(--text-tertiary)]">
-                Aucun document. Utilisez Importer pour en ajouter.
-              </p>
-            ) : (
               <ul className="divide-y divide-[var(--border-default)]">
-                {recents.map((d) => (
-                  <li key={d.id}>
-                    <RecentRow document={d} />
+                {aRanger.slice(0, 3).map((document) => (
+                  <li key={document.id}>
+                    <Link
+                      href={`/documents/${document.id}`}
+                      className="flex items-baseline justify-between gap-3 py-2 text-sm hover:opacity-80"
+                    >
+                      <span className="min-w-0 truncate font-medium text-[var(--text-primary)]">
+                        {document.title}
+                      </span>
+                      <span className="shrink-0 text-[var(--text-tertiary)]">
+                        {document.rangement.path.join(' / ')}
+                        {document.rangement.nouveau ? ' · nouveau' : ''}
+                      </span>
+                    </Link>
                   </li>
                 ))}
               </ul>
-            )}
-          </section>
-        </div>
+            </section>
+          ) : null}
+          <div className="grid min-w-0 grid-cols-1 items-start gap-10 lg:grid-cols-2">
+            <section className="min-w-0">
+              <div className="mb-4 flex items-start justify-between gap-3">
+                <div>
+                  <h2 className="text-base font-semibold text-[var(--text-primary)]">
+                    À votre attention
+                  </h2>
+                  {alertes.length > 0 ? (
+                    <p className="mt-1 text-xs text-[var(--text-tertiary)]">
+                      {attentionSummary(alertes)}
+                    </p>
+                  ) : null}
+                </div>
+                <Link
+                  href="/a-verifier"
+                  className="shrink-0 pt-0.5 text-sm text-[var(--text-brand)]"
+                >
+                  Voir tout
+                </Link>
+              </div>
+              {alertes.length === 0 ? (
+                <p className="text-sm text-[var(--text-tertiary)]">
+                  Rien à signaler pour le moment.
+                </p>
+              ) : (
+                <ul className="flex flex-col gap-3">
+                  {alertes.slice(0, 3).map((a) => (
+                    <li key={a.id}>
+                      <FindingCard
+                        alerte={a}
+                        documentTitle={titles[a.documentId]}
+                        onDismiss={(id) => void onDismiss(id)}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            <section className="min-w-0 lg:sticky lg:top-8 lg:self-start">
+              <div className="mb-4 flex items-baseline justify-between">
+                <h2 className="text-base font-semibold text-[var(--text-primary)]">
+                  Récemment ajoutés
+                </h2>
+                <Link
+                  href="/recents"
+                  className="text-sm text-[var(--text-brand)]"
+                >
+                  Voir tout
+                </Link>
+              </div>
+              {recents.length === 0 ? (
+                <p className="text-sm text-[var(--text-tertiary)]">
+                  Aucun document. Utilisez Importer pour en ajouter.
+                </p>
+              ) : (
+                <ul className="divide-y divide-[var(--border-default)]">
+                  {recents.map((d) => (
+                    <li key={d.id}>
+                      <RecentRow document={d} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
+        </>
       )}
     </AppShell>
   );
