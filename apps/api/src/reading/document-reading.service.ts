@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { PageEmbeddingsService } from '../embeddings/page-embeddings.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { RangementsService } from '../rangements/rangements.service';
 import { StorageService } from '../storage/storage.service';
 import { ReadingAlertesService } from './reading-alertes.service';
 import { ReadingNoticesService } from './reading-notices.service';
@@ -33,6 +34,9 @@ export class DocumentReadingService implements OnModuleInit {
     @Optional()
     @Inject(ReadingNoticesService)
     private readonly readingNotices: ReadingNoticesService | null = null,
+    @Optional()
+    @Inject(RangementsService)
+    private readonly rangements: RangementsService | null = null,
   ) {}
 
   onModuleInit(): void {
@@ -111,6 +115,7 @@ export class DocumentReadingService implements OnModuleInit {
     if (!deferReady) return;
     await this.raiseAlertes(documentId);
     await this.raiseNotice(documentId);
+    await this.proposeRangement(documentId);
     await this.prisma.document.update({
       where: { id: documentId },
       data: { readingStatus: 'pret' },
@@ -152,6 +157,20 @@ export class DocumentReadingService implements OnModuleInit {
     } catch (error: unknown) {
       this.logger.warn(
         `Notice ignorée pour ${documentId}: ${
+          error instanceof Error ? error.constructor.name : 'Error'
+        }`,
+      );
+    }
+  }
+
+  /** Une proposition ratée ne rend pas le Document illisible. */
+  private async proposeRangement(documentId: string): Promise<void> {
+    if (!this.rangements) return;
+    try {
+      await this.rangements.propose(documentId);
+    } catch (error: unknown) {
+      this.logger.warn(
+        `Rangement ignoré pour ${documentId}: ${
           error instanceof Error ? error.constructor.name : 'Error'
         }`,
       );

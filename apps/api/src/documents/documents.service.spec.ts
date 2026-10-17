@@ -36,6 +36,12 @@ describe('DocumentsService', () => {
   const readingNotices = {
     schedule: jest.fn(),
   };
+  const rangements = {
+    findForDocument: jest.fn().mockResolvedValue(null),
+    accept: jest.fn().mockResolvedValue(undefined),
+    dismiss: jest.fn().mockResolvedValue(undefined),
+    dismissOnMove: jest.fn().mockResolvedValue(undefined),
+  };
 
   const service = new DocumentsService(
     prisma as never,
@@ -43,6 +49,7 @@ describe('DocumentsService', () => {
     reading as never,
     notices as never,
     readingNotices as never,
+    rangements as never,
   );
 
   function lastCreatedData(): Record<string, unknown> {
@@ -265,6 +272,66 @@ describe('DocumentsService', () => {
     expect(result).not.toHaveProperty('storageKey');
   });
 
+  describe('rangement', () => {
+    const proposed = { path: ['Impôts', '2026'], nouveau: true };
+
+    it('returns the open proposal with the fiche', async () => {
+      prisma.document.findFirst.mockResolvedValue(storedDoc);
+      rangements.findForDocument.mockResolvedValueOnce(proposed);
+
+      const result = await service.get('u1', 'd1');
+
+      expect(rangements.findForDocument).toHaveBeenCalledWith('u1', 'd1');
+      expect(result.rangement).toEqual(proposed);
+    });
+
+    it('accepts after the ownership check', async () => {
+      prisma.document.findFirst.mockResolvedValue(storedDoc);
+
+      await service.ranger('u1', 'd1');
+
+      expect(rangements.accept).toHaveBeenCalledWith('u1', 'd1');
+    });
+
+    it('dismisses after the ownership check', async () => {
+      prisma.document.findFirst.mockResolvedValue(storedDoc);
+
+      await service.ecarterRangement('u1', 'd1');
+
+      expect(rangements.dismiss).toHaveBeenCalledWith('u1', 'd1');
+    });
+
+    it('does not touch the proposal of another User', async () => {
+      prisma.document.findFirst.mockResolvedValue(null);
+
+      await expect(service.ranger('u2', 'd1')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      await expect(service.ecarterRangement('u2', 'd1')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(rangements.accept).not.toHaveBeenCalled();
+      expect(rangements.dismiss).not.toHaveBeenCalled();
+    });
+
+    it('lists active Documents at the root with an open proposal', async () => {
+      prisma.document.findMany.mockResolvedValue([storedDoc]);
+
+      const result = await service.listARanger('u1');
+
+      expect(prisma.document.findMany).toHaveBeenCalledWith({
+        where: {
+          ownerId: 'u1',
+          deletedAt: null,
+          folderId: null,
+          rangement: { is: { dismissedAt: null } },
+        },
+        orderBy: { createdAt: 'desc' },
+      });
+      expect(result.map((document) => document.id)).toEqual(['d1']);
+    });
+  });
+
   describe('decrire', () => {
     it('schedules a Notice only for a prêt Document without one', async () => {
       prisma.document.findFirst.mockResolvedValue(storedDoc);
@@ -406,9 +473,14 @@ describe('DocumentsService', () => {
         data: { folderId: 'f1' },
       });
       expect(result.folderId).toBe('f1');
+      expect(rangements.dismissOnMove).toHaveBeenCalledWith('d1');
     });
 
     it('moves the Document back to the root with folderId null', async () => {
+      prisma.document.findFirst.mockResolvedValue({
+        ...storedDoc,
+        folderId: 'f1',
+      });
       await service.update('u1', 'd1', { folderId: null });
 
       expect(prisma.folder.findFirst).not.toHaveBeenCalled();
@@ -416,6 +488,13 @@ describe('DocumentsService', () => {
         where: { id: 'd1' },
         data: { folderId: null },
       });
+    });
+
+    it('keeps the proposal when the Emplacement does not change', async () => {
+      await service.update('u1', 'd1', { folderId: null });
+      await service.update('u1', 'd1', { favori: false });
+
+      expect(rangements.dismissOnMove).not.toHaveBeenCalled();
     });
 
     it('refuses to move into a Folder the user does not own', async () => {

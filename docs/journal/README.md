@@ -77,6 +77,12 @@ Les phases sont définies dans [`phases.mjs`](./phases.mjs) (miroir Notion : une
 | [034-demarche-nav.md](./034-demarche-nav.md)               | Démarche : navigation et page                            | [#67](https://github.com/Saybz/Ordo/issues/67) |
 | [035-demarche-ajouter.md](./035-demarche-ajouter.md)       | Démarche : ajouter des Documents                         | [#68](https://github.com/Saybz/Ordo/issues/68) |
 
+### Phase 5 — Rangement proposé à l’import (#72)
+
+| Fichier                                        | Tranche                                      | Issues                                         |
+| ---------------------------------------------- | -------------------------------------------- | ---------------------------------------------- |
+| [036-rangement-api.md](./036-rangement-api.md) | Rangement proposé : poser, accepter, écarter | [#73](https://github.com/Saybz/Ordo/issues/73) |
+
 ## Template
 
 Chaque entrée suit la structure de `000-socle.md` :

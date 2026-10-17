@@ -15,6 +15,7 @@ import type {
 } from '@ordo/shared-types';
 import { PrismaService } from '../prisma/prisma.service';
 import { NoticesService } from '../notices/notices.service';
+import { RangementsService } from '../rangements/rangements.service';
 import { DocumentReadingService } from '../reading/document-reading.service';
 import { ReadingNoticesService } from '../reading/reading-notices.service';
 import { StorageService } from '../storage/storage.service';
@@ -43,6 +44,7 @@ export class DocumentsService {
     private readonly reading: DocumentReadingService,
     private readonly notices: NoticesService,
     private readonly readingNotices: ReadingNoticesService,
+    private readonly rangements: RangementsService,
   ) {}
 
   async upload(
@@ -144,10 +146,44 @@ export class DocumentsService {
     return this.get(ownerId, documentId);
   }
 
+  /** Documents à la racine avec un rangement proposé, ni accepté ni écarté. */
+  async listARanger(ownerId: string): Promise<DocumentSummary[]> {
+    const documents = await this.prisma.document.findMany({
+      where: {
+        ownerId,
+        deletedAt: null,
+        folderId: null,
+        rangement: { is: { dismissedAt: null } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+    return documents.map((d) => toDocumentSummary(d));
+  }
+
   async get(ownerId: string, documentId: string): Promise<DocumentDetail> {
     const document = await this.requireOwnedActive(ownerId, documentId);
-    const notice = await this.notices.findForDocument(ownerId, documentId);
-    return { ...toDocumentSummary(document), notice };
+    const [notice, rangement] = await Promise.all([
+      this.notices.findForDocument(ownerId, documentId),
+      this.rangements.findForDocument(ownerId, documentId),
+    ]);
+    return { ...toDocumentSummary(document), notice, rangement };
+  }
+
+  /** Accepte le rangement proposé : crée les Folders manquants et déplace le Document. */
+  async ranger(ownerId: string, documentId: string): Promise<DocumentDetail> {
+    await this.requireOwnedActive(ownerId, documentId);
+    await this.rangements.accept(ownerId, documentId);
+    return this.get(ownerId, documentId);
+  }
+
+  /** Écarte le rangement proposé. Le Document reste à la racine. */
+  async ecarterRangement(
+    ownerId: string,
+    documentId: string,
+  ): Promise<DocumentDetail> {
+    await this.requireOwnedActive(ownerId, documentId);
+    await this.rangements.dismiss(ownerId, documentId);
+    return this.get(ownerId, documentId);
   }
 
   async update(
@@ -158,7 +194,7 @@ export class DocumentsService {
     if (dto.favori === undefined && dto.folderId === undefined) {
       throw new BadRequestException('favori or folderId is required');
     }
-    await this.requireOwnedActive(ownerId, documentId);
+    const current = await this.requireOwnedActive(ownerId, documentId);
     if (dto.folderId) {
       await this.requireOwnedFolder(ownerId, dto.folderId);
     }
@@ -170,6 +206,9 @@ export class DocumentsService {
         ...(dto.folderId !== undefined ? { folderId: dto.folderId } : {}),
       },
     });
+    if (dto.folderId !== undefined && dto.folderId !== current.folderId) {
+      await this.rangements.dismissOnMove(documentId);
+    }
     return toDocumentSummary(document);
   }
 

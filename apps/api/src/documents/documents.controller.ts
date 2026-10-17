@@ -96,6 +96,12 @@ export class DocumentsController {
     return this.documents.listAvecNotice(user.id);
   }
 
+  /** Avant `:id` : Documents à la racine avec un rangement proposé. */
+  @Get(documentPaths.aRanger)
+  listARanger(@CurrentUser() user: AuthUser): Promise<DocumentSummary[]> {
+    return this.documents.listARanger(user.id);
+  }
+
   @Post(documentPaths.noticesRattraper)
   @HttpCode(200)
   rattraperNotices(
@@ -193,6 +199,24 @@ export class DocumentsController {
     @Param('factId') factId: string,
   ): Promise<DocumentDetail> {
     return this.documents.ignorerFait(user.id, id, factId);
+  }
+
+  @Post(documentPaths.ranger(':id'))
+  @HttpCode(200)
+  ranger(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+  ): Promise<DocumentDetail> {
+    return this.documents.ranger(user.id, id);
+  }
+
+  @Post(documentPaths.ecarterRangement(':id'))
+  @HttpCode(200)
+  ecarterRangement(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+  ): Promise<DocumentDetail> {
+    return this.documents.ecarterRangement(user.id, id);
   }
 
   @Get(`${documentPaths.root}/:id/download`)

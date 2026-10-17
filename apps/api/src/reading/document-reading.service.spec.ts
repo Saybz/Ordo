@@ -219,6 +219,43 @@ describe('DocumentReadingService', () => {
       expect(readingNotices.raise).toHaveBeenCalledTimes(1);
     });
 
+    it('proposes a Rangement after the Notice, and still finishes if that fails', async () => {
+      const order: string[] = [];
+      const readingNotices = {
+        raise: jest.fn(() => {
+          order.push('notice');
+          return Promise.resolve();
+        }),
+        clear: jest.fn(),
+      };
+      const rangements = {
+        propose: jest.fn(() => {
+          order.push('rangement');
+          return Promise.reject(new Error('down'));
+        }),
+      };
+      const withRangement = new DocumentReadingService(
+        prisma as never,
+        storage as never,
+        extractor,
+        null,
+        null,
+        readingNotices as never,
+        rangements as never,
+      );
+      prisma.document.findFirst.mockResolvedValue(doc);
+      storage.getObject.mockResolvedValue(Buffer.from('%PDF'));
+      extract.mockResolvedValue([{ page: 1, text: 'Avis d’impôt' }]);
+
+      await withRangement.process('d1');
+
+      expect(order).toEqual(['notice', 'rangement']);
+      expect(prisma.document.update).toHaveBeenLastCalledWith({
+        where: { id: 'd1' },
+        data: { readingStatus: 'pret' },
+      });
+    });
+
     it('does nothing when the Document is missing or in Corbeille', async () => {
       prisma.document.findFirst.mockResolvedValue(null);
 

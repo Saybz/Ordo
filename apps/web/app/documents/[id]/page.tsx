@@ -168,7 +168,7 @@ export default function DocumentDetailPage() {
     setFavoriError(null);
     try {
       const updated = await updateDocument(id, { favori: !doc.favori });
-      setDoc({ ...updated, notice: doc.notice });
+      setDoc({ ...updated, notice: doc.notice, rangement: doc.rangement });
     } catch (err) {
       setFavoriError(
         err instanceof Error ? err.message : 'Impossible de modifier le favori',
@@ -205,7 +205,7 @@ export default function DocumentDetailPage() {
     setRereadError(null);
     try {
       const updated = await rereadDocument(id);
-      setDoc({ ...updated, notice: null });
+      setDoc({ ...updated, notice: null, rangement: null });
     } catch (err) {
       setRereadError(
         err instanceof Error
