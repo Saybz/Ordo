@@ -12,7 +12,13 @@ export type DocumentRow = {
   openedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
+  rangement?: { dismissedAt: Date | null } | null;
 };
+
+/** Jointure qui dit si une proposition est ouverte. Les listes qui montrent la pastille l'incluent. */
+export const rangementMark = {
+  rangement: { select: { dismissedAt: true } },
+} as const;
 
 /** Ne recopie que les champs publics : jamais storageKey. */
 export function toDocumentSummary(document: DocumentRow): DocumentSummary {
@@ -28,5 +34,13 @@ export function toDocumentSummary(document: DocumentRow): DocumentSummary {
     openedAt: document.openedAt ? document.openedAt.toISOString() : null,
     createdAt: document.createdAt.toISOString(),
     updatedAt: document.updatedAt.toISOString(),
+    ...(document.rangement !== undefined
+      ? {
+          aRanger:
+            document.rangement != null &&
+            document.rangement.dismissedAt == null &&
+            document.folderId == null,
+        }
+      : {}),
   };
 }

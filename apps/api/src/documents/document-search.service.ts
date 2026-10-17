@@ -12,7 +12,7 @@ import type {
 } from '@ordo/shared-types';
 import { PageEmbeddingsService } from '../embeddings/page-embeddings.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { toDocumentSummary } from './document-summary';
+import { rangementMark, toDocumentSummary } from './document-summary';
 
 const MAX_RESULTS = 50;
 /** Même seuil que « Demander à Ordo » : au-delà, la page n'est pas assez proche. */
@@ -68,6 +68,7 @@ export class DocumentSearchService {
         ownerId,
         deletedAt: null,
       },
+      include: rangementMark,
     });
     const byId = new Map(documents.map((d) => [d.id, d]));
     return ranked.flatMap((r) => {

@@ -12,11 +12,17 @@ import {
   Star,
   Trash2,
 } from 'lucide-react';
-import type { AlerteSummary, DocumentDetail } from '@ordo/shared-types';
+import type {
+  AlerteSummary,
+  DocumentDetail,
+  FolderSummary,
+} from '@ordo/shared-types';
 import { useAuth } from '@/components/auth-provider';
 import { AddToDemarchePicker } from '@/components/demarches/add-to-demarche-picker';
 import { ComparePicker } from '@/components/documents/compare-picker';
 import { DeleteDocumentDialog } from '@/components/documents/delete-document-dialog';
+import { DocumentLocationDialog } from '@/components/documents/document-row-actions';
+import { RangementBand } from '@/components/documents/rangement-band';
 import { DocumentNoticeBand } from '@/components/documents/document-notice-band';
 import { DocumentPreview } from '@/components/documents/document-preview';
 import { AppShell, useRefreshShellBadge } from '@/components/shell/app-shell';
@@ -25,13 +31,16 @@ import { listOpenAlertes } from '@/lib/api/alertes';
 import {
   decrireDocument,
   downloadDocument,
+  ecarterRangement,
   getDocument,
   ignorerFait,
   markDocumentOpened,
+  rangerDocument,
   redecrireDocument,
   rereadDocument,
   updateDocument,
 } from '@/lib/api/documents';
+import { listFolders } from '@/lib/api/folders';
 import { fileKindLabel } from '@/lib/document-preview';
 import { usePollWhile } from '@/lib/use-poll-while';
 import { useWhen } from '@/lib/use-when';
@@ -84,6 +93,10 @@ export default function DocumentDetailPage() {
   const [describeError, setDescribeError] = useState<string | null>(null);
   const [compareOpen, setCompareOpen] = useState(false);
   const [demarcheOpen, setDemarcheOpen] = useState(false);
+  const [rangementPending, setRangementPending] = useState(false);
+  const [rangementError, setRangementError] = useState<string | null>(null);
+  const [moving, setMoving] = useState(false);
+  const [folders, setFolders] = useState<FolderSummary[]>([]);
   const [redescribePending, setRedescribePending] = useState(false);
   const [redescribeError, setRedescribeError] = useState<string | null>(null);
   const [ignoringFactId, setIgnoringFactId] = useState<string | null>(null);
@@ -161,6 +174,50 @@ export default function DocumentDetailPage() {
     refreshQuiet,
   );
   usePollWhile(redescribePending, refreshQuiet);
+
+  async function onAcceptRangement() {
+    if (!id || rangementPending) return;
+    setRangementPending(true);
+    setRangementError(null);
+    try {
+      setDoc(await rangerDocument(id));
+    } catch (err) {
+      setRangementError(
+        err instanceof Error ? err.message : 'Impossible de ranger',
+      );
+    } finally {
+      setRangementPending(false);
+    }
+  }
+
+  async function onDismissRangement() {
+    if (!id || rangementPending) return;
+    setRangementPending(true);
+    setRangementError(null);
+    try {
+      setDoc(await ecarterRangement(id));
+    } catch (err) {
+      setRangementError(
+        err instanceof Error ? err.message : 'Impossible d’ignorer',
+      );
+    } finally {
+      setRangementPending(false);
+    }
+  }
+
+  async function onChooseRangement() {
+    setRangementError(null);
+    try {
+      setFolders(await listFolders());
+      setMoving(true);
+    } catch (err) {
+      setRangementError(
+        err instanceof Error
+          ? err.message
+          : 'Impossible de lister les dossiers',
+      );
+    }
+  }
 
   async function onToggleFavori() {
     if (!doc || !id || favoriPending) return;
@@ -426,6 +483,16 @@ export default function DocumentDetailPage() {
               ) : null}
             </div>
           ) : null}
+          {doc.rangement ? (
+            <RangementBand
+              rangement={doc.rangement}
+              pending={rangementPending}
+              error={rangementError}
+              onAccept={() => void onAcceptRangement()}
+              onChoose={() => void onChooseRangement()}
+              onDismiss={() => void onDismissRangement()}
+            />
+          ) : null}
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
@@ -515,6 +582,19 @@ export default function DocumentDetailPage() {
             }}
           />
         </>
+      ) : null}
+
+      {moving && doc ? (
+        <DocumentLocationDialog
+          mode="move"
+          doc={doc}
+          folders={folders}
+          onClose={() => setMoving(false)}
+          onDone={async () => {
+            if (!id) return;
+            setDoc(await getDocument(id));
+          }}
+        />
       ) : null}
 
       {deleting && doc ? (

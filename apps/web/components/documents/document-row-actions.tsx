@@ -7,6 +7,7 @@ import { DeleteDocumentDialog } from '@/components/documents/delete-document-dia
 import { Modal } from '@/components/ui/modal';
 import { RowMenu } from '@/components/ui/row-menu';
 import { copyDocument, updateDocument } from '@/lib/api/documents';
+import { createFolder } from '@/lib/api/folders';
 import { buildFolderPathOptions } from '@/lib/folders-tree';
 
 type Mode = 'move' | 'copy';
@@ -102,7 +103,7 @@ export function DocumentRowActions({
   );
 }
 
-function DocumentLocationDialog({
+export function DocumentLocationDialog({
   mode,
   doc,
   folders,
@@ -115,12 +116,40 @@ function DocumentLocationDialog({
   onClose: () => void;
   onDone: () => void | Promise<void>;
 }) {
-  const options = useMemo(() => buildFolderPathOptions(folders), [folders]);
+  const [created, setCreated] = useState<FolderSummary[]>([]);
+  const known = useMemo(() => [...folders, ...created], [folders, created]);
+  const options = useMemo(() => buildFolderPathOptions(known), [known]);
   const [target, setTarget] = useState<string>(doc.folderId ?? ROOT_VALUE);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [newParent, setNewParent] = useState(ROOT_VALUE);
   const labels = copy[mode];
   const current = doc.folderId ?? ROOT_VALUE;
+
+  async function handleCreate() {
+    const name = newName.trim();
+    if (!name) return;
+    setPending(true);
+    setError(null);
+    try {
+      const folder = await createFolder({
+        name,
+        parentId: newParent === ROOT_VALUE ? null : newParent,
+      });
+      setCreated((prev) => [...prev, folder]);
+      setTarget(folder.id);
+      setCreating(false);
+      setNewName('');
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Impossible de créer le dossier',
+      );
+    } finally {
+      setPending(false);
+    }
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -172,6 +201,60 @@ function DocumentLocationDialog({
             ))}
           </select>
         </label>
+        {creating ? (
+          <div className="space-y-2 rounded-xl border border-[var(--border-default)] p-3">
+            <label className="block text-sm text-[var(--text-secondary)]">
+              Nom du dossier
+              <input
+                className={`${inputClass} mt-1.5`}
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                maxLength={200}
+                autoFocus
+              />
+            </label>
+            <label className="block text-sm text-[var(--text-secondary)]">
+              Dans
+              <select
+                className={`${inputClass} mt-1.5`}
+                value={newParent}
+                onChange={(e) => setNewParent(e.target.value)}
+              >
+                <option value={ROOT_VALUE}>Mes documents (racine)</option>
+                {options.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                className={`${btnSecondary} cursor-pointer`}
+                onClick={() => setCreating(false)}
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                className={`${btnPrimary} cursor-pointer`}
+                disabled={pending || newName.trim().length === 0}
+                onClick={() => void handleCreate()}
+              >
+                Créer
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="cursor-pointer text-sm text-[var(--text-brand)]"
+            onClick={() => setCreating(true)}
+          >
+            Nouveau dossier
+          </button>
+        )}
         <p className="text-xs text-[var(--text-tertiary)]">{labels.hint}</p>
         {error ? (
           <p className="text-sm text-[var(--status-error)]" role="alert">

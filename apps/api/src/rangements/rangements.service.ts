@@ -96,6 +96,27 @@ export class RangementsService {
     });
   }
 
+  /** Propositions ouvertes du User, une lecture des Folders pour toutes. */
+  async listOpen(
+    ownerId: string,
+  ): Promise<{ documentId: string; rangement: DocumentRangement }[]> {
+    const rows = await this.prisma.rangement.findMany({
+      where: { ownerId, ...openAtRoot },
+      select: { documentId: true, path: true },
+    });
+    const folders = await this.listFolders(ownerId);
+    return rows.map((row) => {
+      const { existing, missing } = resolvePath(folders, row.path);
+      return {
+        documentId: row.documentId,
+        rangement: {
+          path: [...existing.map((folder) => folder.name), ...missing],
+          nouveau: missing.length > 0,
+        },
+      };
+    });
+  }
+
   /** Proposition ouverte, avec les noms des Folders tels qu'ils existent aujourd'hui. */
   async findForDocument(
     ownerId: string,
