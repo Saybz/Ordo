@@ -17,6 +17,7 @@ import {
   documentPaths,
   type AuthUser,
   type Comparison,
+  type DocumentARanger,
   type DocumentDetail,
   type DocumentDownloadResponse,
   type DocumentSearchResult,
@@ -98,7 +99,7 @@ export class DocumentsController {
 
   /** Avant `:id` : Documents à la racine avec un rangement proposé. */
   @Get(documentPaths.aRanger)
-  listARanger(@CurrentUser() user: AuthUser): Promise<DocumentSummary[]> {
+  listARanger(@CurrentUser() user: AuthUser): Promise<DocumentARanger[]> {
     return this.documents.listARanger(user.id);
   }
 

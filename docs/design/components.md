@@ -36,6 +36,14 @@ Référence visuelle : screenshots dans `screens/` + liens dans `figma.md`. Pas 
 - **Pages** : barre fixe en bas de l’écran, au-dessus des onglets mobiles, « 2 / 7 », précédent / suivant. Même taille que dans la vue lecture : 24 px en mobile, 28 px dès la tablette. Elle suit la page la plus visible et sert à sauter. Masquée s’il n’y a qu’une page. Flèches clavier quand la pile a le focus. Un texte hors écran annonce le changement de page.
 - **Vue lecture** : la page touchée se soulève (environ 240 ms, retour plus court) et s’arrête un peu plus large que sur la fiche, avec une marge. Puis la pile entière est là, jusqu’en bas de l’écran. La fiche derrière est floue, sous un voile chaud. La barre du haut a un fond plein (fermer, titre, page, Agrandir / Réduire). « 2 / 7 » flotte en bas, plus petit que sur la fiche, par-dessus les pages. Cliquer le voile, en dehors du papier, quitte la vue, comme Fermer ou Échap. Le texte déjà dans le PDF se sélectionne et se copie ; un scan sans texte dans le fichier reste une image. Ce n’est pas le plein écran du navigateur. Pincer, ou Agrandir / Réduire, pour zoomer. Si les animations sont réduites, le voile apparaît sans déplacement.
 
+## Rangement proposé (#74, hors maquette)
+
+- Fiche, sous la ligne fichier : « Ranger dans Impôts / 2026 ? », « Ce dossier sera créé. » si une partie est nouvelle. **Ranger**, **Choisir un autre dossier…**, **Ignorer**.
+- Choisir un autre dossier ouvre le même sélecteur que « Déplacer vers… », avec **Nouveau dossier** (nom + parent). Ranger ailleurs retire la proposition.
+- Pastille « À ranger » à côté de « Nouveau », dans les listes et les récents. Pas un statut de lecture.
+- Accueil : bloc « À ranger » (trois lignes, titre et chemin) seulement s’il y en a, lien **Voir tout** vers `/a-ranger`. Pas d’entrée de menu.
+- `/a-ranger` : le sous-titre est le chemin proposé. Vide : « Rien à ranger. »
+
 ## Comparaison (#64, hors maquette)
 
 - Depuis la fiche, **Comparer avec…** seulement si le Document est prêt et a une Notice.

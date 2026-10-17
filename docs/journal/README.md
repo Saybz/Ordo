@@ -79,9 +79,10 @@ Les phases sont définies dans [`phases.mjs`](./phases.mjs) (miroir Notion : une
 
 ### Phase 5 — Rangement proposé à l’import (#72)
 
-| Fichier                                        | Tranche                                      | Issues                                         |
-| ---------------------------------------------- | -------------------------------------------- | ---------------------------------------------- |
-| [036-rangement-api.md](./036-rangement-api.md) | Rangement proposé : poser, accepter, écarter | [#73](https://github.com/Saybz/Ordo/issues/73) |
+| Fichier                                            | Tranche                                           | Issues                                         |
+| -------------------------------------------------- | ------------------------------------------------- | ---------------------------------------------- |
+| [036-rangement-api.md](./036-rangement-api.md)     | Rangement proposé : poser, accepter, écarter      | [#73](https://github.com/Saybz/Ordo/issues/73) |
+| [037-rangement-fiche.md](./037-rangement-fiche.md) | Rangement proposé : fiche, listes et « À ranger » | [#74](https://github.com/Saybz/Ordo/issues/74) |
 
 ## Template
 
