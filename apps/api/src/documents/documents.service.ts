@@ -12,6 +12,7 @@ import type {
   DocumentARanger,
   DocumentSummary,
   NoticeRattrapageResponse,
+  RangementRattrapageResponse,
   UpdateDocumentRequest,
 } from '@ordo/shared-types';
 import { PrismaService } from '../prisma/prisma.service';
@@ -346,6 +347,24 @@ export class DocumentsService {
     await this.requireOwnedActive(ownerId, documentId);
     await this.notices.ignoreFact(ownerId, documentId, factId);
     return this.get(ownerId, documentId);
+  }
+
+  /** Prêts à la racine, avec Notice, sans proposition (écartée ou non). */
+  async listSansRangement(ownerId: string): Promise<DocumentSummary[]> {
+    const ids = await this.rangements.eligibleIds(ownerId);
+    if (ids.length === 0) return [];
+    const documents = await this.prisma.document.findMany({
+      where: { ownerId, id: { in: ids }, deletedAt: null },
+      orderBy: { updatedAt: 'desc' },
+    });
+    return documents.map((document) => toDocumentSummary(document));
+  }
+
+  /** Lance une proposition pour chaque Document éligible. Répond tout de suite. */
+  async rattraperRangements(
+    ownerId: string,
+  ): Promise<RangementRattrapageResponse> {
+    return { started: await this.rangements.catchUp(ownerId) };
   }
 
   /** Lance une Notice pour chaque Document prêt qui n'en a pas encore. */

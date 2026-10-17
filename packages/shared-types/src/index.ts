@@ -120,6 +120,8 @@ export const documentPaths = {
   ranger: (id: string) => `documents/${id}/ranger`,
   ecarterRangement: (id: string) => `documents/${id}/rangement/ecarter`,
   aRanger: 'documents/a-ranger',
+  sansRangement: 'documents/sans-rangement',
+  rangementsRattraper: 'documents/rangements/rattraper',
   sansNotice: 'documents/sans-notice',
   avecNotice: 'documents/avec-notice',
   noticesRattraper: 'documents/notices/rattraper',
@@ -128,6 +130,11 @@ export const documentPaths = {
 
 /** Combien de Notices absentes le rattrapage a lancé. */
 export type NoticeRattrapageResponse = {
+  started: number;
+};
+
+/** Combien de rangements le rattrapage a lancés. */
+export type RangementRattrapageResponse = {
   started: number;
 };
 
@@ -203,6 +210,8 @@ export type DocumentRangement = {
   path: string[];
   /** Vrai quand au moins un Folder du chemin sera créé à l'acceptation. */
   nouveau: boolean;
+  /** Dossiers en fin de chemin qui seront créés. 0 si le Folder existe déjà. */
+  aCreer: number;
 };
 
 /** Document à la racine dont le rangement proposé est encore ouvert. */

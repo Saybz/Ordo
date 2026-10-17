@@ -109,12 +109,27 @@ export function DocumentLocationDialog({
   folders,
   onClose,
   onDone,
+  embedded = false,
+  submitLabel,
+  pendingLabel,
+  hint,
+  markCurrent = true,
+  onPlaced,
 }: {
   mode: Mode;
   doc: DocumentSummary;
   folders: FolderSummary[];
   onClose: () => void;
   onDone: () => void | Promise<void>;
+  /** Dans une fenêtre déjà ouverte : le formulaire, sans seconde fenêtre. */
+  embedded?: boolean;
+  submitLabel?: string;
+  pendingLabel?: string;
+  hint?: string;
+  /** « — actuel » sur l'emplacement du Document. Inutile à l'import, il vient d'arriver. */
+  markCurrent?: boolean;
+  /** Après un déplacement réussi, le chemin choisi (« Impôts / 2025 »). */
+  onPlaced?: (place: string) => void;
 }) {
   const [created, setCreated] = useState<FolderSummary[]>([]);
   const known = useMemo(() => [...folders, ...created], [folders, created]);
@@ -127,6 +142,10 @@ export function DocumentLocationDialog({
   const [newParent, setNewParent] = useState(ROOT_VALUE);
   const labels = copy[mode];
   const current = doc.folderId ?? ROOT_VALUE;
+  const submit = submitLabel ?? labels.submit;
+  const pendingText = pendingLabel ?? labels.pending;
+  const hintText = hint ?? labels.hint;
+  const samePlace = mode === 'move' && target === current;
 
   async function handleCreate() {
     const name = newName.trim();
@@ -166,6 +185,12 @@ export function DocumentLocationDialog({
       } else {
         await copyDocument(doc.id, { folderId });
       }
+      const place =
+        target === ROOT_VALUE
+          ? 'Mes documents'
+          : (options.find((option) => option.id === target)?.label ??
+            'ce dossier');
+      onPlaced?.(place);
       onClose();
       await onDone();
     } catch (err) {
@@ -175,101 +200,114 @@ export function DocumentLocationDialog({
     }
   }
 
+  const form = (
+    <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+      <p className="truncate text-sm font-medium text-[var(--text-primary)]">
+        {doc.title}
+      </p>
+      <label className="block text-sm text-[var(--text-secondary)]">
+        Vers
+        <select
+          className={`${inputClass} mt-1.5`}
+          value={target}
+          onChange={(e) => setTarget(e.target.value)}
+          autoFocus
+        >
+          <option value={ROOT_VALUE}>
+            Mes documents (racine)
+            {markCurrent && mode === 'move' && current === ROOT_VALUE
+              ? ' — actuel'
+              : ''}
+          </option>
+          {options.map((o) => (
+            <option key={o.id} value={o.id}>
+              {o.label}
+              {markCurrent && mode === 'move' && current === o.id
+                ? ' — actuel'
+                : ''}
+            </option>
+          ))}
+        </select>
+      </label>
+      {creating ? (
+        <div className="space-y-2 rounded-xl border border-[var(--border-default)] p-3">
+          <label className="block text-sm text-[var(--text-secondary)]">
+            Nom du dossier
+            <input
+              className={`${inputClass} mt-1.5`}
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              maxLength={200}
+              autoFocus
+            />
+          </label>
+          <label className="block text-sm text-[var(--text-secondary)]">
+            Dans
+            <select
+              className={`${inputClass} mt-1.5`}
+              value={newParent}
+              onChange={(e) => setNewParent(e.target.value)}
+            >
+              <option value={ROOT_VALUE}>Mes documents (racine)</option>
+              {options.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              className={`${btnSecondary} cursor-pointer`}
+              onClick={() => setCreating(false)}
+            >
+              Annuler
+            </button>
+            <button
+              type="button"
+              className={`${btnPrimary} cursor-pointer`}
+              disabled={pending || newName.trim().length === 0}
+              onClick={() => void handleCreate()}
+            >
+              Créer
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button
+          type="button"
+          className="cursor-pointer text-sm text-[var(--text-brand)]"
+          onClick={() => setCreating(true)}
+        >
+          Nouveau dossier
+        </button>
+      )}
+      <p className="text-xs text-[var(--text-tertiary)]">{hintText}</p>
+      {error ? (
+        <p className="text-sm text-[var(--status-error)]" role="alert">
+          {error}
+        </p>
+      ) : null}
+      <div className="flex justify-end gap-2 pt-2">
+        <button type="button" className={btnSecondary} onClick={onClose}>
+          Annuler
+        </button>
+        <button
+          type="submit"
+          className={btnPrimary}
+          disabled={pending || samePlace}
+        >
+          {pending ? pendingText : submit}
+        </button>
+      </div>
+    </form>
+  );
+
+  if (embedded) return form;
   return (
     <Modal open title={labels.title} onClose={onClose}>
-      <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
-        <p className="truncate text-sm font-medium text-[var(--text-primary)]">
-          {doc.title}
-        </p>
-        <label className="block text-sm text-[var(--text-secondary)]">
-          Vers
-          <select
-            className={`${inputClass} mt-1.5`}
-            value={target}
-            onChange={(e) => setTarget(e.target.value)}
-            autoFocus
-          >
-            <option value={ROOT_VALUE}>
-              Mes documents (racine)
-              {mode === 'move' && current === ROOT_VALUE ? ' — actuel' : ''}
-            </option>
-            {options.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.label}
-                {mode === 'move' && current === o.id ? ' — actuel' : ''}
-              </option>
-            ))}
-          </select>
-        </label>
-        {creating ? (
-          <div className="space-y-2 rounded-xl border border-[var(--border-default)] p-3">
-            <label className="block text-sm text-[var(--text-secondary)]">
-              Nom du dossier
-              <input
-                className={`${inputClass} mt-1.5`}
-                value={newName}
-                onChange={(e) => setNewName(e.target.value)}
-                maxLength={200}
-                autoFocus
-              />
-            </label>
-            <label className="block text-sm text-[var(--text-secondary)]">
-              Dans
-              <select
-                className={`${inputClass} mt-1.5`}
-                value={newParent}
-                onChange={(e) => setNewParent(e.target.value)}
-              >
-                <option value={ROOT_VALUE}>Mes documents (racine)</option>
-                {options.map((o) => (
-                  <option key={o.id} value={o.id}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                className={`${btnSecondary} cursor-pointer`}
-                onClick={() => setCreating(false)}
-              >
-                Annuler
-              </button>
-              <button
-                type="button"
-                className={`${btnPrimary} cursor-pointer`}
-                disabled={pending || newName.trim().length === 0}
-                onClick={() => void handleCreate()}
-              >
-                Créer
-              </button>
-            </div>
-          </div>
-        ) : (
-          <button
-            type="button"
-            className="cursor-pointer text-sm text-[var(--text-brand)]"
-            onClick={() => setCreating(true)}
-          >
-            Nouveau dossier
-          </button>
-        )}
-        <p className="text-xs text-[var(--text-tertiary)]">{labels.hint}</p>
-        {error ? (
-          <p className="text-sm text-[var(--status-error)]" role="alert">
-            {error}
-          </p>
-        ) : null}
-        <div className="flex justify-end gap-2 pt-2">
-          <button type="button" className={btnSecondary} onClick={onClose}>
-            Annuler
-          </button>
-          <button type="submit" className={btnPrimary} disabled={pending}>
-            {pending ? labels.pending : labels.submit}
-          </button>
-        </div>
-      </form>
+      {form}
     </Modal>
   );
 }

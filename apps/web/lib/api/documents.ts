@@ -10,6 +10,7 @@ import {
   type DocumentSearchResult,
   type DocumentSummary,
   type NoticeRattrapageResponse,
+  type RangementRattrapageResponse,
   type UpdateDocumentRequest,
 } from '@ordo/shared-types';
 import { apiFetch } from './client';
@@ -119,6 +120,21 @@ export function rattraperNotices(): Promise<NoticeRattrapageResponse> {
   return apiFetch<NoticeRattrapageResponse>(documentPaths.noticesRattraper, {
     method: 'POST',
   });
+}
+
+/** Prêts à la racine qui n'ont pas encore de proposition. */
+export function listSansRangement(): Promise<DocumentSummary[]> {
+  return apiFetch<DocumentSummary[]>(documentPaths.sansRangement, {
+    method: 'GET',
+  });
+}
+
+/** Lance une proposition pour chaque Document éligible. */
+export function rattraperRangements(): Promise<RangementRattrapageResponse> {
+  return apiFetch<RangementRattrapageResponse>(
+    documentPaths.rangementsRattraper,
+    { method: 'POST' },
+  );
 }
 
 export function listARanger(): Promise<DocumentARanger[]> {
