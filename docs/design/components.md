@@ -78,7 +78,6 @@ Référence visuelle : screenshots dans `screens/` + liens dans `figma.md`. Pas 
 - Fiche Document : **Ajouter à une Démarche…** — fenêtre avec les en cours (déjà liées cochées), champ **Nouvelle démarche**, bandeau après ajout avec lien vers la Démarche.
 - Rien sur l’accueil. Onglets mobiles inchangés.
 
-
 ## États
 
 Chaque écran a une variante **Loading** (skeletons beige). Prévoir aussi empty / error côté code (`20-frontend`).
