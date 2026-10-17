@@ -18,6 +18,9 @@ describe('DocumentsController', () => {
     redecrire: jest.fn(),
     ignorerFait: jest.fn(),
     rattraperNotices: jest.fn(),
+    listARanger: jest.fn(),
+    ranger: jest.fn(),
+    ecarterRangement: jest.fn(),
   };
   const documentSearch = { search: jest.fn() };
   const comparisons = { compare: jest.fn() };
@@ -133,6 +136,20 @@ describe('DocumentsController', () => {
     documents.ignorerFait.mockResolvedValue({ id: 'd1', notice: null });
     await controller.ignorerFait(user, 'd1', 'f1');
     expect(documents.ignorerFait).toHaveBeenCalledWith('u1', 'd1', 'f1');
+  });
+
+  it('lists, accepts and dismisses a proposed Rangement for the current user', async () => {
+    documents.listARanger.mockResolvedValue([{ id: 'd1' }]);
+    documents.ranger.mockResolvedValue({ id: 'd1', rangement: null });
+    documents.ecarterRangement.mockResolvedValue({ id: 'd2', rangement: null });
+
+    await controller.listARanger(user);
+    await controller.ranger(user, 'd1');
+    await controller.ecarterRangement(user, 'd2');
+
+    expect(documents.listARanger).toHaveBeenCalledWith('u1');
+    expect(documents.ranger).toHaveBeenCalledWith('u1', 'd1');
+    expect(documents.ecarterRangement).toHaveBeenCalledWith('u1', 'd2');
   });
 
   it('updates favori for the current user', async () => {

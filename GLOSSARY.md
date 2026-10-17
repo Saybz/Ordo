@@ -16,6 +16,10 @@ _Avoid_: Favoris, À vérifier, Non lus, Récents, Démarche (ce ne sont pas des
 Endroit unique où un Document est rangé : la racine de la bibliothèque (« Mes documents ») ou un seul Folder. Déplacer un Document change son Emplacement ; il quitte l'ancien. Importer depuis un Folder range le Document dans ce Folder uniquement. Favoris, À vérifier, Non lus et Récents montrent des Documents quel que soit leur Emplacement.
 _Avoid_: lien, attacher, « dans plusieurs dossiers »
 
+**Rangement proposé**:
+Folder qu'Ordo suggère pour un Document importé dans « Mes documents », une fois lu et décrit par une Notice. Il vise un Folder existant ou un chemin nouveau (« Impôts / 2026 »), signalé comme nouveau. Il n'est jamais appliqué sans l'utilisateur : accepter crée les Folders manquants puis déplace le Document ; écarter, ou choisir soi-même un autre Emplacement, le retire pour de bon. Un Document importé dans un Folder, illisible ou sans Notice n'en reçoit pas. Une Copie ne le reprend pas.
+_Avoid_: classement automatique, rangement automatique, tri
+
 **Copie**:
 Nouveau Document créé à partir d'un autre, avec son propre contenu et son propre Emplacement. Il garde le titre, le Statut de lecture et la Notice, mais ni le Favori, ni les Alertes, ni les Démarches, ni l'ouverture : la Copie est Non lue. Modifier ou supprimer l'un ne touche pas l'autre. C'est la seule façon d'avoir « le même papier » dans deux Folders.
 _Avoid_: raccourci, alias, lien

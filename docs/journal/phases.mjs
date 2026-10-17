@@ -41,9 +41,17 @@ export const JOURNAL_PHASES = [
     id: 'phase-4-lecture',
     title: 'Phase 4 — Lecture et assistant',
     from: 15,
+    to: 35,
+    blurb:
+      'Extraction de texte, OCR, recherche, Demander à Ordo, Alertes et Notice, Comparaison, Démarche (#35–#68).',
+  },
+  {
+    id: 'phase-5-rangement',
+    title: 'Phase 5 — Rangement proposé à l’import',
+    from: 36,
     to: 99,
     blurb:
-      'Extraction de texte, statut de lecture, puis OCR scans / IA (#35…).',
+      'Ordo propose un Folder après la lecture ; l’utilisateur accepte, choisit ailleurs ou écarte (#72).',
   },
 ];
 

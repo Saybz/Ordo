@@ -117,6 +117,9 @@ export const documentPaths = {
   comparer: (id: string) => `documents/${id}/comparer`,
   ignorerFait: (id: string, factId: string) =>
     `documents/${id}/faits/${factId}/ignorer`,
+  ranger: (id: string) => `documents/${id}/ranger`,
+  ecarterRangement: (id: string) => `documents/${id}/rangement/ecarter`,
+  aRanger: 'documents/a-ranger',
   sansNotice: 'documents/sans-notice',
   avecNotice: 'documents/avec-notice',
   noticesRattraper: 'documents/notices/rattraper',
@@ -190,9 +193,21 @@ export type DocumentNotice = {
   facts: NoticeFact[];
 };
 
+/**
+ * Folder proposé pour un Document à la racine. Jamais appliqué sans l'utilisateur.
+ * `path` va de la racine au Folder visé, avec les noms existants quand ils sont trouvés.
+ */
+export type DocumentRangement = {
+  path: string[];
+  /** Vrai quand au moins un Folder du chemin sera créé à l'acceptation. */
+  nouveau: boolean;
+};
+
 /** Fiche : le résumé du Document plus sa Notice. Les listes restent un `DocumentSummary`. */
 export type DocumentDetail = DocumentSummary & {
   notice: DocumentNotice | null;
+  /** Proposition ouverte. `null` s'il n'y en a pas, ou si elle a été écartée. */
+  rangement: DocumentRangement | null;
 };
 
 /** Un côté d'un écart. `null` : rien de cité pour ce Document, sans dire qu'il ne l'a pas. */
