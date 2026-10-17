@@ -20,9 +20,9 @@ describe('boite seal', () => {
   });
 
   it('rejects a sealed token that is too short for iv and tag', () => {
-    expect(() => openToken(Buffer.alloc(20).toString('base64url'), key)).toThrow(
-      /too short/,
-    );
+    expect(() =>
+      openToken(Buffer.alloc(20).toString('base64url'), key),
+    ).toThrow(/too short/);
   });
 
   it('accepts a fresh state for the same user', () => {
