@@ -24,6 +24,12 @@ test('document paths stay stable for web and API', () => {
   assert.equal(documentPaths.avecNotice, 'documents/avec-notice');
   assert.equal(documentPaths.noticesRattraper, 'documents/notices/rattraper');
   assert.equal(documentPaths.recherche, 'documents/recherche');
+  assert.equal(documentPaths.aRanger, 'documents/a-ranger');
+  assert.equal(documentPaths.ranger('d1'), 'documents/d1/ranger');
+  assert.equal(
+    documentPaths.ecarterRangement('d1'),
+    'documents/d1/rangement/ecarter',
+  );
 });
 
 test('search query bounds are shared by web and API', () => {

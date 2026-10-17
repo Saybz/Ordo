@@ -168,6 +168,8 @@ export type DocumentSummary = {
   folderId: string | null;
   /** Null tant que la fiche n'a pas été ouverte : pastille « Nouveau », vue Non lus. */
   openedAt: string | null;
+  /** Vrai quand une proposition de rangement est ouverte. Absent si la liste ne la calcule pas. */
+  aRanger?: boolean;
   createdAt: string;
   updatedAt: string;
 };
@@ -201,6 +203,11 @@ export type DocumentRangement = {
   path: string[];
   /** Vrai quand au moins un Folder du chemin sera créé à l'acceptation. */
   nouveau: boolean;
+};
+
+/** Document à la racine dont le rangement proposé est encore ouvert. */
+export type DocumentARanger = DocumentSummary & {
+  rangement: DocumentRangement;
 };
 
 /** Fiche : le résumé du Document plus sa Notice. Les listes restent un `DocumentSummary`. */

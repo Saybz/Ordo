@@ -1,5 +1,6 @@
 import {
   documentPaths,
+  type DocumentARanger,
   type Comparison,
   type CompareDocumentsRequest,
   type CopyDocumentRequest,
@@ -116,6 +117,22 @@ export function ignorerFait(
 /** Lance une Notice pour chaque Document prêt qui n'en a pas. */
 export function rattraperNotices(): Promise<NoticeRattrapageResponse> {
   return apiFetch<NoticeRattrapageResponse>(documentPaths.noticesRattraper, {
+    method: 'POST',
+  });
+}
+
+export function listARanger(): Promise<DocumentARanger[]> {
+  return apiFetch<DocumentARanger[]>(documentPaths.aRanger, { method: 'GET' });
+}
+
+/** Accepte le rangement proposé : crée les Folders manquants et déplace. */
+export function rangerDocument(id: string): Promise<DocumentDetail> {
+  return apiFetch<DocumentDetail>(documentPaths.ranger(id), { method: 'POST' });
+}
+
+/** Écarte le rangement proposé. Le Document reste où il est. */
+export function ecarterRangement(id: string): Promise<DocumentDetail> {
+  return apiFetch<DocumentDetail>(documentPaths.ecarterRangement(id), {
     method: 'POST',
   });
 }

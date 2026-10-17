@@ -9,6 +9,7 @@ import type {
   CopyDocumentRequest,
   DocumentDetail,
   DocumentDownloadResponse,
+  DocumentARanger,
   DocumentSummary,
   NoticeRattrapageResponse,
   UpdateDocumentRequest,
@@ -19,7 +20,11 @@ import { RangementsService } from '../rangements/rangements.service';
 import { DocumentReadingService } from '../reading/document-reading.service';
 import { ReadingNoticesService } from '../reading/reading-notices.service';
 import { StorageService } from '../storage/storage.service';
-import { toDocumentSummary, type DocumentRow } from './document-summary';
+import {
+  rangementMark,
+  toDocumentSummary,
+  type DocumentRow,
+} from './document-summary';
 
 const MAX_BYTES = 20 * 1024 * 1024;
 const ALLOWED_MIME = new Set([
@@ -106,6 +111,7 @@ export class DocumentsService {
         deletedAt: null,
         ...(location === 'root' ? { folderId: null } : {}),
       },
+      include: rangementMark,
       orderBy: { createdAt: 'desc' },
     });
     return documents.map((d) => toDocumentSummary(d));
@@ -119,6 +125,7 @@ export class DocumentsService {
         deletedAt: null,
         alertes: { some: { dismissedAt: null } },
       },
+      include: rangementMark,
       orderBy: { createdAt: 'desc' },
     });
     return documents.map((d) => toDocumentSummary(d));
@@ -128,6 +135,7 @@ export class DocumentsService {
   async listNonLus(ownerId: string): Promise<DocumentSummary[]> {
     const documents = await this.prisma.document.findMany({
       where: { ownerId, deletedAt: null, openedAt: null },
+      include: rangementMark,
       orderBy: { createdAt: 'desc' },
     });
     return documents.map((d) => toDocumentSummary(d));
@@ -147,7 +155,7 @@ export class DocumentsService {
   }
 
   /** Documents à la racine avec un rangement proposé, ni accepté ni écarté. */
-  async listARanger(ownerId: string): Promise<DocumentSummary[]> {
+  async listARanger(ownerId: string): Promise<DocumentARanger[]> {
     const documents = await this.prisma.document.findMany({
       where: {
         ownerId,
@@ -155,9 +163,20 @@ export class DocumentsService {
         folderId: null,
         rangement: { is: { dismissedAt: null } },
       },
+      include: rangementMark,
       orderBy: { createdAt: 'desc' },
     });
-    return documents.map((d) => toDocumentSummary(d));
+    const proposed = new Map(
+      (await this.rangements.listOpen(ownerId)).map((row) => [
+        row.documentId,
+        row.rangement,
+      ]),
+    );
+    return documents.flatMap((document) => {
+      const rangement = proposed.get(document.id);
+      if (!rangement) return [];
+      return [{ ...toDocumentSummary(document), rangement }];
+    });
   }
 
   async get(ownerId: string, documentId: string): Promise<DocumentDetail> {
