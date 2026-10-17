@@ -27,6 +27,7 @@ import { DocumentNoticeBand } from '@/components/documents/document-notice-band'
 import { DocumentPreview } from '@/components/documents/document-preview';
 import { AppShell, useRefreshShellBadge } from '@/components/shell/app-shell';
 import { StatusBadge } from '@/components/ui/status-badge';
+import { useToast } from '@/components/ui/toast-provider';
 import { listOpenAlertes } from '@/lib/api/alertes';
 import {
   decrireDocument,
@@ -80,6 +81,7 @@ export default function DocumentDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
   const router = useRouter();
+  const toast = useToast();
   const refreshBadge = useRefreshShellBadge();
   const [deleting, setDeleting] = useState(false);
   const [doc, setDoc] = useState<DocumentDetail | null>(null);
@@ -177,10 +179,12 @@ export default function DocumentDetailPage() {
 
   async function onAcceptRangement() {
     if (!id || rangementPending) return;
+    const place = doc?.rangement?.path.join(' / ');
     setRangementPending(true);
     setRangementError(null);
     try {
       setDoc(await rangerDocument(id));
+      if (place) toast({ message: `Rangé dans ${place}` });
     } catch (err) {
       setRangementError(
         err instanceof Error ? err.message : 'Impossible de ranger',
@@ -198,7 +202,9 @@ export default function DocumentDetailPage() {
       setDoc(await ecarterRangement(id));
     } catch (err) {
       setRangementError(
-        err instanceof Error ? err.message : 'Impossible d’ignorer',
+        err instanceof Error
+          ? err.message
+          : 'Impossible de le laisser dans Mes documents',
       );
     } finally {
       setRangementPending(false);

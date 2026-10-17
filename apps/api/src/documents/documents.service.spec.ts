@@ -42,6 +42,8 @@ describe('DocumentsService', () => {
     dismiss: jest.fn().mockResolvedValue(undefined),
     dismissOnMove: jest.fn().mockResolvedValue(undefined),
     listOpen: jest.fn().mockResolvedValue([]),
+    eligibleIds: jest.fn().mockResolvedValue([]),
+    catchUp: jest.fn().mockResolvedValue(0),
   };
 
   const service = new DocumentsService(
@@ -278,7 +280,7 @@ describe('DocumentsService', () => {
   });
 
   describe('rangement', () => {
-    const proposed = { path: ['Impôts', '2026'], nouveau: true };
+    const proposed = { path: ['Impôts', '2026'], nouveau: true, aCreer: 1 };
 
     it('returns the open proposal with the fiche', async () => {
       prisma.document.findFirst.mockResolvedValue(storedDoc);
@@ -324,7 +326,7 @@ describe('DocumentsService', () => {
       rangements.listOpen.mockResolvedValue([
         {
           documentId: 'd1',
-          rangement: { path: ['Impôts', '2026'], nouveau: true },
+          rangement: { path: ['Impôts', '2026'], nouveau: true, aCreer: 1 },
         },
       ]);
 
@@ -343,9 +345,30 @@ describe('DocumentsService', () => {
       expect(result).toEqual([
         expect.objectContaining({
           id: 'd1',
-          rangement: { path: ['Impôts', '2026'], nouveau: true },
+          rangement: { path: ['Impôts', '2026'], nouveau: true, aCreer: 1 },
         }),
       ]);
+    });
+  });
+
+  describe('rattraperRangements', () => {
+    it('starts a proposal for each eligible Document and returns the count', async () => {
+      rangements.catchUp.mockResolvedValue(2);
+
+      await expect(service.rattraperRangements('u1')).resolves.toEqual({
+        started: 2,
+      });
+      expect(rangements.catchUp).toHaveBeenCalledWith('u1');
+    });
+
+    it('lists eligible Documents for the button count', async () => {
+      rangements.eligibleIds.mockResolvedValue(['d1']);
+      prisma.document.findMany.mockResolvedValue([storedDoc]);
+
+      const result = await service.listSansRangement('u1');
+
+      expect(rangements.eligibleIds).toHaveBeenCalledWith('u1');
+      expect(result.map((document) => document.id)).toEqual(['d1']);
     });
   });
 

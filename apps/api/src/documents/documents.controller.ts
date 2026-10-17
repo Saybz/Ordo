@@ -23,6 +23,7 @@ import {
   type DocumentSearchResult,
   type DocumentSummary,
   type NoticeRattrapageResponse,
+  type RangementRattrapageResponse,
 } from '@ordo/shared-types';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { SessionGuard } from '../auth/session.guard';
@@ -103,12 +104,26 @@ export class DocumentsController {
     return this.documents.listARanger(user.id);
   }
 
+  /** Avant `:id` : prêts à la racine qui peuvent encore recevoir une proposition. */
+  @Get(documentPaths.sansRangement)
+  listSansRangement(@CurrentUser() user: AuthUser): Promise<DocumentSummary[]> {
+    return this.documents.listSansRangement(user.id);
+  }
+
   @Post(documentPaths.noticesRattraper)
   @HttpCode(200)
   rattraperNotices(
     @CurrentUser() user: AuthUser,
   ): Promise<NoticeRattrapageResponse> {
     return this.documents.rattraperNotices(user.id);
+  }
+
+  @Post(documentPaths.rangementsRattraper)
+  @HttpCode(200)
+  rattraperRangements(
+    @CurrentUser() user: AuthUser,
+  ): Promise<RangementRattrapageResponse> {
+    return this.documents.rattraperRangements(user.id);
   }
 
   @Get(`${documentPaths.root}/:id`)

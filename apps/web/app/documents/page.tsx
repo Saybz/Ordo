@@ -2,7 +2,7 @@
 
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useMemo, useRef, useState } from 'react';
-import { FolderPlus, Search, Sparkles } from 'lucide-react';
+import { FolderInput, FolderPlus, Search, Sparkles } from 'lucide-react';
 import type { DocumentSummary, FolderSummary } from '@ordo/shared-types';
 import { useAuth } from '@/components/auth-provider';
 import { DocumentRowActions } from '@/components/documents/document-row-actions';
@@ -14,7 +14,9 @@ import { SearchExcerpts } from '@/components/documents/search-excerpts';
 import {
   listDocuments,
   listSansNotice,
+  listSansRangement,
   rattraperNotices,
+  rattraperRangements,
 } from '@/lib/api/documents';
 import { createFolder, listFolders } from '@/lib/api/folders';
 import { foldersMatching } from '@/lib/document-search';
@@ -46,6 +48,11 @@ function DocumentsContent() {
   const [describeAllError, setDescribeAllError] = useState<string | null>(null);
   const describeAllStarted = useRef<number | null>(null);
   const describeAllSeen = useRef<{ count: number; at: number } | null>(null);
+  const [sansRangementCount, setSansRangementCount] = useState(0);
+  const [proposeAllPending, setProposeAllPending] = useState(false);
+  const [proposeAllError, setProposeAllError] = useState<string | null>(null);
+  const proposeAllStarted = useRef<number | null>(null);
+  const proposeAllSeen = useRef<{ count: number; at: number } | null>(null);
 
   const refreshSansNotice = useCallback(async () => {
     try {
@@ -78,6 +85,38 @@ function DocumentsContent() {
     }
   }, []);
 
+  const refreshSansRangement = useCallback(async () => {
+    try {
+      const pending = await listSansRangement();
+      setSansRangementCount(pending.length);
+      if (proposeAllStarted.current == null) return;
+      setDocs(await listDocuments({ location: 'root' }));
+      if (pending.length === 0) {
+        setProposeAllPending(false);
+        proposeAllStarted.current = null;
+        proposeAllSeen.current = null;
+        return;
+      }
+      const now = Date.now();
+      const seen = proposeAllSeen.current;
+      if (!seen || seen.count !== pending.length) {
+        proposeAllSeen.current = { count: pending.length, at: now };
+        return;
+      }
+      if (now - seen.at < 30_000) return;
+      setProposeAllPending(false);
+      proposeAllStarted.current = null;
+      proposeAllSeen.current = null;
+      setProposeAllError(
+        pending.length === 1
+          ? "Ordo n'a pas pu proposer de dossier pour 1 document."
+          : `Ordo n'a pas pu proposer de dossier pour ${pending.length} documents.`,
+      );
+    } catch {
+      // garde le compteur affiché
+    }
+  }, []);
+
   const load = useCallback(async () => {
     setState('loading');
     try {
@@ -89,11 +128,12 @@ function DocumentsContent() {
       setAllFolders(f);
       setState('ready');
       void refreshSansNotice();
+      void refreshSansRangement();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erreur');
       setState('error');
     }
-  }, [refreshSansNotice]);
+  }, [refreshSansNotice, refreshSansRangement]);
 
   const refreshQuiet = useCallback(async () => {
     try {
@@ -104,10 +144,11 @@ function DocumentsContent() {
       setDocs(d);
       setAllFolders(f);
       await refreshSansNotice();
+      await refreshSansRangement();
     } catch {
       // garde l'état affiché
     }
-  }, [refreshSansNotice]);
+  }, [refreshSansNotice, refreshSansRangement]);
 
   useWhen(Boolean(user), load);
   usePollWhile(
@@ -115,6 +156,10 @@ function DocumentsContent() {
     refreshQuiet,
   );
   usePollWhile(describeAllPending && sansNoticeCount > 0, refreshSansNotice);
+  usePollWhile(
+    proposeAllPending && sansRangementCount > 0,
+    refreshSansRangement,
+  );
 
   async function onDescribeAll() {
     if (describeAllPending || sansNoticeCount === 0) return;
@@ -129,6 +174,24 @@ function DocumentsContent() {
     } catch (err) {
       setDescribeAllPending(false);
       setDescribeAllError(
+        err instanceof Error ? err.message : 'Rattrapage impossible',
+      );
+    }
+  }
+
+  async function onProposeAll() {
+    if (proposeAllPending || sansRangementCount === 0) return;
+    setProposeAllPending(true);
+    setProposeAllError(null);
+    proposeAllStarted.current = Date.now();
+    proposeAllSeen.current = null;
+    try {
+      const result = await rattraperRangements();
+      if (result.started === 0) setProposeAllPending(false);
+      void refreshSansRangement();
+    } catch (err) {
+      setProposeAllPending(false);
+      setProposeAllError(
         err instanceof Error ? err.message : 'Rattrapage impossible',
       );
     }
@@ -197,6 +260,25 @@ function DocumentsContent() {
                   : `Décrire ${sansNoticeCount} documents`}
             </button>
           ) : null}
+          {sansRangementCount > 0 ? (
+            <button
+              type="button"
+              onClick={() => void onProposeAll()}
+              disabled={proposeAllPending}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-4 py-2.5 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <FolderInput
+                className={`h-4 w-4 ${proposeAllPending ? 'animate-pulse' : ''}`}
+                strokeWidth={1.75}
+                aria-hidden
+              />
+              {proposeAllPending
+                ? 'Proposition en cours…'
+                : sansRangementCount === 1
+                  ? 'Proposer un dossier'
+                  : `Proposer un dossier pour ${sansRangementCount} documents`}
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={() => setCreateOpen(true)}
@@ -210,6 +292,11 @@ function DocumentsContent() {
       {describeAllError ? (
         <p className="mb-4 text-sm text-[var(--status-error)]" role="alert">
           {describeAllError}
+        </p>
+      ) : null}
+      {proposeAllError ? (
+        <p className="mb-4 text-sm text-[var(--status-error)]" role="alert">
+          {proposeAllError}
         </p>
       ) : null}
 
