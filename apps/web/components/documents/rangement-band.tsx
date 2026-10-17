@@ -1,4 +1,5 @@
 import type { DocumentRangement } from '@ordo/shared-types';
+import { creationHint } from '@/lib/rangement-copy';
 
 const btnPrimary =
   'inline-flex h-10 cursor-pointer items-center rounded-xl bg-[var(--action-primary)] px-3 text-sm font-medium text-[var(--text-on-brand)] hover:bg-[var(--action-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60';
@@ -23,15 +24,14 @@ export function RangementBand({
   onDismiss: () => void;
 }) {
   const path = rangement.path.join(' / ');
+  const hint = creationHint(rangement);
   return (
     <section className="rounded-2xl border border-[var(--border-default)] bg-[var(--background-subtle)] px-4 py-3">
       <p className="text-sm font-medium text-[var(--text-primary)]">
         Ranger dans {path} ?
       </p>
-      {rangement.nouveau ? (
-        <p className="mt-1 text-xs text-[var(--text-tertiary)]">
-          Ce dossier sera créé.
-        </p>
+      {hint ? (
+        <p className="mt-1 text-xs text-[var(--text-tertiary)]">{hint}</p>
       ) : null}
       <div className="mt-3 flex flex-wrap gap-2">
         <button
@@ -56,7 +56,7 @@ export function RangementBand({
           disabled={pending}
           onClick={onDismiss}
         >
-          Ignorer
+          Laisser dans Mes documents
         </button>
       </div>
       {error ? (

@@ -25,6 +25,11 @@ test('document paths stay stable for web and API', () => {
   assert.equal(documentPaths.noticesRattraper, 'documents/notices/rattraper');
   assert.equal(documentPaths.recherche, 'documents/recherche');
   assert.equal(documentPaths.aRanger, 'documents/a-ranger');
+  assert.equal(documentPaths.sansRangement, 'documents/sans-rangement');
+  assert.equal(
+    documentPaths.rangementsRattraper,
+    'documents/rangements/rattraper',
+  );
   assert.equal(documentPaths.ranger('d1'), 'documents/d1/ranger');
   assert.equal(
     documentPaths.ecarterRangement('d1'),

@@ -20,7 +20,7 @@ Référence visuelle : screenshots dans `screens/` + liens dans `figma.md`. Pas 
 
 ## Bibliothèque
 
-- Titre Mes documents · **Décrire N documents** (prêts sans Notice) · bouton secondaire « Créer un dossier » (#21)
+- Titre Mes documents · **Décrire N documents** (prêts sans Notice) · **Proposer un dossier** (prêts à la racine, avec Notice, sans proposition) · bouton secondaire « Créer un dossier » (#21)
 - Recherche : sur « Mes documents », dès 2 caractères, l'API cherche dans toute la bibliothèque (texte lu compris) ; si aucun mot ne correspond, « Aucun mot en commun… Documents les plus proches. » ; lignes habituelles avec l'emplacement en sous-titre, puis « Page N « extrait » » sous la ligne (`SearchExcerpts`) : « Page N » ouvre la fiche à cette page, l'extrait reste du texte ; les autres barres restent des filtres locaux. Filtres Statut / Type de la maquette : pas encore livrés
 - Fil d’Ariane Folder · tableau Nom / Statut / Taille / Modifié / Actions
 - Ligne **document** ou Folder · menu flottant **⋮** en bout de ligne : document → Déplacer vers… / Copier vers… / Supprimer (confirmation, puis bandeau Annuler) ; Folder → Déplacer vers… / Supprimer (confirmation par le nom ; sélecteur de chemin « Impôts / 2026 », racine en premier)
@@ -38,11 +38,13 @@ Référence visuelle : screenshots dans `screens/` + liens dans `figma.md`. Pas 
 
 ## Rangement proposé (#74, hors maquette)
 
-- Fiche, sous la ligne fichier : « Ranger dans Impôts / 2026 ? », « Ce dossier sera créé. » si une partie est nouvelle. **Ranger**, **Choisir un autre dossier…**, **Ignorer**.
-- Choisir un autre dossier ouvre le même sélecteur que « Déplacer vers… », avec **Nouveau dossier** (nom + parent). Ranger ailleurs retire la proposition.
+- Import de la barre du haut, vers la racine : fenêtre « Ranger ce document » dès la fin de l’envoi. Elle attend la lecture (« Ordo lit le document… », « Vous pouvez fermer : la proposition restera sur le document. »). Au bout d’une minute encore en analyse : « La lecture prend plus de temps. La proposition apparaîtra sur le document. » et **Fermer**. Puis le type et la première phrase de la Notice, « Ranger dans Impôts / 2026 ? ». Si une partie du chemin n’existe pas : « Impôts existe déjà. 2026 sera créé. », « Ce dossier sera créé. » ou « Ces dossiers seront créés. » **Ranger**, **Choisir un autre dossier…**, **Laisser dans Mes documents** (écarte pour de bon). Fermer, Échap ou le fond laisse le Document à la racine et garde la proposition. Après **Ranger**, bandeau « Rangé dans Impôts / 2026 » avec **Ouvrir**. **Choisir un autre dossier…** reste dans la même fenêtre : **Vers**, **Nouveau dossier**, **Ranger ici** (« Le document sera rangé uniquement ici. »). L’import depuis un dossier ne l’ouvre pas : le Document est déjà rangé.
+- Fiche, sous la ligne fichier : même question, même phrase sur les dossiers à créer, **Ranger** (bandeau « Rangé dans… »), **Choisir un autre dossier…**, **Laisser dans Mes documents**.
+- Depuis la fiche, choisir un autre dossier ouvre le sélecteur de « Déplacer vers… », avec **Nouveau dossier** (nom + parent). Ranger ailleurs retire la proposition.
 - Pastille « À ranger » à côté de « Nouveau », dans les listes et les récents. Pas un statut de lecture.
 - Accueil : bloc « À ranger » (trois lignes, titre et chemin) seulement s’il y en a, lien **Voir tout** vers `/a-ranger`. Pas d’entrée de menu.
 - `/a-ranger` : le sous-titre est le chemin proposé. Vide : « Rien à ranger. »
+- Mes documents : **Proposer un dossier** (ou « pour N documents ») seulement s’il reste des prêts à la racine, avec Notice, sans proposition. Une proposition écartée n’y revient pas. Pendant l’attente : « Proposition en cours… ». Si le nombre ne baisse plus : « Ordo n’a pas pu proposer de dossier… ».
 
 ## Comparaison (#64, hors maquette)
 
@@ -75,6 +77,7 @@ Référence visuelle : screenshots dans `screens/` + liens dans `figma.md`. Pas 
 - Page Démarche : fil « ← Démarches », nom + point, date relative, **Terminer** / **Rouvrir**, menu ⋮ (Renommer, Date limite…, Supprimer avec confirmation : aucun Document n’est touché). Alertes ouvertes en cartes Finding. Documents en lignes habituelles (Emplacement en sous-titre), **Ajouter des documents** (recherche par titre, déjà présents signalés), ⋮ **Retirer de la démarche** sans confirmation.
 - Fiche Document : **Ajouter à une Démarche…** — fenêtre avec les en cours (déjà liées cochées), champ **Nouvelle démarche**, bandeau après ajout avec lien vers la Démarche.
 - Rien sur l’accueil. Onglets mobiles inchangés.
+
 
 ## États
 

@@ -20,7 +20,7 @@ describe('RangementsService', () => {
     document: { update: jest.fn() },
   };
   const prisma = {
-    document: { findFirst: jest.fn() },
+    document: { findFirst: jest.fn(), findMany: jest.fn() },
     folder: { findMany: jest.fn() },
     rangement: {
       upsert: jest.fn(),
@@ -146,6 +146,7 @@ describe('RangementsService', () => {
       await expect(service.findForDocument('u1', 'd1')).resolves.toEqual({
         path: ['Impôts', '2026'],
         nouveau: true,
+        aCreer: 1,
       });
       expect(prisma.rangement.findFirst).toHaveBeenCalledWith({
         where: {
@@ -167,11 +168,11 @@ describe('RangementsService', () => {
       await expect(service.listOpen('u1')).resolves.toEqual([
         {
           documentId: 'd1',
-          rangement: { path: ['Impôts', '2026'], nouveau: true },
+          rangement: { path: ['Impôts', '2026'], nouveau: true, aCreer: 1 },
         },
         {
           documentId: 'd2',
-          rangement: { path: ['Logement'], nouveau: true },
+          rangement: { path: ['Logement'], nouveau: true, aCreer: 1 },
         },
       ]);
       expect(prisma.folder.findMany).toHaveBeenCalledTimes(1);
@@ -180,6 +181,29 @@ describe('RangementsService', () => {
     it('returns null without an open proposal', async () => {
       prisma.rangement.findFirst.mockResolvedValue(null);
       await expect(service.findForDocument('u1', 'd1')).resolves.toBeNull();
+    });
+  });
+
+  describe('catchUp', () => {
+    it('proposes only ready root Documents that have a Notice and no row', async () => {
+      prisma.document.findMany.mockResolvedValue([{ id: 'd1' }, { id: 'd2' }]);
+      model.propose.mockResolvedValue('aucun');
+
+      await expect(service.catchUp('u1')).resolves.toBe(2);
+      expect(prisma.document.findMany).toHaveBeenCalledWith({
+        where: {
+          ownerId: 'u1',
+          deletedAt: null,
+          folderId: null,
+          readingStatus: 'pret',
+          notice: { isNot: null },
+          rangement: { is: null },
+        },
+        select: { id: true },
+        orderBy: { updatedAt: 'desc' },
+      });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(model.propose).toHaveBeenCalledTimes(2);
     });
   });
 

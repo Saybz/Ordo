@@ -86,7 +86,11 @@ export function TopBar({ onUploaded, onOpenMenu }: TopBarProps) {
       </form>
 
       <div className="ml-auto md:ml-0">
-        <ImportButton folderId={folderId} onUploaded={onUploaded} />
+        <ImportButton
+          folderId={folderId}
+          proposeOnUpload={!folderId}
+          onUploaded={onUploaded}
+        />
       </div>
 
       <RowMenu
