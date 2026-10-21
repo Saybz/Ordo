@@ -11,6 +11,7 @@ import { listFolders } from '@/lib/api/folders';
 import { documentLocationLabel } from '@/lib/folders-tree';
 import { usePollWhile } from '@/lib/use-poll-while';
 import { useWhen } from '@/lib/use-when';
+import { PageLoader } from '@/components/ui/ordo-loader';
 
 export default function RecentsPage() {
   const { user } = useAuth();
@@ -90,7 +91,7 @@ export default function RecentsPage() {
       </div>
 
       {state === 'loading' ? (
-        <p className="text-[var(--text-tertiary)]">Chargement…</p>
+        <PageLoader />
       ) : state === 'error' ? (
         <p className="text-[var(--status-error)]" role="alert">
           {error}

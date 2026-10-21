@@ -27,3 +27,69 @@ button:not(:disabled),
 button:disabled {
   cursor: not-allowed;
 }
+
+@keyframes fadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(-0.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* Chargeur Ordo : rotation du signe + traits du centre vers l’anneau. */
+@keyframes ordoLoaderSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ordoLoaderTravel {
+  0% {
+    transform: translateY(0) scaleY(0.7);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  65% {
+    transform: translateY(-28px) scaleY(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-28px) scaleY(1);
+    opacity: 0;
+  }
+}
+
+.ordo-loader {
+  display: block;
+  overflow: visible;
+  animation: ordoLoaderSpin 8s linear infinite;
+}
+
+.ordo-loader__outer {
+  fill: currentColor;
+  opacity: 0.38;
+}
+
+.ordo-loader__travel {
+  fill: currentColor;
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: ordoLoaderTravel 1.8s cubic-bezier(0.45, 0, 0.2, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ordo-loader,
+  .ordo-loader__travel {
+    animation: none;
+  }
+
+  .ordo-loader__travel {
+    opacity: 1;
+    transform: translateY(-14px);
+  }
+}

@@ -7,6 +7,7 @@ import { useToast } from '@/components/ui/toast-provider';
 import { addDemarcheDocument } from '@/lib/api/demarches';
 import { listDocuments } from '@/lib/api/documents';
 import { useWhen } from '@/lib/use-when';
+import { OrdoLoader } from '@/components/ui/ordo-loader';
 
 type AddDocumentsToDemarchePickerProps = {
   open: boolean;
@@ -100,7 +101,9 @@ export function AddDocumentsToDemarchePicker({
             {error}
           </p>
         ) : documents === null ? (
-          <p className="text-sm text-[var(--text-tertiary)]">Chargement…</p>
+          <div className="flex justify-center py-4">
+            <OrdoLoader size="sm" />
+          </div>
         ) : choices.length === 0 ? (
           <p className="text-sm text-[var(--text-tertiary)]">Aucun document.</p>
         ) : (

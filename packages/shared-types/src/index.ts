@@ -107,6 +107,8 @@ export const documentPaths = {
   root: 'documents',
   byId: (id: string) => `documents/${id}`,
   download: (id: string) => `documents/${id}/download`,
+  /** Octets du fichier via session (pas d’URL MinIO côté navigateur). */
+  fichier: (id: string) => `documents/${id}/fichier`,
   copy: (id: string) => `documents/${id}/copy`,
   aVerifier: 'documents/a-verifier',
   nonLus: 'documents/non-lus',

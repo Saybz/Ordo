@@ -175,27 +175,27 @@ export function ScanCrop({ image, onConfirm, onCancel }: ScanCropProps) {
           ))}
         </div>
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex gap-2">
         <button
           type="button"
           onClick={onCancel}
-          className="inline-flex h-10 flex-1 items-center justify-center rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-4 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] sm:flex-none"
+          className="inline-flex h-10 min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]"
         >
           Annuler
         </button>
         <button
           type="button"
           onClick={() => setCrop(fullCrop())}
-          className="inline-flex h-10 flex-1 items-center justify-center rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-4 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] sm:flex-none"
+          className="inline-flex h-10 min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]"
         >
           Tout garder
         </button>
         <button
           type="button"
           onClick={() => onConfirm(clampCrop(crop))}
-          className="inline-flex h-10 flex-1 items-center justify-center rounded-xl bg-[var(--action-primary)] px-4 text-sm font-medium text-[var(--text-on-brand)] hover:bg-[var(--action-primary-hover)] sm:flex-none"
+          className="inline-flex h-10 min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-xl bg-[var(--action-primary)] px-3 text-sm font-medium text-[var(--text-on-brand)] hover:bg-[var(--action-primary-hover)]"
         >
-          Valider la page
+          Valider
         </button>
       </div>
     </div>

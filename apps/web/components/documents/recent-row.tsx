@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { File as FileIcon } from 'lucide-react';
 import type { DocumentSummary } from '@ordo/shared-types';
 import { ARangerBadge } from '@/components/ui/a-ranger-badge';
 import { MailBadge } from '@/components/ui/mail-badge';
@@ -14,18 +13,13 @@ function formatRelative(iso: string): string {
   });
 }
 
-/** Ligne compacte accueil — icône File seule, sans pastille menthe (réservée à Mes documents). */
+/** Ligne compacte accueil — titre + pastilles, sans icône fichier (icône sur le titre de bloc). */
 export function RecentRow({ document }: { document: DocumentSummary }) {
   return (
     <Link
       href={`/documents/${document.id}`}
       className="flex items-center gap-3 py-2 text-sm hover:opacity-80"
     >
-      <FileIcon
-        aria-hidden
-        className="h-4 w-4 shrink-0 text-[var(--icon-brand)]"
-        strokeWidth={1.75}
-      />
       <span className="min-w-0 flex-1 truncate font-medium text-[var(--text-primary)]">
         {document.title}
       </span>

@@ -8,10 +8,13 @@ import {
   Patch,
   Post,
   Query,
+  Res,
+  StreamableFile,
   UploadedFile,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
 import {
   documentPaths,
@@ -241,5 +244,22 @@ export class DocumentsController {
     @Param('id') id: string,
   ): Promise<DocumentDownloadResponse> {
     return this.documents.download(user.id, id);
+  }
+
+  /** Fichier binaire (aperçu / téléchargement) — cookie de session, pas MinIO. */
+  @Get(documentPaths.fichier(':id'))
+  async fichier(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const file = await this.documents.readFile(user.id, id);
+    res.set({
+      'Content-Type': file.mimeType,
+      'Content-Length': String(file.buffer.length),
+      'Content-Disposition': `inline; filename="${encodeURIComponent(file.originalFilename)}"`,
+      'Cache-Control': 'private, max-age=60',
+    });
+    return new StreamableFile(file.buffer);
   }
 }

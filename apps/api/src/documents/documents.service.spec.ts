@@ -239,19 +239,14 @@ describe('DocumentsService', () => {
     });
   });
 
-  it('download checks ownership then returns a short URL', async () => {
+  it('download checks ownership then returns a session-gated file path', async () => {
     prisma.document.findFirst.mockResolvedValue(storedDoc);
-    storage.presignGetObject.mockReturnValue({
-      url: 'http://127.0.0.1:9000/ordo/users/u1/documents/d1?X-Amz-Signature=abc',
-      expiresAt: new Date('2026-10-09T10:01:00.000Z'),
-    });
 
     const result = await service.download('u1', 'd1');
-    expect(result).toEqual({
-      url: 'http://127.0.0.1:9000/ordo/users/u1/documents/d1?X-Amz-Signature=abc',
-      expiresAt: '2026-10-09T10:01:00.000Z',
-    });
+    expect(result.url).toBe('documents/d1/fichier');
+    expect(result.expiresAt).toEqual(expect.any(String));
     expect(result).not.toHaveProperty('storageKey');
+    expect(storage.presignGetObject).not.toHaveBeenCalled();
   });
 
   it('returns 404 when the Document is missing or not owned', async () => {

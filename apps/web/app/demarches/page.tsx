@@ -13,6 +13,7 @@ import {
   demarcheDueUrgency,
 } from '@/lib/demarche-due';
 import { useWhen } from '@/lib/use-when';
+import { PageLoader } from '@/components/ui/ordo-loader';
 
 export default function DemarchesPage() {
   const { user } = useAuth();
@@ -55,7 +56,7 @@ export default function DemarchesPage() {
       </p>
 
       {state === 'loading' ? (
-        <p className="text-[var(--text-tertiary)]">Chargement…</p>
+        <PageLoader />
       ) : state === 'error' ? (
         <p className="text-[var(--status-error)]" role="alert">
           {error}{' '}

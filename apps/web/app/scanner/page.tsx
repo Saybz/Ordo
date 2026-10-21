@@ -4,16 +4,11 @@ import { Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ScanSession } from '@/components/scan/scan-session';
 import { AppShell, useRefreshShellBadge } from '@/components/shell/app-shell';
+import { LoadingScreen } from '@/components/ui/ordo-loader';
 
 export default function ScannerPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-full items-center justify-center text-[var(--text-secondary)]">
-          Chargement…
-        </div>
-      }
-    >
+    <Suspense fallback={<LoadingScreen />}>
       <ScannerContent />
     </Suspense>
   );

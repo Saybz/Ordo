@@ -27,6 +27,7 @@ import {
 import { buildFolderAncestors } from '@/lib/folders-tree';
 import { usePollWhile } from '@/lib/use-poll-while';
 import { useWhen } from '@/lib/use-when';
+import { PageLoader } from '@/components/ui/ordo-loader';
 
 export default function FolderDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -99,7 +100,7 @@ export default function FolderDetailPage() {
   return (
     <AppShell onRefresh={() => void refreshQuiet()}>
       {state === 'loading' ? (
-        <p className="text-[var(--text-tertiary)]">Chargement…</p>
+        <PageLoader />
       ) : state === 'error' || !folder ? (
         <p className="text-[var(--status-error)]" role="alert">
           {error ?? 'Dossier introuvable'}

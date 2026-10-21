@@ -5,8 +5,9 @@ import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from 'pdfjs-dist';
 import { DocumentReader } from '@/components/documents/document-reader';
-import { downloadDocument } from '@/lib/api/documents';
+import { fetchDocumentBytes } from '@/lib/api/documents';
 import { previewKind, type SheetBox } from '@/lib/document-preview';
+import { OrdoLoader } from '@/components/ui/ordo-loader';
 
 type ComparisonReaderProps = {
   documentId: string;
@@ -43,11 +44,8 @@ export function ComparisonReader({
     let task: PDFDocumentLoadingTask | null = null;
     let blobUrl: string | null = null;
 
-    void downloadDocument(documentId)
-      .then(async (download) => {
-        const response = await fetch(download.url);
-        if (!response.ok) throw new Error('download');
-        const bytes = new Uint8Array(await response.arrayBuffer());
+    void fetchDocumentBytes(documentId)
+      .then(async (bytes) => {
         if (cancelled) return;
         if (kind === 'image') {
           blobUrl = URL.createObjectURL(bytesBlob(bytes));
@@ -126,7 +124,9 @@ export function ComparisonReader({
             Aperçu indisponible.
           </p>
         ) : (
-          <p className="text-sm text-[var(--text-tertiary)]">Chargement…</p>
+          <div className="flex justify-center py-4">
+            <OrdoLoader size="sm" />
+          </div>
         )}
       </div>
     </div>,

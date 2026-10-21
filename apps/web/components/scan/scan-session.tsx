@@ -31,8 +31,30 @@ type PendingCrop = {
   image: HTMLImageElement;
 };
 
+function defaultScanTitle(): string {
+  return `Scan ${new Date().toISOString().slice(0, 10)}`;
+}
+
+/** UUID-ish local : `randomUUID` manque en HTTP (LAN mobile / Safari). */
 function newId(): string {
-  return crypto.randomUUID();
+  if (
+    typeof crypto !== 'undefined' &&
+    typeof crypto.randomUUID === 'function'
+  ) {
+    return crypto.randomUUID();
+  }
+  if (
+    typeof crypto !== 'undefined' &&
+    typeof crypto.getRandomValues === 'function'
+  ) {
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    bytes[6] = (bytes[6]! & 0x0f) | 0x40;
+    bytes[8] = (bytes[8]! & 0x3f) | 0x80;
+    const hex = [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  }
+  return `scan-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
 /**
@@ -47,6 +69,7 @@ export function ScanSession({
   const cameraRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
   const [pages, setPages] = useState<ScanPage[]>([]);
+  const [title, setTitle] = useState(defaultScanTitle);
   const [pending, setPending] = useState<PendingCrop | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -108,16 +131,22 @@ export function ScanSession({
 
   async function finish() {
     if (pages.length === 0 || busy) return;
+    const trimmed = title.trim();
+    if (!trimmed) {
+      setError('Indiquez un titre pour le Document.');
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
       const { file } = await assembleScanPdf(pages.map((p) => p.jpeg));
       const created = await uploadDocument(file, {
         folderId,
-        title: file.name.replace(/\.pdf$/i, ''),
+        title: trimmed,
       });
       for (const p of pages) URL.revokeObjectURL(p.previewUrl);
       setPages([]);
+      setTitle(defaultScanTitle());
       onUploaded?.();
       if (proposeOnUpload && !folderId) {
         setProposedId(created.id);
@@ -246,9 +275,27 @@ export function ScanSession({
         </ul>
       )}
 
+      {pages.length > 0 ? (
+        <label className="flex flex-col gap-1.5 text-sm">
+          <span className="text-[var(--text-secondary)]">
+            Titre du Document
+          </span>
+          <input
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            disabled={busy}
+            maxLength={200}
+            autoComplete="off"
+            placeholder={defaultScanTitle()}
+            className="rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 py-2.5 text-[var(--text-primary)] outline-none focus:border-[var(--action-primary)] disabled:opacity-60"
+          />
+        </label>
+      ) : null}
+
       <button
         type="button"
-        disabled={pages.length === 0 || busy}
+        disabled={pages.length === 0 || busy || !title.trim()}
         onClick={() => void finish()}
         className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--action-primary)] px-4 text-sm font-medium text-[var(--text-on-brand)] hover:bg-[var(--action-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
       >

@@ -10,6 +10,7 @@ import { useToast } from '@/components/ui/toast-provider';
 import { listCorbeille, restoreDocument } from '@/lib/api/corbeille';
 import { corbeilleOriginLabel, purgeDelayLabel } from '@/lib/corbeille';
 import { useWhen } from '@/lib/use-when';
+import { PageLoader } from '@/components/ui/ordo-loader';
 
 export default function CorbeillePage() {
   const { user } = useAuth();
@@ -49,7 +50,7 @@ export default function CorbeillePage() {
       </p>
 
       {state === 'loading' ? (
-        <p className="text-[var(--text-tertiary)]">Chargement…</p>
+        <PageLoader />
       ) : state === 'error' ? (
         <p className="text-[var(--status-error)]" role="alert">
           {error}
