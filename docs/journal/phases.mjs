@@ -57,9 +57,17 @@ export const JOURNAL_PHASES = [
     id: 'phase-6-boite',
     title: 'Phase 6 — Boîte Gmail',
     from: 39,
-    to: 99,
+    to: 40,
     blurb:
       'Connexion Gmail en lecture seule, jeton chiffré, puis relevé des pièces jointes.',
+  },
+  {
+    id: 'phase-7-scan-pwa',
+    title: 'Phase 7 — Scan mobile (PWA)',
+    from: 41,
+    to: 99,
+    blurb:
+      'PWA installable, session photo multipage avec recadrage, PDF → Document (#85).',
   },
 ];
 

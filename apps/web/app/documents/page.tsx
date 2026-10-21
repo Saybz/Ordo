@@ -24,6 +24,7 @@ import { documentLocationLabel } from '@/lib/folders-tree';
 import { useDocumentSearch } from '@/lib/use-document-search';
 import { usePollWhile } from '@/lib/use-poll-while';
 import { useWhen } from '@/lib/use-when';
+import { PageLoader } from '@/components/ui/ordo-loader';
 
 export default function DocumentsPage() {
   return (
@@ -362,7 +363,7 @@ function DocumentsContent() {
           )}
         </section>
       ) : state === 'loading' ? (
-        <p className="text-[var(--text-tertiary)]">Chargement…</p>
+        <PageLoader />
       ) : state === 'error' ? (
         <p className="text-[var(--status-error)]" role="alert">
           {error}

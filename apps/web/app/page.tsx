@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
+import { Clock, FolderInput, TriangleAlert } from 'lucide-react';
 import type {
   AlerteSummary,
   DocumentARanger,
@@ -15,6 +16,23 @@ import { dismissAlerte, listOpenAlertes } from '@/lib/api/alertes';
 import { listARanger, listDocuments } from '@/lib/api/documents';
 import { usePollWhile } from '@/lib/use-poll-while';
 import { useWhen } from '@/lib/use-when';
+
+function SectionTitle({
+  icon,
+  children,
+}: {
+  icon: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <h2 className="flex items-center gap-2 text-[10px] font-medium tracking-wide text-[var(--text-tertiary)] uppercase">
+      <span className="text-[var(--text-tertiary)]" aria-hidden>
+        {icon}
+      </span>
+      {children}
+    </h2>
+  );
+}
 
 export default function HomePage() {
   const { user } = useAuth();
@@ -105,9 +123,11 @@ export default function HomePage() {
           {aRanger.length > 0 ? (
             <section className="mb-10 min-w-0">
               <div className="mb-4 flex items-baseline justify-between">
-                <h2 className="text-base font-semibold text-[var(--text-primary)]">
+                <SectionTitle
+                  icon={<FolderInput className="h-3 w-3" strokeWidth={1.75} />}
+                >
                   À ranger
-                </h2>
+                </SectionTitle>
                 <Link
                   href="/a-ranger"
                   className="text-sm text-[var(--text-brand)]"
@@ -139,9 +159,13 @@ export default function HomePage() {
             <section className="min-w-0">
               <div className="mb-4 flex items-start justify-between gap-3">
                 <div>
-                  <h2 className="text-base font-semibold text-[var(--text-primary)]">
+                  <SectionTitle
+                    icon={
+                      <TriangleAlert className="h-3 w-3" strokeWidth={1.75} />
+                    }
+                  >
                     À votre attention
-                  </h2>
+                  </SectionTitle>
                   {alertes.length > 0 ? (
                     <p className="mt-1 text-xs text-[var(--text-tertiary)]">
                       {attentionSummary(alertes)}
@@ -176,9 +200,11 @@ export default function HomePage() {
 
             <section className="min-w-0 lg:sticky lg:top-8 lg:self-start">
               <div className="mb-4 flex items-baseline justify-between">
-                <h2 className="text-base font-semibold text-[var(--text-primary)]">
+                <SectionTitle
+                  icon={<Clock className="h-3 w-3" strokeWidth={1.75} />}
+                >
                   Récemment ajoutés
-                </h2>
+                </SectionTitle>
                 <Link
                   href="/recents"
                   className="text-sm text-[var(--text-brand)]"

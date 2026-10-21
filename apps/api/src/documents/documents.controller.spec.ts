@@ -179,9 +179,9 @@ describe('DocumentsController', () => {
     expect(documents.copy).toHaveBeenCalledWith('u1', 'd1', { folderId: 'f1' });
   });
 
-  it('issues a download URL for the current user', async () => {
+  it('issues a session-gated file path for the current user', async () => {
     documents.download.mockResolvedValue({
-      url: 'http://example/presigned',
+      url: 'documents/d1/fichier',
       expiresAt: '2026-10-09T10:01:00.000Z',
     });
     await controller.download(user, 'd1');

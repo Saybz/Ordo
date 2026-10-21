@@ -13,7 +13,8 @@ import {
   type RangementRattrapageResponse,
   type UpdateDocumentRequest,
 } from '@ordo/shared-types';
-import { apiFetch } from './client';
+import { apiFetch, ApiError } from './client';
+import { getApiBaseUrl } from './config';
 
 /** Sans `location` : tous les Documents (Favoris, Accueil). `root` : racine « Mes documents ». */
 export function listDocuments(options?: {
@@ -184,6 +185,25 @@ export function downloadDocument(
   return apiFetch<DocumentDownloadResponse>(documentPaths.download(id), {
     method: 'GET',
   });
+}
+
+/** URL same-origin du fichier (proxy `/ordo-api` + cookie session). Toujours absolue. */
+export function resolveDocumentFileUrl(downloadPath: string): string {
+  const base = getApiBaseUrl().replace(/\/$/, '');
+  const path = downloadPath.replace(/^\//, '');
+  const joined = `${base}/${path}`.replace(/\/{2,}/g, '/');
+  return joined.startsWith('/') ? joined : `/${joined}`;
+}
+
+/** Octets du Document pour aperçu — passe par l’API, pas MinIO. */
+export async function fetchDocumentBytes(id: string): Promise<Uint8Array> {
+  const res = await fetch(resolveDocumentFileUrl(documentPaths.fichier(id)), {
+    credentials: 'include',
+  });
+  if (!res.ok) {
+    throw new ApiError(res.status, 'Aperçu indisponible.');
+  }
+  return new Uint8Array(await res.arrayBuffer());
 }
 
 export function uploadDocument(

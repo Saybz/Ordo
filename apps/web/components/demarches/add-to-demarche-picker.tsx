@@ -12,6 +12,7 @@ import {
   listDemarches,
 } from '@/lib/api/demarches';
 import { useWhen } from '@/lib/use-when';
+import { OrdoLoader } from '@/components/ui/ordo-loader';
 
 type Row = DemarcheSummary & { linked: boolean };
 
@@ -147,7 +148,9 @@ export function AddToDemarchePicker({
               {error}
             </p>
           ) : rows === null ? (
-            <p className="text-sm text-[var(--text-tertiary)]">Chargement…</p>
+            <div className="flex justify-center py-4">
+              <OrdoLoader size="sm" />
+            </div>
           ) : rows.length === 0 ? (
             <p className="text-sm text-[var(--text-tertiary)]">
               Aucune démarche en cours. Créez-en une ci-dessous.

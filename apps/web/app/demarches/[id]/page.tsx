@@ -44,6 +44,7 @@ import {
 } from '@/lib/demarche-due';
 import { documentLocationLabel } from '@/lib/folders-tree';
 import { useWhen } from '@/lib/use-when';
+import { PageLoader } from '@/components/ui/ordo-loader';
 
 const menuIconClass = 'h-4 w-4 shrink-0';
 
@@ -88,7 +89,7 @@ export default function DemarchePage() {
   return (
     <AppShell onRefresh={() => void refreshQuiet()}>
       {state === 'loading' ? (
-        <p className="text-[var(--text-tertiary)]">Chargement…</p>
+        <PageLoader />
       ) : state === 'error' || !detail ? (
         <p className="text-[var(--status-error)]" role="alert">
           {error ?? 'Démarche introuvable.'}{' '}

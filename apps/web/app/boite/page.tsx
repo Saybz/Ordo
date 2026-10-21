@@ -14,6 +14,7 @@ import {
   releverBoite,
 } from '@/lib/api/boites';
 import { useWhen } from '@/lib/use-when';
+import { PageLoader } from '@/components/ui/ordo-loader';
 
 const btnPrimary =
   'inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl bg-[var(--action-primary)] px-4 text-sm font-medium text-[var(--text-on-brand)] hover:bg-[var(--action-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60';
@@ -131,11 +132,7 @@ function BoiteContent() {
           Ordo pourra lire les pièces jointes d’une boîte Gmail. Il n’envoie
           rien et ne modifie pas la boîte.
         </p>
-        {state === 'loading' ? (
-          <p className="mt-6 text-sm text-[var(--text-tertiary)]">
-            Chargement…
-          </p>
-        ) : null}
+        {state === 'loading' ? <PageLoader /> : null}
         {state === 'error' ? (
           <p className="mt-6 text-sm text-[var(--status-error)]" role="alert">
             {error}

@@ -14,6 +14,7 @@ import { askOrdo } from '@/lib/api/ask';
 import { rememberAskQuestion } from '@/lib/ask-history';
 import { askHref } from '@/lib/ask-sources';
 import { useWhen } from '@/lib/use-when';
+import { PageLoader } from '@/components/ui/ordo-loader';
 
 const EXAMPLES = [
   'Quel est le préavis de mon bail ?',
@@ -173,9 +174,7 @@ function AskSkeleton() {
 export default function DemanderPage() {
   return (
     <AppShell>
-      <Suspense
-        fallback={<p className="text-[var(--text-tertiary)]">Chargement…</p>}
-      >
+      <Suspense fallback={<PageLoader />}>
         <DemanderResult />
       </Suspense>
     </AppShell>

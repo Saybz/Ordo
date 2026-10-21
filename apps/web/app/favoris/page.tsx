@@ -9,6 +9,7 @@ import { AppShell } from '@/components/shell/app-shell';
 import { listDocuments } from '@/lib/api/documents';
 import { usePollWhile } from '@/lib/use-poll-while';
 import { useWhen } from '@/lib/use-when';
+import { PageLoader } from '@/components/ui/ordo-loader';
 
 export default function FavorisPage() {
   const { user } = useAuth();
@@ -79,7 +80,7 @@ export default function FavorisPage() {
       </div>
 
       {state === 'loading' ? (
-        <p className="text-[var(--text-tertiary)]">Chargement…</p>
+        <PageLoader />
       ) : state === 'error' ? (
         <p className="text-[var(--status-error)]" role="alert">
           {error}

@@ -412,17 +412,37 @@ export class DocumentsService {
     });
   }
 
+  /**
+   * Métadonnées de téléchargement : chemin API sessionné (via proxy web `/ordo-api`),
+   * pas d’URL MinIO — sinon le téléphone ne peut pas joindre 127.0.0.1:9000.
+   */
   async download(
     ownerId: string,
     documentId: string,
   ): Promise<DocumentDownloadResponse> {
-    const document = await this.requireOwnedActive(ownerId, documentId);
-    const { url, expiresAt } = this.storage.presignGetObject(
-      document.storageKey,
-    );
+    await this.requireOwnedActive(ownerId, documentId);
+    const expiresAt = new Date(Date.now() + 60_000);
     return {
-      url,
+      url: `documents/${documentId}/fichier`,
       expiresAt: expiresAt.toISOString(),
+    };
+  }
+
+  /** Octets pour aperçu / téléchargement — propriétaire vérifié. */
+  async readFile(
+    ownerId: string,
+    documentId: string,
+  ): Promise<{
+    buffer: Buffer;
+    mimeType: string;
+    originalFilename: string;
+  }> {
+    const document = await this.requireOwnedActive(ownerId, documentId);
+    const buffer = await this.storage.getObject(document.storageKey);
+    return {
+      buffer,
+      mimeType: document.mimeType,
+      originalFilename: document.originalFilename,
     };
   }
 

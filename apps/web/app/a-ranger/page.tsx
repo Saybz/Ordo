@@ -9,6 +9,7 @@ import { AppShell } from '@/components/shell/app-shell';
 import { listARanger } from '@/lib/api/documents';
 import { usePollWhile } from '@/lib/use-poll-while';
 import { useWhen } from '@/lib/use-when';
+import { PageLoader } from '@/components/ui/ordo-loader';
 
 function proposalLabel(document: DocumentARanger): string {
   const path = document.rangement.path.join(' / ');
@@ -87,7 +88,7 @@ export default function ARangerPage() {
       </div>
 
       {state === 'loading' ? (
-        <p className="text-[var(--text-tertiary)]">Chargement…</p>
+        <PageLoader />
       ) : state === 'error' ? (
         <p className="text-[var(--status-error)]" role="alert">
           {error}{' '}

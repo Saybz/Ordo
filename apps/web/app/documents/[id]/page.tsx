@@ -12,10 +12,11 @@ import {
   Star,
   Trash2,
 } from 'lucide-react';
-import type {
-  AlerteSummary,
-  DocumentDetail,
-  FolderSummary,
+import {
+  documentPaths,
+  type AlerteSummary,
+  type DocumentDetail,
+  type FolderSummary,
 } from '@ordo/shared-types';
 import { useAuth } from '@/components/auth-provider';
 import { AddToDemarchePicker } from '@/components/demarches/add-to-demarche-picker';
@@ -31,7 +32,7 @@ import { useToast } from '@/components/ui/toast-provider';
 import { listOpenAlertes } from '@/lib/api/alertes';
 import {
   decrireDocument,
-  downloadDocument,
+  resolveDocumentFileUrl,
   ecarterRangement,
   getDocument,
   ignorerFait,
@@ -45,6 +46,7 @@ import { listFolders } from '@/lib/api/folders';
 import { fileKindLabel } from '@/lib/document-preview';
 import { usePollWhile } from '@/lib/use-poll-while';
 import { useWhen } from '@/lib/use-when';
+import { PageLoader } from '@/components/ui/ordo-loader';
 
 function DeskButton({
   label,
@@ -245,14 +247,21 @@ export default function DocumentDetailPage() {
     if (!doc) return;
     setDownloadError(null);
     try {
-      const download = await downloadDocument(doc.id);
+      const res = await fetch(
+        resolveDocumentFileUrl(documentPaths.fichier(doc.id)),
+        { credentials: 'include' },
+      );
+      if (!res.ok) throw new Error('Téléchargement impossible');
+      const blob = await res.blob();
+      const objectUrl = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
-      anchor.href = download.url;
+      anchor.href = objectUrl;
       anchor.download = doc.originalFilename;
       anchor.rel = 'noopener';
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
+      URL.revokeObjectURL(objectUrl);
     } catch (err) {
       setDownloadError(
         err instanceof Error ? err.message : 'Téléchargement impossible',
@@ -414,7 +423,7 @@ export default function DocumentDetailPage() {
       )}
 
       {state === 'loading' ? (
-        <p className="text-[var(--text-tertiary)]">Chargement…</p>
+        <PageLoader />
       ) : state === 'error' || !doc ? (
         <p className="text-[var(--status-error)]" role="alert">
           {error ?? 'Document introuvable'}

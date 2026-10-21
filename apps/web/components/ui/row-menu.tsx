@@ -69,7 +69,7 @@ export function RowMenu({
       {open ? (
         <div
           role="menu"
-          className="absolute top-full right-0 z-20 mt-1 min-w-44 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] p-1 shadow-lg"
+          className="absolute top-full right-0 z-50 mt-1 min-w-44 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] p-1 shadow-lg"
         >
           {items.map((item) => (
             <button

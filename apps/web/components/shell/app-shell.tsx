@@ -16,6 +16,7 @@ import { MobileDrawer } from '@/components/shell/mobile-drawer';
 import { Sidebar } from '@/components/shell/sidebar';
 import { TopBar } from '@/components/shell/top-bar';
 import type { NavCounts } from '@/components/shell/nav-items';
+import { LoadingScreen } from '@/components/ui/ordo-loader';
 import { listOpenAlertes } from '@/lib/api/alertes';
 import { listDemarches } from '@/lib/api/demarches';
 import { listNonLus } from '@/lib/api/documents';
@@ -133,11 +134,7 @@ export function AppShell({
   }, [user]);
 
   if (loading || !user) {
-    return (
-      <div className="flex min-h-full items-center justify-center text-[var(--text-secondary)]">
-        Chargement…
-      </div>
-    );
+    return <LoadingScreen />;
   }
 
   return (

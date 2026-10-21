@@ -11,7 +11,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Info, TriangleAlert } from 'lucide-react';
 import type { AlerteSummary } from '@ordo/shared-types';
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from 'pdfjs-dist';
-import { downloadDocument } from '@/lib/api/documents';
+import { fetchDocumentBytes } from '@/lib/api/documents';
 import {
   clampPreviewPage,
   documentPageHref,
@@ -81,11 +81,8 @@ export function DocumentPreview({
 
   useEffect(() => {
     let cancelled = false;
-    void downloadDocument(documentId)
-      .then(async (download) => {
-        const response = await fetch(download.url);
-        if (!response.ok) throw new Error('download');
-        const data = new Uint8Array(await response.arrayBuffer());
+    void fetchDocumentBytes(documentId)
+      .then((data) => {
         if (!cancelled) {
           setBytes(data);
           setPhase('ready');

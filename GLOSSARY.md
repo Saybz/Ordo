@@ -72,6 +72,10 @@ _Avoid_: notification générique, warning UI sans source, score de priorité
 Connexion en lecture seule à la messagerie Gmail d'un User. Une seule par User. Le jeton de rafraîchissement est chiffré dans l'API ; le web ne voit que l'adresse et si la connexion est possible. Déconnecter efface le jeton. Ordo ne modifie pas la boîte : les messages déjà relevés sont mémorisés ici par leur identifiant Gmail. Un relevé manuel dépose les pièces jointes acceptées (PDF, PNG, JPEG, WebP, 20 Mo) comme Documents à la racine, Non lus, avec la pastille « Mail ».
 _Avoid_: mot de passe mail, IMAP, transfert, libellé « Ordo »
 
+**Scanner**:
+Option d’**Importer** (à côté de **Fichier**) : une ou plusieurs photos, chacune recadrée à la main, assemblées en un seul PDF puis déposées comme un Document (`source: manuel`), Non lu, à la racine ou dans le Folder courant. Ce n'est pas une entité distincte ; la PWA installable facilite l'accès caméra. Pas de détection automatique des bords dans cette version.
+_Avoid_: Outils PDF, source `scan`, CamScanner, bouton Scanner séparé de Importer
+
 **Isolation**:
 Chaque User ne voit et ne modifie que ses propres Documents, Folders, Démarches, Alertes et Notices. Pas de partage en MVP.
 _Avoid_: workspace partagé, organisation multi-utilisateur
