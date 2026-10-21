@@ -7,6 +7,29 @@ import './globals.css';
 export const metadata: Metadata = {
   title: 'Ordo',
   description: 'Assistant administratif personnel',
+  applicationName: 'Ordo',
+  appleWebApp: {
+    capable: true,
+    title: 'Ordo',
+    statusBarStyle: 'default',
+  },
+  formatDetection: {
+    telephone: false,
+  },
+  icons: {
+    icon: [{ url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
+    apple: [
+      {
+        url: '/icons/apple-touch-icon.png',
+        sizes: '180x180',
+        type: 'image/png',
+      },
+    ],
+  },
+  themeColor: '#4a8e8e',
+  other: {
+    'mobile-web-app-capable': 'yes',
+  },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

@@ -17,6 +17,7 @@ Livré (`dev`) :
 - **Comparaison** : deux Documents prêts avec Notice, écarts cités par page, lecture ponctuelle sans enregistrement.
 - **Démarche** : objectif nommé qui lie des Documents sans les ranger (ADR 005). Navigation (sidebar, rail, `/demarches`), page, ajout depuis la fiche ou depuis la page.
 - **Boîte** : menu du compte, `/boite`. Connexion Gmail en lecture seule (ADR 006). Le jeton est chiffré dans l'API ; le web ne voit que l'adresse. **Relever les pièces jointes** (`POST /boites/relever`) dépose PDF/images à la racine, Non lus, pastille « Mail » ; les messages déjà vus sont mémorisés dans Ordo.
+- **Scanner** : PWA installable ; depuis **Importer** → **Scanner** (`/scanner`) : photos (caméra ou galerie) → recadrage manuel → PDF multipage → `POST /documents` (`source: manuel`), Non lu. **Importer** → **Fichier** garde le sélecteur PDF/image. Pas de détection de bords ni d’offline ([#85](https://github.com/Saybz/Ordo/issues/85)).
 - **Responsive** : ordinateur, tablette (rail), mobile (onglets + tiroir) — `docs/design/responsive.md`.
 
 Absent pour l'instant : page Outils PDF.

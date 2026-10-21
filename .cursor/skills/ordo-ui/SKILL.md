@@ -25,7 +25,7 @@ La maquette est plus large que le MVP. Ne pas livrer comme features :
 
 - Démarches, Corbeille écran, Outils PDF, « Demander à Ordo », actions assistant IA
 
-Shell MVP : Accueil, Mes documents, Favoris, À vérifier, Importer (upload), user menu.
+Shell MVP : Accueil, Mes documents, Favoris, À vérifier, Importer (upload), Scanner (`/scanner`), user menu.
 
 ## Écrans sans frame
 

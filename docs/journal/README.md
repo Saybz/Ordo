@@ -92,6 +92,12 @@ Les phases sont définies dans [`phases.mjs`](./phases.mjs) (miroir Notion : une
 | [039-boite-connexion.md](./039-boite-connexion.md) | Boîte Gmail : connexion en lecture seule | [#79](https://github.com/Saybz/Ordo/issues/79) |
 | [040-boite-relever.md](./040-boite-relever.md)     | Boîte Gmail : relever les pièces jointes | [#80](https://github.com/Saybz/Ordo/issues/80) |
 
+### Phase 7 — Scan mobile (PWA)
+
+| Fichier                              | Tranche                                         | Issues                                         |
+| ------------------------------------ | ----------------------------------------------- | ---------------------------------------------- |
+| [041-scan-pwa.md](./041-scan-pwa.md) | Scan PWA : multipage, recadrage, PDF → Document | [#85](https://github.com/Saybz/Ordo/issues/85) |
+
 ## Template
 
 Chaque entrée suit la structure de `000-socle.md` :
