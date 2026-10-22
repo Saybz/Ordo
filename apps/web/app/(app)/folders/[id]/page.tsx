@@ -152,7 +152,9 @@ export default function FolderDetailPage() {
             <span>
               {' '}
               /{' '}
-              <span className="text-[var(--text-secondary)]">{folder.name}</span>
+              <span className="text-[var(--text-secondary)]">
+                {folder.name}
+              </span>
             </span>
           </>
         ) : state === 'error' ? null : (

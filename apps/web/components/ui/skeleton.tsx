@@ -1,6 +1,8 @@
 /** Os de skeleton avec reflet gauche → droite en boucle. */
 export function SkeletonBone({ className = '' }: { className?: string }) {
-  return <div className={`ordo-skeleton-bone ${className}`.trim()} aria-hidden />;
+  return (
+    <div className={`ordo-skeleton-bone ${className}`.trim()} aria-hidden />
+  );
 }
 
 /** Ligne type bibliothèque (icône + titre + colonnes). */
@@ -45,7 +47,11 @@ export function DocumentsTableSkeleton({
 /** Cartes type Finding (accueil / À vérifier). */
 export function FindingListSkeleton({ cards = 2 }: { cards?: number }) {
   return (
-    <div className="flex max-w-2xl flex-col gap-3" aria-busy aria-label="Chargement…">
+    <div
+      className="flex max-w-2xl flex-col gap-3"
+      aria-busy
+      aria-label="Chargement…"
+    >
       <SkeletonBone className="h-5 w-24 rounded" />
       {Array.from({ length: cards }, (_, i) => (
         <div
@@ -174,7 +180,11 @@ export function SimpleListSkeleton({ rows = 4 }: { rows?: number }) {
 /** Liste /demarches : titre de section réel « En cours » + lignes. */
 export function DemarchesListSkeleton({ rows = 3 }: { rows?: number }) {
   return (
-    <div className="flex max-w-2xl flex-col gap-8" aria-busy aria-label="Chargement…">
+    <div
+      className="flex max-w-2xl flex-col gap-8"
+      aria-busy
+      aria-label="Chargement…"
+    >
       <section>
         <h2 className="mb-3 text-sm font-medium tracking-wide text-[var(--text-tertiary)] uppercase">
           En cours
@@ -240,7 +250,11 @@ export function BoiteSkeleton() {
 /** Fiche document : fil, titre/actions, meta, feuille. */
 export function DocumentDetailSkeleton() {
   return (
-    <div className="mx-auto w-full max-w-3xl" aria-busy aria-label="Chargement…">
+    <div
+      className="mx-auto w-full max-w-3xl"
+      aria-busy
+      aria-label="Chargement…"
+    >
       <SkeletonBone className="mb-4 h-4 w-28 rounded" />
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <SkeletonBone className="h-8 w-56 max-w-full rounded-lg md:h-9 md:w-72" />
@@ -259,7 +273,11 @@ export function DocumentDetailSkeleton() {
 /** Comparaison : quelques blocs d’écarts. */
 export function ComparisonSkeleton() {
   return (
-    <div className="mt-6 flex flex-col gap-3" aria-busy aria-label="Chargement…">
+    <div
+      className="mt-6 flex flex-col gap-3"
+      aria-busy
+      aria-label="Chargement…"
+    >
       <SkeletonBone className="h-16 w-full rounded-2xl" />
       <SkeletonBone className="h-16 w-full rounded-2xl" />
       <SkeletonBone className="h-24 w-full rounded-2xl" />

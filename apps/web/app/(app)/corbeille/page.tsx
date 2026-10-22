@@ -5,7 +5,10 @@ import { useCallback, useState } from 'react';
 import { FileText, RotateCcw } from 'lucide-react';
 import type { CorbeilleItem } from '@ordo/shared-types';
 import { useAuth } from '@/components/auth-provider';
-import { useRegisterPageRefresh, useRefreshShellBadge } from '@/components/shell/app-shell';
+import {
+  useRegisterPageRefresh,
+  useRefreshShellBadge,
+} from '@/components/shell/app-shell';
 import { EmptyState } from '@/components/ui/empty-state';
 import { SimpleListSkeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast-provider';
@@ -40,7 +43,6 @@ export default function CorbeillePage() {
   }, []);
 
   useWhen(Boolean(user), load);
-
 
   useRegisterPageRefresh(() => {
     void refreshQuiet();

@@ -125,93 +125,87 @@ function BoiteContent() {
   }
 
   return (
-      <div className="mx-auto w-full max-w-xl">
-        <h1 className="hidden text-2xl font-semibold text-[var(--text-primary)] md:block md:text-3xl">
-          Boîte mail
-        </h1>
-        <p className="mt-2 text-sm text-[var(--text-secondary)]">
-          Ordo pourra lire les pièces jointes d’une boîte Gmail. Il n’envoie
-          rien et ne modifie pas la boîte.
+    <div className="mx-auto w-full max-w-xl">
+      <h1 className="hidden text-2xl font-semibold text-[var(--text-primary)] md:block md:text-3xl">
+        Boîte mail
+      </h1>
+      <p className="mt-2 text-sm text-[var(--text-secondary)]">
+        Ordo pourra lire les pièces jointes d’une boîte Gmail. Il n’envoie rien
+        et ne modifie pas la boîte.
+      </p>
+      {state === 'loading' ? <BoiteSkeleton /> : null}
+      {state === 'error' ? (
+        <p className="mt-6 text-sm text-[var(--status-error)]" role="alert">
+          {error}
         </p>
-        {state === 'loading' ? <BoiteSkeleton /> : null}
-        {state === 'error' ? (
-          <p className="mt-6 text-sm text-[var(--status-error)]" role="alert">
-            {error}
-          </p>
-        ) : null}
-        {state === 'ready' && status ? (
-          <div className="mt-6 rounded-2xl border border-[var(--border-default)] bg-[var(--background-elevated)] p-4">
-            {justConnected && status.email ? (
-              <p className="mb-3 text-sm text-[var(--text-secondary)]">
-                Boîte connectée.
-              </p>
-            ) : null}
-            {queryError ? (
-              <p
-                className="mb-3 text-sm text-[var(--status-error)]"
-                role="alert"
-              >
-                {queryError}
-              </p>
-            ) : null}
-            {!status.disponible ? (
-              <p className="text-sm text-[var(--text-secondary)]">
-                La connexion Gmail n’est pas activée sur ce serveur.
-              </p>
-            ) : status.email ? (
-              <div className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <p className="flex min-w-0 items-center gap-2 text-sm text-[var(--text-primary)]">
-                    <Mail
-                      className="h-4 w-4 shrink-0"
-                      strokeWidth={1.75}
-                      aria-hidden
-                    />
-                    <span className="truncate">{status.email}</span>
-                  </p>
-                  <button
-                    type="button"
-                    className={btnSecondary}
-                    disabled={pending || releving}
-                    onClick={() => void onDisconnect()}
-                  >
-                    Déconnecter
-                  </button>
-                </div>
-                <p className="text-sm text-[var(--text-secondary)]">
-                  Ordo lit la boîte sans y écrire. Les PDF et images deviennent
-                  des Documents à la racine.
+      ) : null}
+      {state === 'ready' && status ? (
+        <div className="mt-6 rounded-2xl border border-[var(--border-default)] bg-[var(--background-elevated)] p-4">
+          {justConnected && status.email ? (
+            <p className="mb-3 text-sm text-[var(--text-secondary)]">
+              Boîte connectée.
+            </p>
+          ) : null}
+          {queryError ? (
+            <p className="mb-3 text-sm text-[var(--status-error)]" role="alert">
+              {queryError}
+            </p>
+          ) : null}
+          {!status.disponible ? (
+            <p className="text-sm text-[var(--text-secondary)]">
+              La connexion Gmail n’est pas activée sur ce serveur.
+            </p>
+          ) : status.email ? (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="flex min-w-0 items-center gap-2 text-sm text-[var(--text-primary)]">
+                  <Mail
+                    className="h-4 w-4 shrink-0"
+                    strokeWidth={1.75}
+                    aria-hidden
+                  />
+                  <span className="truncate">{status.email}</span>
                 </p>
                 <button
                   type="button"
-                  className={btnPrimary}
+                  className={btnSecondary}
                   disabled={pending || releving}
-                  onClick={() => void onRelever()}
+                  onClick={() => void onDisconnect()}
                 >
-                  {releving ? 'Relevé…' : 'Relever les pièces jointes'}
+                  Déconnecter
                 </button>
               </div>
-            ) : (
+              <p className="text-sm text-[var(--text-secondary)]">
+                Ordo lit la boîte sans y écrire. Les PDF et images deviennent
+                des Documents à la racine.
+              </p>
               <button
                 type="button"
                 className={btnPrimary}
-                disabled={pending}
-                onClick={() => void onConnect()}
+                disabled={pending || releving}
+                onClick={() => void onRelever()}
               >
-                <Mail className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-                {pending ? 'Ouverture…' : 'Connecter Gmail'}
+                {releving ? 'Relevé…' : 'Relever les pièces jointes'}
               </button>
-            )}
-            {error ? (
-              <p
-                className="mt-3 text-sm text-[var(--status-error)]"
-                role="alert"
-              >
-                {error}
-              </p>
-            ) : null}
-          </div>
-        ) : null}
-      </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className={btnPrimary}
+              disabled={pending}
+              onClick={() => void onConnect()}
+            >
+              <Mail className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+              {pending ? 'Ouverture…' : 'Connecter Gmail'}
+            </button>
+          )}
+          {error ? (
+            <p className="mt-3 text-sm text-[var(--status-error)]" role="alert">
+              {error}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
   );
 }

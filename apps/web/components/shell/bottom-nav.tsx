@@ -89,45 +89,48 @@ export function BottomNav({ counts }: BottomNavProps) {
     };
   }, []);
 
-  const placePill = useCallback((to: TabPill, from: TabPill | null) => {
-    const pill = pillRef.current;
-    if (!pill) return;
+  const placePill = useCallback(
+    (to: TabPill, from: TabPill | null) => {
+      const pill = pillRef.current;
+      if (!pill) return;
 
-    pill.style.width = `${to.w}px`;
-    pill.style.height = `${to.h}px`;
-    pill.style.transform = `translate(${to.x}px, ${to.y}px)`;
-    persistedTabPill = { pathname, pill: to };
+      pill.style.width = `${to.w}px`;
+      pill.style.height = `${to.h}px`;
+      pill.style.transform = `translate(${to.x}px, ${to.y}px)`;
+      persistedTabPill = { pathname, pill: to };
 
-    const canAnimate =
-      from &&
-      typeof pill.animate === 'function' &&
-      !window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
-      (from.x !== to.x ||
-        from.y !== to.y ||
-        from.w !== to.w ||
-        from.h !== to.h);
-    if (!canAnimate || !from) return;
+      const canAnimate =
+        from &&
+        typeof pill.animate === 'function' &&
+        !window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
+        (from.x !== to.x ||
+          from.y !== to.y ||
+          from.w !== to.w ||
+          from.h !== to.h);
+      if (!canAnimate || !from) return;
 
-    pill.getAnimations().forEach((a) => a.cancel());
-    pill.animate(
-      [
+      pill.getAnimations().forEach((a) => a.cancel());
+      pill.animate(
+        [
+          {
+            transform: `translate(${from.x}px, ${from.y}px)`,
+            width: `${from.w}px`,
+            height: `${from.h}px`,
+          },
+          {
+            transform: `translate(${to.x}px, ${to.y}px)`,
+            width: `${to.w}px`,
+            height: `${to.h}px`,
+          },
+        ],
         {
-          transform: `translate(${from.x}px, ${from.y}px)`,
-          width: `${from.w}px`,
-          height: `${from.h}px`,
+          duration: TAB_PILL_MS,
+          easing: TAB_PILL_EASE,
         },
-        {
-          transform: `translate(${to.x}px, ${to.y}px)`,
-          width: `${to.w}px`,
-          height: `${to.h}px`,
-        },
-      ],
-      {
-        duration: TAB_PILL_MS,
-        easing: TAB_PILL_EASE,
-      },
-    );
-  }, [pathname]);
+      );
+    },
+    [pathname],
+  );
 
   useLayoutEffect(() => {
     const toIndex = TAB_ITEMS.findIndex((item) =>
@@ -198,10 +201,7 @@ export function BottomNav({ counts }: BottomNavProps) {
       if (askActive) {
         clearMarkTransforms(mark);
         const spin = mark.animate(
-          [
-            { transform: 'rotate(0deg)' },
-            { transform: 'rotate(360deg)' },
-          ],
+          [{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }],
           {
             duration: ASK_SPIN_MS,
             easing: 'linear',
@@ -214,8 +214,7 @@ export function BottomNav({ counts }: BottomNavProps) {
           if (cancelled || !askActiveRef.current) return;
           const p = Math.min(1, (now - burstStart) / ASK_NUDGE_MS);
           spin.playbackRate =
-            ASK_OPEN_BURST_RATE +
-            (1 - ASK_OPEN_BURST_RATE) * easeOutCubic(p);
+            ASK_OPEN_BURST_RATE + (1 - ASK_OPEN_BURST_RATE) * easeOutCubic(p);
           if (p < 1) burstRaf = requestAnimationFrame(tick);
         };
         burstRaf = requestAnimationFrame(tick);
@@ -290,9 +289,7 @@ export function BottomNav({ counts }: BottomNavProps) {
           <button
             type="button"
             aria-label={
-              onAskPage
-                ? 'Revenir au champ Demander'
-                : 'Demander à Ordo'
+              onAskPage ? 'Revenir au champ Demander' : 'Demander à Ordo'
             }
             aria-expanded={askActive}
             aria-current={onAskPage ? 'page' : undefined}
@@ -312,10 +309,7 @@ export function BottomNav({ counts }: BottomNavProps) {
                 : 'bg-[var(--background-elevated)]'
             }`}
           >
-            <span
-              ref={markRef}
-              className="inline-flex will-change-transform"
-            >
+            <span ref={markRef} className="inline-flex will-change-transform">
               {askActive ? (
                 <OrdoMarkSvg
                   variant="ask"

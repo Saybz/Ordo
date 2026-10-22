@@ -4,7 +4,10 @@ import { useCallback, useState } from 'react';
 import type { AlerteSummary, DocumentSummary } from '@ordo/shared-types';
 import { useAuth } from '@/components/auth-provider';
 import { FindingCard } from '@/components/findings/finding-card';
-import { useRegisterPageRefresh, SyncAVerifierBadge } from '@/components/shell/app-shell';
+import {
+  useRegisterPageRefresh,
+  SyncAVerifierBadge,
+} from '@/components/shell/app-shell';
 import { ContentReveal } from '@/components/ui/content-reveal';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FindingListSkeleton } from '@/components/ui/skeleton';
@@ -169,4 +172,3 @@ function AlerteGroup({
     </section>
   );
 }
-

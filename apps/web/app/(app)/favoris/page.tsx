@@ -55,7 +55,6 @@ export default function FavorisPage() {
     );
   }, [docs, query]);
 
-
   useRegisterPageRefresh(() => {
     void refreshQuiet();
   });

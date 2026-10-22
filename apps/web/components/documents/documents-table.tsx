@@ -201,8 +201,7 @@ type DocumentsTableProps = {
   folders?: FolderSummary[];
   emptyMessage: string;
   emptyAction?:
-    | { label: string; href: string }
-    | { label: string; onClick: () => void };
+    { label: string; href: string } | { label: string; onClick: () => void };
   /** Colonne ⋮ des lignes Document (déplacer, copier). */
   renderDocumentActions?: (doc: DocumentSummary) => ReactNode;
   /** Colonne ⋮ des lignes Folder (déplacer). */

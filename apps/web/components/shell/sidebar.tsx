@@ -132,9 +132,7 @@ function DemarchesSection({
   const RailIcon = DEMARCHE_ITEM.icon;
 
   return (
-    <div
-      className={`flex flex-col gap-1 ${rail ? 'mt-2' : 'mt-5'}`}
-    >
+    <div className={`flex flex-col gap-1 ${rail ? 'mt-2' : 'mt-5'}`}>
       {rail ? (
         <Link
           href={DEMARCHE_ITEM.href}

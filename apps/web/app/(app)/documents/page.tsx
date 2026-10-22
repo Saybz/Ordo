@@ -236,7 +236,6 @@ function DocumentsContent() {
     refreshSearch();
   }, [load, refreshSearch]);
 
-
   useRegisterPageRefresh(() => {
     void refreshQuiet();
   });

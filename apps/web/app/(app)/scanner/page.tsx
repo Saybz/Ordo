@@ -15,9 +15,7 @@ export default function ScannerPage() {
 }
 
 function ScannerContent() {
-  return (
-      <ScannerBody />
-  );
+  return <ScannerBody />;
 }
 
 function ScannerBody() {

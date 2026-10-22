@@ -16,7 +16,10 @@ import type {
 import { useAuth } from '@/components/auth-provider';
 import { RecentRow } from '@/components/documents/recent-row';
 import { FindingCard } from '@/components/findings/finding-card';
-import { useRegisterPageRefresh, SyncAVerifierBadge } from '@/components/shell/app-shell';
+import {
+  useRegisterPageRefresh,
+  SyncAVerifierBadge,
+} from '@/components/shell/app-shell';
 import { ContentReveal } from '@/components/ui/content-reveal';
 import { EmptyState } from '@/components/ui/empty-state';
 import { HomeSkeleton, SkeletonBone } from '@/components/ui/skeleton';
@@ -272,10 +275,7 @@ function sortAlertes(items: AlerteSummary[]): AlerteSummary[] {
   });
 }
 
-function situationLine(
-  alertes: AlerteSummary[],
-  aRangerCount: number,
-): string {
+function situationLine(alertes: AlerteSummary[], aRangerCount: number): string {
   const urgentes = alertes.filter((a) => a.priority === 'urgente').length;
   const notes = alertes.length - urgentes;
   const parts: string[] = [];

@@ -7,10 +7,7 @@ import {
   Trash2,
   type LucideIcon,
 } from 'lucide-react';
-import {
-  NavInboxIcon,
-  NavMailIcon,
-} from '@/components/shell/nav-icons';
+import { NavInboxIcon, NavMailIcon } from '@/components/shell/nav-icons';
 
 export type NavItem = {
   href: string;

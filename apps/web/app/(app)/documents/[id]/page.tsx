@@ -26,7 +26,10 @@ import { DocumentLocationDialog } from '@/components/documents/document-row-acti
 import { RangementBand } from '@/components/documents/rangement-band';
 import { DocumentNoticeBand } from '@/components/documents/document-notice-band';
 import { DocumentPreview } from '@/components/documents/document-preview';
-import { useRegisterPageRefresh, useRefreshShellBadge } from '@/components/shell/app-shell';
+import {
+  useRegisterPageRefresh,
+  useRefreshShellBadge,
+} from '@/components/shell/app-shell';
 import { ContentReveal } from '@/components/ui/content-reveal';
 import { ReadingStatusLabel } from '@/components/ui/status-badge';
 import { useToast } from '@/components/ui/toast-provider';
@@ -363,7 +366,6 @@ export default function DocumentDetailPage() {
     }
   }
 
-
   useRegisterPageRefresh(() => {
     void refreshQuiet();
   });
@@ -434,7 +436,9 @@ export default function DocumentDetailPage() {
       )}
 
       <ContentReveal
-        state={state === 'error' || (state === 'ready' && !doc) ? 'error' : state}
+        state={
+          state === 'error' || (state === 'ready' && !doc) ? 'error' : state
+        }
         loading={<DocumentDetailSkeleton />}
         readyClassName="ordo-fiche-enter"
         error={
@@ -444,140 +448,140 @@ export default function DocumentDetailPage() {
         }
       >
         {doc ? (
-        <div
-          className={`mx-auto flex w-full max-w-3xl flex-col gap-4 ${doc.notice ? 'xl:max-w-6xl' : ''}`}
-        >
-          <p className="flex min-w-0 items-center gap-2 text-sm text-[var(--text-tertiary)]">
-            <span className="truncate">{doc.originalFilename}</span>
-            <span aria-hidden>·</span>
-            <span className="shrink-0">{fileKindLabel(doc.mimeType)}</span>
-            <span aria-hidden>·</span>
-            <ReadingStatusLabel status={doc.readingStatus} />
-          </p>
-          {favoriError || downloadError ? (
-            <p className="text-xs text-[var(--status-error)]" role="alert">
-              {favoriError ?? downloadError}
+          <div
+            className={`mx-auto flex w-full max-w-3xl flex-col gap-4 ${doc.notice ? 'xl:max-w-6xl' : ''}`}
+          >
+            <p className="flex min-w-0 items-center gap-2 text-sm text-[var(--text-tertiary)]">
+              <span className="truncate">{doc.originalFilename}</span>
+              <span aria-hidden>·</span>
+              <span className="shrink-0">{fileKindLabel(doc.mimeType)}</span>
+              <span aria-hidden>·</span>
+              <ReadingStatusLabel status={doc.readingStatus} />
             </p>
-          ) : null}
-          {doc.readingStatus === 'illisible' ? (
-            <div>
-              <button
-                type="button"
-                onClick={() => void onReread()}
-                disabled={rereadPending}
-                className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                <RefreshCw
-                  aria-hidden
-                  className={`h-4 w-4 ${rereadPending ? 'animate-spin' : ''}`}
-                  strokeWidth={1.75}
-                />
-                {rereadPending ? 'Relance…' : 'Relire'}
-              </button>
-              {rereadError ? (
-                <p
-                  className="mt-1 text-xs text-[var(--status-error)]"
-                  role="alert"
+            {favoriError || downloadError ? (
+              <p className="text-xs text-[var(--status-error)]" role="alert">
+                {favoriError ?? downloadError}
+              </p>
+            ) : null}
+            {doc.readingStatus === 'illisible' ? (
+              <div>
+                <button
+                  type="button"
+                  onClick={() => void onReread()}
+                  disabled={rereadPending}
+                  className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {rereadError}
-                </p>
-              ) : null}
-            </div>
-          ) : null}
-          {doc.readingStatus === 'pret' && !doc.notice ? (
-            <div>
-              <button
-                type="button"
-                onClick={() => void onDescribe()}
-                disabled={describePending}
-                className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                <OrdoMark
-                  size={16}
-                  className={
-                    describePending
-                      ? 'animate-pulse text-[var(--action-primary)]'
-                      : undefined
-                  }
-                />
-                {describePending ? 'Description en cours…' : 'Décrire'}
-              </button>
-              {describeError ? (
-                <p
-                  className="mt-1 text-xs text-[var(--status-error)]"
-                  role="alert"
+                  <RefreshCw
+                    aria-hidden
+                    className={`h-4 w-4 ${rereadPending ? 'animate-spin' : ''}`}
+                    strokeWidth={1.75}
+                  />
+                  {rereadPending ? 'Relance…' : 'Relire'}
+                </button>
+                {rereadError ? (
+                  <p
+                    className="mt-1 text-xs text-[var(--status-error)]"
+                    role="alert"
+                  >
+                    {rereadError}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+            {doc.readingStatus === 'pret' && !doc.notice ? (
+              <div>
+                <button
+                  type="button"
+                  onClick={() => void onDescribe()}
+                  disabled={describePending}
+                  className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {describeError}
-                </p>
-              ) : null}
-            </div>
-          ) : null}
-          {doc.rangement ? (
-            <RangementBand
-              rangement={doc.rangement}
-              pending={rangementPending}
-              error={rangementError}
-              onAccept={() => void onAcceptRangement()}
-              onChoose={() => void onChooseRangement()}
-              onDismiss={() => void onDismissRangement()}
-            />
-          ) : null}
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => setDemarcheOpen(true)}
-              className="inline-flex h-10 w-fit cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]"
-            >
-              <Flag aria-hidden className="h-4 w-4" strokeWidth={1.75} />
-              Ajouter à une Démarche…
-            </button>
-            {doc.readingStatus === 'pret' && doc.notice ? (
+                  <OrdoMark
+                    size={16}
+                    className={
+                      describePending
+                        ? 'animate-pulse text-[var(--action-primary)]'
+                        : undefined
+                    }
+                  />
+                  {describePending ? 'Description en cours…' : 'Décrire'}
+                </button>
+                {describeError ? (
+                  <p
+                    className="mt-1 text-xs text-[var(--status-error)]"
+                    role="alert"
+                  >
+                    {describeError}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+            {doc.rangement ? (
+              <RangementBand
+                rangement={doc.rangement}
+                pending={rangementPending}
+                error={rangementError}
+                onAccept={() => void onAcceptRangement()}
+                onChoose={() => void onChooseRangement()}
+                onDismiss={() => void onDismissRangement()}
+              />
+            ) : null}
+            <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                onClick={() => setCompareOpen(true)}
+                onClick={() => setDemarcheOpen(true)}
                 className="inline-flex h-10 w-fit cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]"
               >
-                <GitCompare
-                  aria-hidden
-                  className="h-4 w-4"
-                  strokeWidth={1.75}
-                />
-                Comparer avec…
+                <Flag aria-hidden className="h-4 w-4" strokeWidth={1.75} />
+                Ajouter à une Démarche…
               </button>
-            ) : null}
-          </div>
+              {doc.readingStatus === 'pret' && doc.notice ? (
+                <button
+                  type="button"
+                  onClick={() => setCompareOpen(true)}
+                  className="inline-flex h-10 w-fit cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]"
+                >
+                  <GitCompare
+                    aria-hidden
+                    className="h-4 w-4"
+                    strokeWidth={1.75}
+                  />
+                  Comparer avec…
+                </button>
+              ) : null}
+            </div>
 
-          <div
-            className={
-              doc.notice
-                ? 'grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]'
-                : undefined
-            }
-          >
-            <Suspense fallback={<DocumentSheetSkeleton />}>
-              <DocumentPreview
-                documentId={doc.id}
-                mimeType={doc.mimeType}
-                title={doc.title}
-                alertes={alertes}
-              />
-            </Suspense>
-            {doc.notice ? (
-              <aside className="order-first xl:sticky xl:top-16 xl:order-none xl:self-start">
-                <DocumentNoticeBand
+            <div
+              className={
+                doc.notice
+                  ? 'grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]'
+                  : undefined
+              }
+            >
+              <Suspense fallback={<DocumentSheetSkeleton />}>
+                <DocumentPreview
                   documentId={doc.id}
-                  notice={doc.notice}
-                  ignoringFactId={ignoringFactId}
-                  onIgnore={(factId) => void onIgnoreFact(factId)}
-                  ignoreError={ignoreError}
-                  onRedescribe={() => void onRedescribe()}
-                  redescribePending={redescribePending}
-                  redescribeError={redescribeError}
+                  mimeType={doc.mimeType}
+                  title={doc.title}
+                  alertes={alertes}
                 />
-              </aside>
-            ) : null}
+              </Suspense>
+              {doc.notice ? (
+                <aside className="order-first xl:sticky xl:top-16 xl:order-none xl:self-start">
+                  <DocumentNoticeBand
+                    documentId={doc.id}
+                    notice={doc.notice}
+                    ignoringFactId={ignoringFactId}
+                    onIgnore={(factId) => void onIgnoreFact(factId)}
+                    ignoreError={ignoreError}
+                    onRedescribe={() => void onRedescribe()}
+                    redescribePending={redescribePending}
+                    redescribeError={redescribeError}
+                  />
+                </aside>
+              ) : null}
+            </div>
           </div>
-        </div>
         ) : null}
       </ContentReveal>
 

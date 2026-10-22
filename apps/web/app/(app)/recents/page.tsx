@@ -63,7 +63,6 @@ export default function RecentsPage() {
     });
   }, [docs, folders, query]);
 
-
   useRegisterPageRefresh(() => {
     void refreshQuiet();
   });

@@ -22,7 +22,11 @@ import {
 } from '@/components/demarches/demarche-dialogs';
 import { DocumentsTable } from '@/components/documents/documents-table';
 import { FindingCard } from '@/components/findings/finding-card';
-import { useRegisterPageRefresh, SyncAVerifierBadge, useRefreshShellBadge } from '@/components/shell/app-shell';
+import {
+  useRegisterPageRefresh,
+  SyncAVerifierBadge,
+  useRefreshShellBadge,
+} from '@/components/shell/app-shell';
 import { DemarcheDueDot } from '@/components/shell/demarche-due-dot';
 import { RowMenu } from '@/components/ui/row-menu';
 import { dismissAlerte } from '@/lib/api/alertes';
@@ -81,7 +85,6 @@ export default function DemarchePage() {
   }, [id]);
 
   useWhen(Boolean(user) && Boolean(id), load);
-
 
   useRegisterPageRefresh(() => {
     void refreshQuiet();

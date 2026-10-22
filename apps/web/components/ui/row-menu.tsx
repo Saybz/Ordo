@@ -76,8 +76,7 @@ export function RowMenu({
     const r = el.getBoundingClientRect();
     const menu = menuRef.current;
     const mw = menu?.offsetWidth || MENU_W_FALLBACK;
-    const mh =
-      menu?.offsetHeight || Math.max(48, items.length * 40 + 8);
+    const mh = menu?.offsetHeight || Math.max(48, items.length * 40 + 8);
 
     // Horizontal : ouvrir vers la droite si ça tient, sinon caler à droite du déclencheur.
     let left = r.left;
@@ -132,9 +131,7 @@ export function RowMenu({
   /** Focus le premier item une fois le menu visible. */
   useEffect(() => {
     if (!entered || !menuRef.current) return;
-    menuRef.current
-      .querySelector<HTMLElement>('[role="menuitem"]')
-      ?.focus();
+    menuRef.current.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
   }, [entered]);
 
   /** Démontage après la sortie. */

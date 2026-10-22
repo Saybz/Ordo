@@ -61,7 +61,6 @@ export default function ARangerPage() {
     });
   }, [docs, query]);
 
-
   useRegisterPageRefresh(() => {
     void refreshQuiet();
   });

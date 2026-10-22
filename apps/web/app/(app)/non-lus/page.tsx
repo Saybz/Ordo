@@ -63,7 +63,6 @@ export default function NonLusPage() {
     });
   }, [docs, folders, query]);
 
-
   useRegisterPageRefresh(() => {
     void refreshQuiet();
   });
