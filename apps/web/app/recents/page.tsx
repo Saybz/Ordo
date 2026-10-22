@@ -66,7 +66,7 @@ export default function RecentsPage() {
   return (
     <AppShell onRefresh={() => void refreshQuiet()}>
       <div className="mb-2 flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold text-[var(--text-primary)] md:text-3xl">
+        <h1 className="hidden text-2xl font-semibold text-[var(--text-primary)] md:block md:text-3xl">
           Récents
         </h1>
       </div>

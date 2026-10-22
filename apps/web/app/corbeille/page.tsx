@@ -9,6 +9,7 @@ import { AppShell, useRefreshShellBadge } from '@/components/shell/app-shell';
 import { useToast } from '@/components/ui/toast-provider';
 import { listCorbeille, restoreDocument } from '@/lib/api/corbeille';
 import { corbeilleOriginLabel, purgeDelayLabel } from '@/lib/corbeille';
+import { tapHaptic } from '@/lib/haptic';
 import { useWhen } from '@/lib/use-when';
 import { PageLoader } from '@/components/ui/ordo-loader';
 
@@ -41,7 +42,7 @@ export default function CorbeillePage() {
 
   return (
     <AppShell onRefresh={() => void refreshQuiet()}>
-      <h1 className="mb-2 text-2xl font-semibold md:text-3xl text-[var(--text-primary)]">
+      <h1 className="mb-2 hidden text-2xl font-semibold text-[var(--text-primary)] md:block md:text-3xl">
         Corbeille
       </h1>
       <p className="mb-6 text-sm text-[var(--text-secondary)]">
@@ -101,6 +102,7 @@ function CorbeilleRow({
       setPending(false);
       return;
     }
+    tapHaptic();
     refreshBadge();
     onRestored();
     toast({

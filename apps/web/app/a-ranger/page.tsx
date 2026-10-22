@@ -63,7 +63,7 @@ export default function ARangerPage() {
 
   return (
     <AppShell onRefresh={() => void refreshQuiet()}>
-      <h1 className="mb-2 text-2xl font-semibold text-[var(--text-primary)] md:text-3xl">
+      <h1 className="mb-2 hidden text-2xl font-semibold text-[var(--text-primary)] md:block md:text-3xl">
         À ranger
       </h1>
       <p className="mb-6 text-sm text-[var(--text-secondary)]">

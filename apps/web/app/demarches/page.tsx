@@ -47,7 +47,7 @@ export default function DemarchesPage() {
 
   return (
     <AppShell onRefresh={() => void refreshQuiet()}>
-      <h1 className="mb-2 text-2xl font-semibold md:text-3xl text-[var(--text-primary)]">
+      <h1 className="mb-2 hidden text-2xl font-semibold text-[var(--text-primary)] md:block md:text-3xl">
         Démarches
       </h1>
       <p className="mb-8 max-w-2xl text-sm text-[var(--text-secondary)]">

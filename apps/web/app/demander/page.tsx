@@ -61,7 +61,7 @@ function DemanderResult() {
 
   return (
     <div className="mx-auto w-full max-w-3xl">
-      <h1 className="mb-4 text-2xl font-semibold text-[var(--text-primary)] md:text-3xl">
+      <h1 className="mb-4 hidden text-2xl font-semibold text-[var(--text-primary)] md:block md:text-3xl">
         Demander à Ordo
       </h1>
       <div className="mb-6">
@@ -112,7 +112,7 @@ function Idle() {
           <li key={example}>
             <Link
               href={askHref(example) ?? '/demander'}
-              className="inline-block rounded-full border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 py-1.5 text-[var(--text-primary)] hover:border-[var(--ai-border)]"
+              className="inline-block rounded-full border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 py-1.5 text-[var(--text-primary)] hover:border-[var(--action-primary)]"
             >
               {example}
             </Link>

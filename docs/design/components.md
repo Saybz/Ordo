@@ -4,11 +4,12 @@ Référence visuelle : screenshots dans `screens/` + liens dans `figma.md`. Pas 
 
 ## Shell
 
-- **Top Bar** : logo Ordo + pastille marque · champ « Demander à Ordo… » (question → `/demander`, masqué sous `md`) · bouton **Importer** (upload) · `displayName` + avatar = menu du compte (**Boîte mail**, Se déconnecter) · mobile : ☰ à gauche du logo ouvre le **tiroir**
+- **Top Bar** : logo Ordo + pastille marque · champ « Demander à Ordo… » dès `md` (question → `/demander`) · bouton **Importer** (upload) · mobile : ☰ + titre de page + Importer ; Demander = bouton central de la bottom nav
+- **Bottom Nav (mobile)** : Accueil · Documents · **Demander** (bulle OrdoMark qui dépasse de l’îlot, sans texte ; ouvre `MobileAskDock` avec scrim léger tap-to-dismiss ; historique au-dessus, « Effacer l’historique » à droite de « Récent » ; sur `/demander`, bulle brand active — clic = focus le champ de la page, pas disabled) · Non lus · À vérifier
 - **Bandeau** (`ToastProvider`, hors maquette) : message court en bas d’écran, 6 s, action optionnelle (« Annuler » après suppression, « Ouvrir » après restauration) ; au-dessus des onglets en mobile
-- **Sidebar** : Accueil · Mes documents · Non lus (compteur de Documents) · À vérifier (compteur d’Alertes ouvertes, pas de Documents) · Favoris · section **Démarches** (en cours, date la plus proche d’abord, point rouge / orange) · lien « Toutes les démarches » · Corbeille en bas — rail d’icônes en tablette (icône Flag + point agrégé). Mobile : les quatre premiers en onglets ; Favoris et Démarches dans le tiroir. Récents hors menu (`/recents`, lien « Voir tout » de l’accueil).
+- **Sidebar** : en-tête avatar + nom · Accueil · Mes documents · Non lus (compteur) · À vérifier (compteur d’Alertes) · Favoris · **Boîte mail** · section **Démarches** (en cours, date la plus proche d’abord, point rouge / orange) · lien « Toutes les démarches » · pied : Corbeille + Se déconnecter — rail d’icônes en tablette (icône Flag + point agrégé). Mobile : les quatre premiers en onglets ; le reste dans le tiroir. Récents hors menu (`/recents`, lien « Voir tout » de l’accueil).
 - **Bottom Nav** (mobile, hors maquette) : 4 écrans quotidiens en onglets, badge sur À vérifier — barre flottante (marges 12 px, 384 px max centrée, `rounded-3xl`, ombre, fond légèrement translucide), onglet actif en pastille teintée et icône pleine, libellé court « Documents » — voir `responsive.md`
-- **Tiroir** (mobile, hors maquette) : la Sidebar complète avec libellés (même composant `SidebarNav`), depuis la gauche ; Démarches puis Corbeille en bas
+- **Tiroir** (mobile, hors maquette) : même `SidebarNav` avec libellés, sans les entrées `tab` (déjà en bottom nav) ; Favoris, Boîte, Démarches, Corbeille, déconnexion
 - **Item sidebar** : icône + label · actif (fond teinté) · badge numérique
 
 ## Accueil
@@ -57,7 +58,7 @@ Référence visuelle : screenshots dans `screens/` + liens dans `figma.md`. Pas 
 
 ## Demander à Ordo (#44, hors maquette)
 
-- Colonne centrée (`max-w-3xl`) : titre · **champ sur la page** (`AskForm`, aussi en mobile ; celui de la Top Bar est masqué sur `/demander`). Les deux champs proposent les questions récentes au focus (navigateur seulement, « Effacer l'historique »)
+- Colonne centrée (`max-w-3xl`) : titre · **champ sur la page** (`AskForm`, aussi en mobile ; celui de la Top Bar est masqué sur `/demander`). Même chrome pill brand que le dock / la top bar (loupe ou marque à gauche, pas de CTA flèche violet). Questions récentes au focus (navigateur seulement, « Effacer l'historique » à droite de « Récent »)
 - **Carte Réponse** (fond `--ai-subtle`, ✦ « Réponse ») : trois phrases au plus ; chaque `[n]` devient une pastille cliquable qui descend jusqu’au passage et le met en avant (`:target`) ; pied « Rédigée à partir de vos documents. Vérifiez la page citée. » ; modèle indisponible → encadré pointillé, les passages restent affichés
 - **Documents trouvés · N** : seulement les passages que le modèle a retenus (`Extraits :`) ; une carte par Document (icône, titre, chemin du Folder ou « Mes documents », chevron) : le titre ouvre la première page citée, « Page N » et l'extrait ouvrent la page de ce passage ; dans la carte, chaque passage = pastille du même numéro + « Page N » + extrait sur deux lignes, mots trouvés en gras, commencé peu avant le premier mot trouvé. Si aucun mot ne correspond, l'extrait est le début de la page, sans gras
 - Vide : « Je n’ai rien trouvé… » + conseil + lien « Chercher « … » dans Mes documents » (`/documents?q=`) · Inactif : exemples de questions · Chargement : squelettes · Erreur : message + Réessayer
@@ -80,7 +81,7 @@ Référence visuelle : screenshots dans `screens/` + liens dans `figma.md`. Pas 
 
 ## Boîte mail (#79–#80, hors maquette)
 
-- Menu du compte → `/boite`. Titre « Boîte mail ». Texte : lecture des pièces jointes, rien n’est envoyé, la boîte n’est pas modifiée.
+- Entrée sidebar / tiroir **Boîte mail** → `/boite`. Titre « Boîte mail ». Texte : lecture des pièces jointes, rien n’est envoyé, la boîte n’est pas modifiée.
 - Pas activée sur le serveur : « La connexion Gmail n’est pas activée sur ce serveur. »
 - Sinon **Connecter Gmail** (le navigateur part chez Google) ou l’adresse, **Relever les pièces jointes**, et **Déconnecter**. Toast après relevé (N documents / aucun nouveau). Les Documents relevés ont les pastilles **Nouveau** et **Mail** ; ils apparaissent dans Non lus. Retour annulé, expiré ou raté : une phrase, pas le détail Google. Jamais le jeton.
 

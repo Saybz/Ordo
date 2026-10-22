@@ -58,7 +58,7 @@ export default function FavorisPage() {
   return (
     <AppShell onRefresh={() => void refreshQuiet()}>
       <div className="mb-6 flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold md:text-3xl text-[var(--text-primary)]">
+        <h1 className="hidden text-2xl font-semibold text-[var(--text-primary)] md:block md:text-3xl">
           Favoris
         </h1>
       </div>

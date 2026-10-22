@@ -98,6 +98,12 @@ Les phases sont définies dans [`phases.mjs`](./phases.mjs) (miroir Notion : une
 | ------------------------------------ | ----------------------------------------------- | ---------------------------------------------- |
 | [041-scan-pwa.md](./041-scan-pwa.md) | Scan PWA : multipage, recadrage, PDF → Document | [#85](https://github.com/Saybz/Ordo/issues/85) |
 
+### Phase 8 — Shell mobile (chrome et actions)
+
+| Fichier                                                  | Tranche                                                          | Issues                                      |
+| -------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------- |
+| [042-shell-mobile-actions.md](./042-shell-mobile-actions.md) | Top bar allégée, Demander central, compte / Boîte dans le tiroir | suite [#29](https://github.com/Saybz/Ordo/issues/29) |
+
 ## Template
 
 Chaque entrée suit la structure de `000-socle.md` :

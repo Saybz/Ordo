@@ -16,11 +16,11 @@ Seuils Tailwind par défaut, rien de personnalisé :
 
 ## Cadre de l’app
 
-- **Navigation** : ordinateur = barre latérale avec libellés (`Sidebar`) ; tablette = rail d’icônes (libellé en `title` et `sr-only`) ; mobile = quatre onglets en bas (`BottomNav` : Accueil, Documents, Non lus, À vérifier). Favoris est dans le menu, pas dans les onglets. Les entrées viennent d’une seule liste (`nav-items.ts`). Un dossier ou un détail Document garde « Mes documents » actif. Récents n’est pas une entrée : on y arrive par « Voir tout » sur l’accueil.
-- **Tiroir mobile** : ☰ à gauche du logo ouvre la barre latérale complète (`SidebarNav`, libellés visibles) — Favoris avec les vues, section Démarches, Corbeille en bas.
-- **Barre du haut mobile** : ☰, loupe **Demander à Ordo** à gauche (après le menu ; s’étend en barre au clic ; ✕ pour fermer), puis Importer + avatar à droite. Pas de libellé « Ordo » sous `md` (marque dès `md`). Sur `/demander`, la loupe est masquée.
+- **Navigation** : ordinateur = barre latérale avec libellés (`Sidebar`) ; tablette = rail d’icônes (libellé en `title` et `sr-only`) ; mobile = quatre onglets + **Demander** au centre (OrdoMark seul, légèrement surélevé, sans libellé ni pastille — action, pas un 5ᵉ onglet). Demander ouvre une barre au-dessus des onglets (glisse depuis le bas). Favoris est dans le menu, pas dans les onglets. Les entrées viennent d’une seule liste (`nav-items.ts`). Un dossier ou un détail Document garde « Mes documents » actif. Récents n’est pas une entrée : on y arrive par « Voir tout » sur l’accueil.
+- **Tiroir mobile** : ☰ ouvre le menu secondaire — en-tête = avatar + nom ; Favoris + **Boîte mail** ; section Démarches ; pied = Corbeille + Se déconnecter. Pas de doublon des quatre onglets (Accueil, Documents, Non lus, À vérifier).
+- **Barre du haut mobile** : ☰ + **titre de page** (Accueil, Non lus, À vérifier, etc. via `mobileShellTitle`) + Importer — pas d’avatar, pas de Demander (bouton central des onglets). Pas de libellé « Ordo » sous `md` (marque dès `md`). Fiches Document / Folder / Démarche : pas de titre shell (l’en-tête de page reste).
 - **Marges de page** : `px-4` mobile, `px-6` tablette, `px-10` ordinateur ; `pb-28` en mobile pour ne pas passer sous les onglets.
-- **Titres de page** : `text-2xl` mobile, `text-3xl` dès `md`.
+- **Titres de page** : listes — titre dans la top bar en mobile, `h1` dès `md` (`text-3xl`) ; Accueil garde « Bonjour, … » dans la page.
 
 ## Bibliothèque (tableau Documents / Folders)
 

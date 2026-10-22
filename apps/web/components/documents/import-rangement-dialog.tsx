@@ -13,6 +13,7 @@ import {
   rangerDocument,
 } from '@/lib/api/documents';
 import { listFolders } from '@/lib/api/folders';
+import { tapHaptic } from '@/lib/haptic';
 import { noticeReason } from '@/lib/rangement-copy';
 
 const WAIT_MS = 60_000;
@@ -84,6 +85,7 @@ export function ImportRangementDialog({
     setError(null);
     try {
       await rangerDocument(documentId);
+      tapHaptic();
       confirmPlaced(place);
       onClose();
     } catch (err) {
@@ -101,6 +103,7 @@ export function ImportRangementDialog({
     setError(null);
     try {
       await ecarterRangement(documentId);
+      tapHaptic();
       onClose();
     } catch (err) {
       setError(

@@ -43,6 +43,7 @@ import {
   updateDocument,
 } from '@/lib/api/documents';
 import { listFolders } from '@/lib/api/folders';
+import { tapHaptic } from '@/lib/haptic';
 import { fileKindLabel } from '@/lib/document-preview';
 import { usePollWhile } from '@/lib/use-poll-while';
 import { useWhen } from '@/lib/use-when';
@@ -186,6 +187,7 @@ export default function DocumentDetailPage() {
     setRangementError(null);
     try {
       setDoc(await rangerDocument(id));
+      tapHaptic();
       if (place) toast({ message: `Rangé dans ${place}` });
     } catch (err) {
       setRangementError(
@@ -202,6 +204,7 @@ export default function DocumentDetailPage() {
     setRangementError(null);
     try {
       setDoc(await ecarterRangement(id));
+      tapHaptic();
     } catch (err) {
       setRangementError(
         err instanceof Error

@@ -13,6 +13,7 @@ import {
   getBoite,
   releverBoite,
 } from '@/lib/api/boites';
+import { tapHaptic } from '@/lib/haptic';
 import { useWhen } from '@/lib/use-when';
 import { PageLoader } from '@/components/ui/ordo-loader';
 
@@ -104,6 +105,7 @@ function BoiteContent() {
               : 'Aucune pièce jointe utilisable dans les nouveaux messages.',
         });
       } else {
+        tapHaptic();
         toast({
           message:
             result.imported === 1
@@ -125,7 +127,7 @@ function BoiteContent() {
   return (
     <AppShell>
       <div className="mx-auto w-full max-w-xl">
-        <h1 className="text-2xl font-semibold text-[var(--text-primary)] md:text-3xl">
+        <h1 className="hidden text-2xl font-semibold text-[var(--text-primary)] md:block md:text-3xl">
           Boîte mail
         </h1>
         <p className="mt-2 text-sm text-[var(--text-secondary)]">

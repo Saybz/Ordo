@@ -2,7 +2,12 @@
 
 import Link from 'next/link';
 import { useCallback, useState, type ReactNode } from 'react';
-import { Clock, FolderInput, TriangleAlert } from 'lucide-react';
+import {
+  Clock,
+  FolderInput,
+  TriangleAlert,
+  type LucideIcon,
+} from 'lucide-react';
 import type {
   AlerteSummary,
   DocumentARanger,
@@ -18,18 +23,21 @@ import { usePollWhile } from '@/lib/use-poll-while';
 import { useWhen } from '@/lib/use-when';
 
 function SectionTitle({
-  icon,
+  icon: Icon,
   children,
 }: {
-  icon: ReactNode;
+  icon: LucideIcon;
   children: ReactNode;
 }) {
   return (
-    <h2 className="flex items-center gap-2 text-[10px] font-medium tracking-wide text-[var(--text-tertiary)] uppercase">
-      <span className="text-[var(--text-tertiary)]" aria-hidden>
-        {icon}
-      </span>
-      {children}
+    <h2 className="flex h-3 items-center gap-1.5 text-[10px] font-medium tracking-wide text-[var(--text-tertiary)] uppercase">
+      <Icon
+        aria-hidden
+        className="block size-2.5 shrink-0"
+        strokeWidth={2}
+      />
+      {/* ~1px : entre « texte trop haut » et « icônes trop hautes ». */}
+      <span className="translate-y-px leading-none">{children}</span>
     </h2>
   );
 }
@@ -122,12 +130,8 @@ export default function HomePage() {
         <>
           {aRanger.length > 0 ? (
             <section className="mb-10 min-w-0">
-              <div className="mb-4 flex items-baseline justify-between">
-                <SectionTitle
-                  icon={<FolderInput className="h-3 w-3" strokeWidth={1.75} />}
-                >
-                  À ranger
-                </SectionTitle>
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <SectionTitle icon={FolderInput}>À ranger</SectionTitle>
                 <Link
                   href="/a-ranger"
                   className="text-sm text-[var(--text-brand)]"
@@ -157,27 +161,23 @@ export default function HomePage() {
           ) : null}
           <div className="grid min-w-0 grid-cols-1 items-start gap-10 lg:grid-cols-2">
             <section className="min-w-0">
-              <div className="mb-4 flex items-start justify-between gap-3">
-                <div>
-                  <SectionTitle
-                    icon={
-                      <TriangleAlert className="h-3 w-3" strokeWidth={1.75} />
-                    }
-                  >
+              <div className="mb-4">
+                <div className="flex items-center justify-between gap-3">
+                  <SectionTitle icon={TriangleAlert}>
                     À votre attention
                   </SectionTitle>
-                  {alertes.length > 0 ? (
-                    <p className="mt-1 text-xs text-[var(--text-tertiary)]">
-                      {attentionSummary(alertes)}
-                    </p>
-                  ) : null}
+                  <Link
+                    href="/a-verifier"
+                    className="shrink-0 text-sm leading-none text-[var(--text-brand)]"
+                  >
+                    Voir tout
+                  </Link>
                 </div>
-                <Link
-                  href="/a-verifier"
-                  className="shrink-0 pt-0.5 text-sm text-[var(--text-brand)]"
-                >
-                  Voir tout
-                </Link>
+                {alertes.length > 0 ? (
+                  <p className="mt-1 text-xs text-[var(--text-tertiary)]">
+                    {attentionSummary(alertes)}
+                  </p>
+                ) : null}
               </div>
               {alertes.length === 0 ? (
                 <p className="text-sm text-[var(--text-tertiary)]">
@@ -199,12 +199,8 @@ export default function HomePage() {
             </section>
 
             <section className="min-w-0 lg:sticky lg:top-8 lg:self-start">
-              <div className="mb-4 flex items-baseline justify-between">
-                <SectionTitle
-                  icon={<Clock className="h-3 w-3" strokeWidth={1.75} />}
-                >
-                  Récemment ajoutés
-                </SectionTitle>
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <SectionTitle icon={Clock}>Récemment ajoutés</SectionTitle>
                 <Link
                   href="/recents"
                   className="text-sm text-[var(--text-brand)]"

@@ -2,19 +2,23 @@ import {
   Clock,
   Flag,
   Folder,
-  Inbox,
   LayoutGrid,
   Star,
   Trash2,
   type LucideIcon,
 } from 'lucide-react';
+import {
+  NavInboxIcon,
+  NavMailIcon,
+} from '@/components/shell/nav-icons';
 
 export type NavItem = {
   href: string;
   label: string;
   /** Libellé des onglets mobile, où la place manque. */
   shortLabel?: string;
-  icon: LucideIcon;
+  /** Lucide ou variante nav (corps avant motif, pour le fill actif). */
+  icon: LucideIcon | typeof NavInboxIcon | typeof NavMailIcon;
   /**
    * Remplace le remplissage par défaut quand l'icône a des traits intérieurs (aiguilles, rayures) :
    * ils prennent la couleur de fond de l'entrée active, identique dans barre latérale, tiroir et onglets.
@@ -51,7 +55,10 @@ export const NAV_ITEMS: ReadonlyArray<NavItem> = [
   {
     href: '/non-lus',
     label: 'Non lus',
-    icon: Inbox,
+    icon: NavInboxIcon,
+    /** Plateau : trait du milieu = fond de l’entrée (peint après le corps). */
+    filledIconClass:
+      '[&>path]:fill-current [&>polyline]:fill-none [&>polyline]:stroke-[var(--background-selected)]',
     count: 'nonLus',
     tab: true,
   },
@@ -65,9 +72,17 @@ export const NAV_ITEMS: ReadonlyArray<NavItem> = [
     tab: true,
   },
   { href: '/favoris', label: 'Favoris', icon: Star },
+  {
+    href: '/boite',
+    label: 'Boîte mail',
+    icon: NavMailIcon,
+    /** Enveloppe : V du rabat = fond de l’entrée (peint après le corps). */
+    filledIconClass:
+      '[&>rect]:fill-current [&>path]:fill-none [&>path]:stroke-[var(--background-selected)]',
+  },
 ];
 
-/** Onglets mobile : le quotidien. Favoris et Corbeille restent dans le tiroir. */
+/** Onglets mobile : le quotidien. Favoris, Boîte et Corbeille restent dans le tiroir / la sidebar. */
 export const TAB_ITEMS = NAV_ITEMS.filter((item) => item.tab);
 
 /**
@@ -93,6 +108,31 @@ export const CORBEILLE_ITEM: NavItem = {
 export function navIconFillClass(item: NavItem, active: boolean): string {
   if (!active) return '';
   return item.filledIconClass ?? 'fill-current';
+}
+
+/**
+ * Titre affiché dans la top bar mobile (exact match — pas les fiches
+ * Document / Folder / Démarche, qui gardent leur en-tête de page).
+ */
+const MOBILE_SHELL_TITLES: ReadonlyArray<{ path: string; title: string }> = [
+  { path: '/', title: 'Accueil' },
+  { path: '/documents', title: 'Mes documents' },
+  { path: '/non-lus', title: 'Non lus' },
+  { path: '/a-verifier', title: 'À vérifier' },
+  { path: '/favoris', title: 'Favoris' },
+  { path: '/boite', title: 'Boîte mail' },
+  { path: '/corbeille', title: 'Corbeille' },
+  { path: '/demarches', title: 'Démarches' },
+  { path: '/recents', title: 'Récents' },
+  { path: '/a-ranger', title: 'À ranger' },
+  { path: '/demander', title: 'Demander à Ordo' },
+  { path: '/scanner', title: 'Scanner' },
+];
+
+export function mobileShellTitle(pathname: string): string | null {
+  return (
+    MOBILE_SHELL_TITLES.find((entry) => entry.path === pathname)?.title ?? null
+  );
 }
 
 export { isNavItemActive } from '@/lib/nav-active';

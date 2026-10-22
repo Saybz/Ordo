@@ -7,6 +7,7 @@ import { Modal } from '@/components/ui/modal';
 import { useToast } from '@/components/ui/toast-provider';
 import { restoreDocument } from '@/lib/api/corbeille';
 import { deleteDocument } from '@/lib/api/documents';
+import { tapHaptic, warnHaptic } from '@/lib/haptic';
 
 const btnSecondary =
   'rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-4 py-2.5 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]';
@@ -35,6 +36,7 @@ export function DeleteDocumentDialog({
   async function undo() {
     try {
       await restoreDocument(doc.id);
+      tapHaptic();
       refreshBadge();
       await onRestored();
     } catch (err) {
@@ -54,6 +56,7 @@ export function DeleteDocumentDialog({
       setPending(false);
       return;
     }
+    warnHaptic();
     onClose();
     refreshBadge();
     toast({

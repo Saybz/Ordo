@@ -6,6 +6,7 @@ import { File, FilePlus, ScanLine } from 'lucide-react';
 import { ImportRangementDialog } from '@/components/documents/import-rangement-dialog';
 import { RowMenu } from '@/components/ui/row-menu';
 import { uploadDocument } from '@/lib/api/documents';
+import { tapHaptic } from '@/lib/haptic';
 
 type ImportButtonProps = {
   /** Absent = racine. Présent = le Document est rangé uniquement dans ce Folder. */
@@ -46,6 +47,7 @@ export function ImportButton({
     setUploading(true);
     try {
       const created = await uploadDocument(file, { folderId });
+      tapHaptic();
       onUploaded?.();
       if (proposeOnUpload && !folderId) setProposedId(created.id);
     } catch (err) {
