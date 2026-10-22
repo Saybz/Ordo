@@ -200,6 +200,9 @@ type DocumentsTableProps = {
   documents: DocumentSummary[];
   folders?: FolderSummary[];
   emptyMessage: string;
+  emptyAction?:
+    | { label: string; href: string }
+    | { label: string; onClick: () => void };
   /** Colonne ⋮ des lignes Document (déplacer, copier). */
   renderDocumentActions?: (doc: DocumentSummary) => ReactNode;
   /** Colonne ⋮ des lignes Folder (déplacer). */
@@ -214,6 +217,7 @@ export function DocumentsTable({
   documents,
   folders = [],
   emptyMessage,
+  emptyAction,
   renderDocumentActions,
   renderFolderActions,
   documentSubtitle,
@@ -234,7 +238,7 @@ export function DocumentsTable({
         {withActions ? <span className="sr-only">Actions</span> : null}
       </div>
       {showEmpty ? (
-        <EmptyState message={emptyMessage} />
+        <EmptyState message={emptyMessage} action={emptyAction} />
       ) : (
         <div className="ordo-list-stagger space-y-2">
           {folders.map((f) => (

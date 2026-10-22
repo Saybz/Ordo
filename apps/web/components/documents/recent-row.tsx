@@ -18,7 +18,7 @@ export function RecentRow({ document }: { document: DocumentSummary }) {
   return (
     <Link
       href={`/documents/${document.id}`}
-      className="flex items-center gap-3 py-2 text-sm hover:opacity-80"
+      className="-mx-2 flex items-center gap-3 rounded-xl px-2 py-2 text-sm hover:bg-[var(--background-subtle)]"
     >
       <span className="min-w-0 flex-1 truncate font-medium text-[var(--text-primary)]">
         {document.title}

@@ -25,6 +25,7 @@ import {
   PageBar,
 } from '@/components/documents/document-reader';
 import { PageStack } from '@/components/documents/page-stack';
+import { DocumentSheetSkeleton } from '@/components/ui/skeleton';
 
 type DocumentPreviewProps = {
   documentId: string;
@@ -303,7 +304,7 @@ export function DocumentPreview({
         />
       ) : null}
       {phase === 'ready' && kind === 'pdf' && !pdf ? (
-        <div className="h-[28rem] animate-pulse rounded-sm bg-white shadow-[0_0_0_1px_rgba(26,25,23,0.08)]" />
+        <DocumentSheetSkeleton />
       ) : null}
 
       {pageCount > 1 && !reading ? (
@@ -388,9 +389,7 @@ function AlerteStrip({ alertes }: { alertes: AlerteSummary[] }) {
 }
 
 function SheetSkeleton() {
-  return (
-    <div className="h-[28rem] animate-pulse rounded-sm bg-white shadow-[0_0_0_1px_rgba(26,25,23,0.08)]" />
-  );
+  return <DocumentSheetSkeleton />;
 }
 
 function bytesBlob(bytes: Uint8Array): Blob {

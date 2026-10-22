@@ -1,6 +1,14 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { createPortal } from 'react-dom';
 import { EllipsisVertical } from 'lucide-react';
 
 export type RowMenuItem = {
@@ -23,6 +31,10 @@ const defaultTriggerClass =
   'flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg md:h-8 md:w-8 text-[var(--icon-default)] hover:bg-[var(--background-subtle)] hover:text-[var(--text-primary)] aria-expanded:bg-[var(--background-subtle)]';
 
 const MENU_MS = 200;
+const GAP = 4;
+const EDGE = 8;
+/** Fallback avant mesure (min-w-44). */
+const MENU_W_FALLBACK = 176;
 
 /** Menu flottant ⋮ d'une ligne de bibliothèque. Se ferme au clic extérieur, sur Échap ou après un choix. */
 export function RowMenu({
@@ -34,7 +46,12 @@ export function RowMenu({
   const [open, setOpen] = useState(false);
   const [present, setPresent] = useState(false);
   const [entered, setEntered] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
+  const [mounted, setMounted] = useState(false);
+  const [coords, setCoords] = useState<{ top: number; left: number } | null>(
+    null,
+  );
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
 
   function openMenu() {
@@ -46,7 +63,62 @@ export function RowMenu({
   function closeMenu() {
     setOpen(false);
     setEntered(false);
+    queue.triggerRef.current?.focus();
   }
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  function placeMenu() {
+    const el = triggerRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const menu = menuRef.current;
+    const mw = menu?.offsetWidth || MENU_W_FALLBACK;
+    const mh =
+      menu?.offsetHeight || Math.max(48, items.length * 40 + 8);
+
+    // Horizontal : ouvrir vers la droite si ça tient, sinon caler à droite du déclencheur.
+    let left = r.left;
+    if (left + mw > window.innerWidth - EDGE) {
+      left = r.right - mw;
+    }
+    if (left < EDGE) left = EDGE;
+    if (left + mw > window.innerWidth - EDGE) {
+      left = Math.max(EDGE, window.innerWidth - EDGE - mw);
+    }
+
+    // Vertical : sous le bouton si possible, sinon au-dessus.
+    let top = r.bottom + GAP;
+    if (top + mh > window.innerHeight - EDGE) {
+      top = r.top - GAP - mh;
+    }
+    if (top < EDGE) top = EDGE;
+
+    setCoords({ top, left });
+  }
+
+  useLayoutEffect(() => {
+    if (!present) {
+      setCoords(null);
+      return;
+    }
+    placeMenu();
+    const id = requestAnimationFrame(() => placeMenu());
+    function onReposition() {
+      placeMenu();
+    }
+    window.addEventListener('resize', onReposition);
+    window.addEventListener('scroll', onReposition, true);
+    return () => {
+      cancelAnimationFrame(id);
+      window.removeEventListener('resize', onReposition);
+      window.removeEventListener('scroll', onReposition, true);
+    };
+    // items.length : hauteur estimée
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- placeMenu lit items/refs
+  }, [present, items.length]);
 
   /** Entrée : peindre fermé, puis ouvrir (sinon pas de transition). */
   useEffect(() => {
@@ -56,6 +128,14 @@ export function RowMenu({
     });
     return () => cancelAnimationFrame(id);
   }, [present, open]);
+
+  /** Focus le premier item une fois le menu visible. */
+  useEffect(() => {
+    if (!entered || !menuRef.current) return;
+    menuRef.current
+      .querySelector<HTMLElement>('[role="menuitem"]')
+      ?.focus();
+  }, [entered]);
 
   /** Démontage après la sortie. */
   useEffect(() => {
@@ -70,7 +150,11 @@ export function RowMenu({
   useEffect(() => {
     if (!open) return;
     function onPointerDown(e: PointerEvent) {
-      if (!rootRef.current?.contains(e.target as Node)) closeMenu();
+      const t = e.target as Node;
+      if (triggerRef.current?.contains(t) || menuRef.current?.contains(t)) {
+        return;
+      }
+      closeMenu();
     }
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape') closeMenu();
@@ -83,9 +167,44 @@ export function RowMenu({
     };
   }, [open]);
 
+  const menu =
+    present && coords && mounted
+      ? createPortal(
+          <div
+            ref={menuRef}
+            id={menuId}
+            role="menu"
+            style={{ top: coords.top, left: coords.left }}
+            className={`ordo-menu fixed z-[70] min-w-44 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] p-1 shadow-lg ${entered ? 'ordo-menu--in' : ''}`}
+          >
+            {items.map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  closeMenu();
+                  item.onSelect();
+                }}
+                className={`flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors ${
+                  item.tone === 'danger'
+                    ? 'text-[var(--status-error)] hover:bg-[var(--status-error-subtle)]'
+                    : 'text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {item.icon}
+                {item.label}
+              </button>
+            ))}
+          </div>,
+          document.body,
+        )
+      : null;
+
   return (
-    <div ref={rootRef} className={`relative ${className}`}>
+    <div className={`relative ${className}`}>
       <button
+        ref={triggerRef}
         type="button"
         aria-label={label}
         aria-haspopup="menu"
@@ -102,33 +221,7 @@ export function RowMenu({
           />
         )}
       </button>
-      {present ? (
-        <div
-          id={menuId}
-          role="menu"
-          className={`ordo-menu absolute top-full right-0 z-50 mt-1 min-w-44 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] p-1 shadow-lg ${entered ? 'ordo-menu--in' : ''}`}
-        >
-          {items.map((item) => (
-            <button
-              key={item.label}
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                closeMenu();
-                item.onSelect();
-              }}
-              className={`flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors ${
-                item.tone === 'danger'
-                  ? 'text-[var(--status-error)] hover:bg-[var(--status-error-subtle)]'
-                  : 'text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              {item.icon}
-              {item.label}
-            </button>
-          ))}
-        </div>
-      ) : null}
+      {menu}
     </div>
   );
 }

@@ -63,78 +63,82 @@ export function FindingListSkeleton({ cards = 2 }: { cards?: number }) {
 }
 
 /**
- * Accueil : mêmes sections / proportions que la page prête —
- * À ranger (3 lignes) · À votre attention (2 cartes) · Récemment ajoutés (5 lignes).
+ * Accueil : colonne gauche Attention + À ranger · droite Récents (3).
+ * La ligne de situation sous Bonjour est hors de ce bloc (header page).
  */
 export function HomeSkeleton() {
   return (
-    <div aria-busy aria-label="Chargement…">
-      {/* À ranger */}
-      <section className="mb-10 min-w-0">
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <SkeletonBone className="h-3 w-24 rounded" />
-          <SkeletonBone className="h-4 w-16 rounded" />
-        </div>
-        <ul className="divide-y divide-[var(--border-default)]">
-          {Array.from({ length: 3 }, (_, i) => (
-            <li
-              key={i}
-              className="flex items-baseline justify-between gap-3 py-2"
-            >
-              <SkeletonBone className="h-4 w-[55%] max-w-[12rem] rounded" />
-              <SkeletonBone className="h-3.5 w-28 shrink-0 rounded" />
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <div className="grid min-w-0 grid-cols-1 items-start gap-10 lg:grid-cols-2">
-        {/* À votre attention — 2 cartes (la page en montre jusqu’à 3) */}
+    <div
+      className="grid min-w-0 grid-cols-1 items-start gap-10 lg:grid-cols-2"
+      aria-busy
+      aria-label="Chargement…"
+    >
+      <div className="flex min-w-0 flex-col gap-10">
         <section className="min-w-0">
           <div className="mb-4">
             <div className="flex items-center justify-between gap-3">
-              <SkeletonBone className="h-3 w-36 rounded" />
+              <SkeletonBone className="h-3.5 w-36 rounded" />
               <SkeletonBone className="h-4 w-16 rounded" />
             </div>
             <SkeletonBone className="mt-2 h-3 w-48 rounded" />
           </div>
           <ul className="flex flex-col gap-3">
-            {Array.from({ length: 2 }, (_, i) => (
-              <li key={i}>
-                <div className="min-w-0 rounded-2xl border border-[var(--border-default)] bg-[var(--background-elevated)] p-4">
-                  <SkeletonBone className="h-5 w-20 rounded-full" />
-                  <SkeletonBone className="mt-3 h-4 w-full rounded" />
-                  <SkeletonBone className="mt-2 h-4 w-[88%] rounded" />
-                  <div className="mt-3 flex items-center gap-2">
-                    <SkeletonBone className="h-3.5 w-28 rounded" />
-                    <SkeletonBone className="h-3 w-14 rounded" />
-                  </div>
+            <li>
+              <div className="min-w-0 rounded-2xl border border-[var(--border-default)] bg-[var(--background-elevated)] p-5">
+                <SkeletonBone className="h-5 w-20 rounded-full" />
+                <SkeletonBone className="mt-3 h-5 w-full rounded" />
+                <SkeletonBone className="mt-2 h-5 w-[80%] rounded" />
+                <div className="mt-3 flex items-center gap-2">
+                  <SkeletonBone className="h-3.5 w-28 rounded" />
+                  <SkeletonBone className="h-3 w-14 rounded" />
                 </div>
-              </li>
-            ))}
+                <SkeletonBone className="mt-4 h-10 w-36 rounded-xl" />
+              </div>
+            </li>
+            <li>
+              <div className="min-w-0 rounded-2xl border border-[var(--border-default)] bg-[var(--background-elevated)] p-4">
+                <SkeletonBone className="h-5 w-20 rounded-full" />
+                <SkeletonBone className="mt-3 h-4 w-full rounded" />
+                <SkeletonBone className="mt-2 h-4 w-[88%] rounded" />
+              </div>
+            </li>
           </ul>
         </section>
 
-        {/* Récemment ajoutés — 5 lignes */}
         <section className="min-w-0">
           <div className="mb-4 flex items-center justify-between gap-3">
-            <SkeletonBone className="h-3 w-36 rounded" />
+            <SkeletonBone className="h-3.5 w-24 rounded" />
             <SkeletonBone className="h-4 w-16 rounded" />
           </div>
-          <ul className="divide-y divide-[var(--border-default)]">
-            {Array.from({ length: 5 }, (_, i) => (
+          <ul className="divide-y divide-[var(--border-default)] rounded-2xl border border-[var(--border-default)] px-4">
+            {Array.from({ length: 2 }, (_, i) => (
               <li
                 key={i}
-                className="flex items-center gap-3 py-2"
+                className="flex items-baseline justify-between gap-3 py-2.5"
               >
-                <SkeletonBone className="h-4 min-w-0 flex-1 rounded" />
-                <SkeletonBone className="h-5 w-14 shrink-0 rounded-full" />
-                <SkeletonBone className="h-3.5 w-12 shrink-0 rounded" />
+                <SkeletonBone className="h-4 w-[55%] max-w-[12rem] rounded" />
+                <SkeletonBone className="h-3.5 w-20 shrink-0 rounded" />
               </li>
             ))}
           </ul>
         </section>
       </div>
+
+      <section className="min-w-0">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <SkeletonBone className="h-3.5 w-36 rounded" />
+          <SkeletonBone className="h-4 w-16 rounded" />
+        </div>
+        <ul className="divide-y divide-[var(--border-default)]">
+          {Array.from({ length: 3 }, (_, i) => (
+            <li key={i} className="flex items-center gap-3 py-2">
+              <SkeletonBone className="h-4 min-w-0 flex-1 rounded" />
+              <SkeletonBone className="h-5 w-14 shrink-0 rounded-full" />
+              <SkeletonBone className="h-3.5 w-12 shrink-0 rounded" />
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }
@@ -228,6 +232,57 @@ export function BoiteSkeleton() {
           <SkeletonBone className="h-4 w-3/4 rounded" />
         </div>
         <SkeletonBone className="h-10 w-52 max-w-full rounded-xl" />
+      </div>
+    </div>
+  );
+}
+
+/** Fiche document : fil, titre/actions, meta, feuille. */
+export function DocumentDetailSkeleton() {
+  return (
+    <div className="mx-auto w-full max-w-3xl" aria-busy aria-label="Chargement…">
+      <SkeletonBone className="mb-4 h-4 w-28 rounded" />
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <SkeletonBone className="h-8 w-56 max-w-full rounded-lg md:h-9 md:w-72" />
+        <div className="flex gap-2">
+          <SkeletonBone className="h-10 w-10 rounded-xl" />
+          <SkeletonBone className="h-10 w-10 rounded-xl" />
+          <SkeletonBone className="h-10 w-10 rounded-xl" />
+        </div>
+      </div>
+      <SkeletonBone className="mb-4 h-4 w-64 max-w-full rounded" />
+      <DocumentSheetSkeleton />
+    </div>
+  );
+}
+
+/** Comparaison : quelques blocs d’écarts. */
+export function ComparisonSkeleton() {
+  return (
+    <div className="mt-6 flex flex-col gap-3" aria-busy aria-label="Chargement…">
+      <SkeletonBone className="h-16 w-full rounded-2xl" />
+      <SkeletonBone className="h-16 w-full rounded-2xl" />
+      <SkeletonBone className="h-24 w-full rounded-2xl" />
+    </div>
+  );
+}
+
+/** Silhouette feuille PDF / image (aperçu fiche). */
+export function DocumentSheetSkeleton() {
+  return (
+    <div
+      className="relative h-[28rem] overflow-hidden rounded-sm bg-[var(--background-elevated)] shadow-[0_0_0_1px_rgba(26,25,23,0.08)]"
+      aria-busy
+      aria-label="Chargement de l'aperçu"
+    >
+      <div className="space-y-3 p-8">
+        <SkeletonBone className="h-3 w-[40%] rounded" />
+        <SkeletonBone className="h-3 w-full rounded" />
+        <SkeletonBone className="h-3 w-[92%] rounded" />
+        <SkeletonBone className="h-3 w-[85%] rounded" />
+        <SkeletonBone className="mt-6 h-3 w-full rounded" />
+        <SkeletonBone className="h-3 w-[88%] rounded" />
+        <SkeletonBone className="h-3 w-[70%] rounded" />
       </div>
     </div>
   );

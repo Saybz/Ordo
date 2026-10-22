@@ -45,5 +45,5 @@ Après l’entrée de page et le `ContentReveal` (043–044), plusieurs écrans 
 
 ## Suite
 
-- Accueil plus « chez soi » (ligne de situation, hero d’alerte) : conception posée, pas encore codée.
-- Captures `screens/` une fois le mouvement et les skeletons figés.
+- Accueil + empty + skeletons fiche + a11y : [046](./046-polish-accueil-chrome.md).
+- Captures `screens/` une fois le polish figé.

@@ -33,7 +33,7 @@ export function AskForm({ initialQuestion }: { initialQuestion: string }) {
       id="demander-ask"
       onSubmit={onSubmit}
       role="search"
-      className="flex h-12 items-center gap-1 rounded-full border border-[var(--action-primary)] bg-[var(--background-elevated)] pr-1.5 pl-1.5 shadow-sm"
+      className="flex h-12 items-center gap-1 rounded-full border border-[var(--action-primary)] bg-[var(--background-elevated)] pr-1.5 pl-1.5"
     >
       <button
         type="submit"

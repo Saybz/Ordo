@@ -110,6 +110,11 @@ export default function NonLusPage() {
               ? 'Aucun document non lu.'
               : 'Aucun résultat pour cette recherche.'
           }
+          emptyAction={
+            docs.length === 0
+              ? { label: 'Mes documents', href: '/documents' }
+              : undefined
+          }
         />
       )}
     </>

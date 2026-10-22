@@ -62,7 +62,10 @@ export default function CorbeillePage() {
           {error}
         </p>
       ) : items.length === 0 ? (
-        <EmptyState message="La Corbeille est vide." />
+        <EmptyState
+          message="La Corbeille est vide."
+          action={{ label: 'Mes documents', href: '/documents' }}
+        />
       ) : (
         <ul className="ordo-list-stagger flex flex-col gap-2">
           {items.map((item) => (

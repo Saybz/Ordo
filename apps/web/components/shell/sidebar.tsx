@@ -71,7 +71,16 @@ export function SidebarNav({
         pathname={pathname}
         onNavigate={onNavigate}
       />
-      <div className="mt-auto flex flex-col gap-1">
+      <div className="mt-auto flex flex-col gap-1 pt-4">
+        {variant === 'rail' ? (
+          <>
+            <AccountNavHeader variant="rail" />
+            <div
+              aria-hidden
+              className="mx-3 my-2 hidden h-px bg-[var(--border-default)] lg:block"
+            />
+          </>
+        ) : null}
         <SidebarLink
           item={CORBEILLE_ITEM}
           variant={variant}
@@ -95,7 +104,6 @@ export function Sidebar({
 }) {
   return (
     <aside className="hidden h-full min-h-0 w-16 shrink-0 flex-col self-stretch bg-[var(--background-subtle)] px-2 py-4 md:flex lg:w-60 lg:px-3">
-      <AccountNavHeader variant="rail" />
       <SidebarNav counts={counts} demarches={demarches} variant="rail" />
     </aside>
   );

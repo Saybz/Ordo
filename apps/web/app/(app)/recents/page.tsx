@@ -106,8 +106,13 @@ export default function RecentsPage() {
           documentSubtitle={(d) => documentLocationLabel(folders, d.folderId)}
           emptyMessage={
             docs.length === 0
-              ? 'Aucun document. Utilisez Importer pour en ajouter.'
+              ? 'Importez un premier document pour commencer.'
               : 'Aucun résultat pour cette recherche.'
+          }
+          emptyAction={
+            docs.length === 0
+              ? { label: 'Mes documents', href: '/documents' }
+              : undefined
           }
         />
       )}

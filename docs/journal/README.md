@@ -106,6 +106,7 @@ Les phases sont définies dans [`phases.mjs`](./phases.mjs) (miroir Notion : une
 | [043-motion-ui.md](./043-motion-ui.md) | Entrée de page, cascade listes, empty/toast, reduced-motion | polish hors ticket |
 | [044-motion-ui-moyennes.md](./044-motion-ui-moyennes.md) | Fiche, menus/modales, pastilles, skeleton → contenu | polish hors ticket |
 | [045-skeletons-chrome.md](./045-skeletons-chrome.md) | Skeletons listes, chrome dossier stable, OrdoMark Décrire / bordure Demander | polish hors ticket |
+| [046-polish-accueil-chrome.md](./046-polish-accueil-chrome.md) | Accueil, empty+CTA, skeletons fiche, focus menus/modales | polish hors ticket |
 
 ## Template
 

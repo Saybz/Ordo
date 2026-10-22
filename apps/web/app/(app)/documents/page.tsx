@@ -2,7 +2,7 @@
 
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useMemo, useRef, useState } from 'react';
-import { FolderInput, FolderPlus, Search } from 'lucide-react';
+import { FolderPlus, Search } from 'lucide-react';
 import type { DocumentSummary, FolderSummary } from '@ordo/shared-types';
 import { useAuth } from '@/components/auth-provider';
 import { OrdoMark } from '@/components/brand/ordo-mark';
@@ -276,10 +276,13 @@ function DocumentsContent() {
               disabled={proposeAllPending}
               className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-4 py-2.5 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              <FolderInput
-                className={`h-4 w-4 ${proposeAllPending ? 'animate-pulse' : ''}`}
-                strokeWidth={1.75}
-                aria-hidden
+              <OrdoMark
+                size={16}
+                className={
+                  proposeAllPending
+                    ? 'animate-pulse text-[var(--action-primary)]'
+                    : undefined
+                }
               />
               {proposeAllPending
                 ? 'Proposition en cours…'

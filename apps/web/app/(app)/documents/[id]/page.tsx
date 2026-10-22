@@ -48,7 +48,10 @@ import { tapHaptic } from '@/lib/haptic';
 import { fileKindLabel } from '@/lib/document-preview';
 import { usePollWhile } from '@/lib/use-poll-while';
 import { useWhen } from '@/lib/use-when';
-import { PageLoader } from '@/components/ui/ordo-loader';
+import {
+  DocumentDetailSkeleton,
+  DocumentSheetSkeleton,
+} from '@/components/ui/skeleton';
 
 function DeskButton({
   label,
@@ -432,7 +435,7 @@ export default function DocumentDetailPage() {
 
       <ContentReveal
         state={state === 'error' || (state === 'ready' && !doc) ? 'error' : state}
-        loading={<PageLoader />}
+        loading={<DocumentDetailSkeleton />}
         readyClassName="ordo-fiche-enter"
         error={
           <p className="text-[var(--status-error)]" role="alert">
@@ -551,15 +554,7 @@ export default function DocumentDetailPage() {
                 : undefined
             }
           >
-            <Suspense
-              fallback={
-                <div
-                  className="h-[28rem] animate-pulse rounded-sm bg-white shadow-[0_0_0_1px_rgba(26,25,23,0.08)]"
-                  role="status"
-                  aria-label="Chargement de l'aperçu"
-                />
-              }
-            >
+            <Suspense fallback={<DocumentSheetSkeleton />}>
               <DocumentPreview
                 documentId={doc.id}
                 mimeType={doc.mimeType}

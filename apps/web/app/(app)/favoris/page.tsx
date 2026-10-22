@@ -97,6 +97,11 @@ export default function FavorisPage() {
               ? 'Aucun document favori pour le moment.'
               : 'Aucun résultat pour cette recherche.'
           }
+          emptyAction={
+            docs.length === 0
+              ? { label: 'Mes documents', href: '/documents' }
+              : undefined
+          }
         />
       )}
     </>

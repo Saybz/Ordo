@@ -6,18 +6,13 @@ import { Suspense, useCallback, useState } from 'react';
 import type { Comparison } from '@ordo/shared-types';
 import { ComparisonView } from '@/components/documents/comparison-view';
 
+import { ComparisonSkeleton } from '@/components/ui/skeleton';
 import { compareDocuments } from '@/lib/api/documents';
 import { useWhen } from '@/lib/use-when';
 
 export default function CompareDocumentPage() {
   return (
-    <Suspense
-      fallback={
-          <p className="text-sm text-[var(--text-tertiary)]">
-            Comparaison en cours…
-          </p>
-      }
-    >
+    <Suspense fallback={<ComparisonSkeleton />}>
       <CompareDocument />
     </Suspense>
   );
@@ -75,11 +70,7 @@ function CompareDocument() {
             <p className="text-sm text-[var(--text-tertiary)]">
               Comparaison en cours…
             </p>
-            <div className="mt-6 flex flex-col gap-3">
-              <div className="h-16 animate-pulse rounded-2xl bg-[var(--background-subtle)]" />
-              <div className="h-16 animate-pulse rounded-2xl bg-[var(--background-subtle)]" />
-              <div className="h-24 animate-pulse rounded-2xl bg-[var(--background-subtle)]" />
-            </div>
+            <ComparisonSkeleton />
           </div>
         ) : phase === 'error' || !comparison ? (
           <div role="alert">

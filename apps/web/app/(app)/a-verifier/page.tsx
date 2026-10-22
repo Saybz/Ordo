@@ -88,7 +88,10 @@ export default function AVerifierPage() {
         }
       >
         {alertes.length === 0 ? (
-          <EmptyState message="Rien à vérifier pour le moment." />
+          <EmptyState
+            message="Rien à vérifier pour le moment."
+            action={{ label: 'Accueil', href: '/' }}
+          />
         ) : (
           <div
             className={
