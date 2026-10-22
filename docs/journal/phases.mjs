@@ -65,9 +65,17 @@ export const JOURNAL_PHASES = [
     id: 'phase-7-scan-pwa',
     title: 'Phase 7 — Scan mobile (PWA)',
     from: 41,
-    to: 99,
+    to: 41,
     blurb:
       'PWA installable, session photo multipage avec recadrage, PDF → Document (#85).',
+  },
+  {
+    id: 'phase-8-shell-mobile',
+    title: 'Phase 8 — Shell mobile (chrome et actions)',
+    from: 42,
+    to: 99,
+    blurb:
+      'Alléger la top bar, Demander au centre des onglets, compte et Boîte dans le tiroir, motion UI.',
   },
 ];
 

@@ -18,14 +18,14 @@ export const metadata: Metadata = {
     telephone: false,
   },
   icons: {
+    // Pas de petit favicon.ico : iOS le padde sur fond blanc dans le Share Sheet.
     icon: [
-      { url: '/favicon.ico', sizes: '48x48' },
-      { url: '/icon.png', sizes: '32x32', type: 'image/png' },
       { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
     ],
     apple: [
       {
-        url: '/apple-icon.png',
+        url: '/icons/apple-touch-icon.png',
         sizes: '180x180',
         type: 'image/png',
       },

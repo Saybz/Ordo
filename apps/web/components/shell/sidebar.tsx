@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { DemarcheSummary } from '@ordo/shared-types';
 import { CreateDemarcheSidebarButton } from '@/components/demarches/create-demarche-sidebar-button';
+import { AccountNavHeader } from '@/components/shell/account-drawer-section';
 import { DemarcheDueDot } from '@/components/shell/demarche-due-dot';
 import {
   CORBEILLE_ITEM,
@@ -15,6 +16,7 @@ import {
   type NavCounts,
   type NavItem,
 } from '@/components/shell/nav-items';
+import { SignOutNavButton } from '@/components/shell/sign-out-nav-button';
 import {
   demarcheDueDotLabel,
   demarcheDueUrgency,
@@ -27,6 +29,11 @@ type SidebarNavProps = {
   demarches: DemarcheSummary[];
   /** `rail` : icônes seules en tablette, libellés dès `lg`. `full` : libellés toujours (tiroir mobile). */
   variant: 'rail' | 'full';
+  /**
+   * Tiroir mobile : masque Accueil / Documents / Non lus / À vérifier
+   * (déjà dans la bottom nav).
+   */
+  hideTabItems?: boolean;
   onNavigate?: () => void;
 };
 
@@ -35,16 +42,20 @@ export function SidebarNav({
   counts,
   demarches,
   variant,
+  hideTabItems = false,
   onNavigate,
 }: SidebarNavProps) {
   const pathname = usePathname();
+  const items = hideTabItems
+    ? NAV_ITEMS.filter((item) => !item.tab)
+    : NAV_ITEMS;
 
   return (
     <nav
       aria-label="Navigation principale"
       className="flex flex-1 flex-col gap-1"
     >
-      {NAV_ITEMS.map((item) => (
+      {items.map((item) => (
         <SidebarLink
           key={item.href}
           item={item}
@@ -60,7 +71,16 @@ export function SidebarNav({
         pathname={pathname}
         onNavigate={onNavigate}
       />
-      <div className="mt-auto">
+      <div className="mt-auto flex flex-col gap-1 pt-4">
+        {variant === 'rail' ? (
+          <>
+            <AccountNavHeader variant="rail" />
+            <div
+              aria-hidden
+              className="mx-3 my-2 hidden h-px bg-[var(--border-default)] lg:block"
+            />
+          </>
+        ) : null}
         <SidebarLink
           item={CORBEILLE_ITEM}
           variant={variant}
@@ -68,6 +88,7 @@ export function SidebarNav({
           count={0}
           onNavigate={onNavigate}
         />
+        <SignOutNavButton variant={variant} onNavigate={onNavigate} />
       </div>
     </nav>
   );
@@ -111,7 +132,7 @@ function DemarchesSection({
   const RailIcon = DEMARCHE_ITEM.icon;
 
   return (
-    <div className="mt-2 flex flex-col gap-1">
+    <div className={`flex flex-col gap-1 ${rail ? 'mt-2' : 'mt-5'}`}>
       {rail ? (
         <Link
           href={DEMARCHE_ITEM.href}

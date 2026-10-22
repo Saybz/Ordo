@@ -6,11 +6,18 @@ export const ORDO_MARK_COLOR = '#4a8e8e';
 
 type OrdoMarkSvgProps = {
   className?: string;
-  /** `static` : 3 traits figés au centre. `loader` : départ pour l’animation. */
-  variant?: 'static' | 'loader';
+  /**
+   * `static` : traits figés.
+   * `loader` : centre → anneau (chargeur pages).
+   * `ask` : traits de l’anneau → centre + recharge sur l’anneau (Demander ouvert).
+   */
+  variant?: 'static' | 'loader' | 'ask';
   width?: number;
   height?: number;
 };
+
+/** Indices de l’anneau (16) animés pour Demander — espacés d’environ 120°. */
+const ASK_RING_SLOTS = [0, 5, 10] as const;
 
 /**
  * Signe Ordo en SVG : anneau de 16 traits (longs / courts) + 3 traits centraux.
@@ -23,11 +30,13 @@ export function OrdoMarkSvg({
   height,
 }: OrdoMarkSvgProps) {
   const isLoader = variant === 'loader';
+  const isAsk = variant === 'ask';
   /**
    * Centre figé : même position que le départ du chargeur.
    * Chargeur : part de là puis rejoint l’anneau.
    */
   const travelY = -14;
+  const travelDelay = 1.8 / ORDO_MARK_TRAVEL;
 
   return (
     <svg
@@ -41,41 +50,92 @@ export function OrdoMarkSvg({
         {Array.from({ length: ORDO_MARK_OUTER }, (_, i) => {
           const angle = (360 / ORDO_MARK_OUTER) * i;
           const long = i % 2 === 0;
+          const x = long ? -1.7 : -1.4;
+          const y = long ? -42 : -39;
+          const w = long ? 3.4 : 2.8;
+          const h = long ? 13 : 9;
+          const askSlot = isAsk
+            ? (ASK_RING_SLOTS as readonly number[]).indexOf(i)
+            : -1;
+
+          if (askSlot >= 0) {
+            const delay = `${askSlot * 0.8}s`;
+            return (
+              <g key={`o-${i}`} transform={`rotate(${angle})`}>
+                <g
+                  className="ordo-ask-mark__ring-refill"
+                  style={{ animationDelay: delay }}
+                >
+                  <rect
+                    fill="currentColor"
+                    x={x}
+                    y={y}
+                    width={w}
+                    height={h}
+                    rx={1.2}
+                  />
+                </g>
+                <g
+                  className="ordo-ask-mark__ring-runner"
+                  style={{ animationDelay: delay }}
+                >
+                  <rect
+                    fill="currentColor"
+                    x={x}
+                    y={y}
+                    width={w}
+                    height={h}
+                    rx={1.2}
+                  />
+                </g>
+              </g>
+            );
+          }
+
           return (
             <g key={`o-${i}`} transform={`rotate(${angle})`}>
               <rect
-                className={isLoader ? 'ordo-loader__outer' : undefined}
-                fill={isLoader ? undefined : 'currentColor'}
-                x={long ? -1.7 : -1.4}
-                y={long ? -42 : -39}
-                width={long ? 3.4 : 2.8}
-                height={long ? 13 : 9}
+                className={
+                  isAsk
+                    ? 'ordo-ask-mark__outer'
+                    : isLoader
+                      ? 'ordo-loader__outer'
+                      : undefined
+                }
+                fill="currentColor"
+                x={x}
+                y={y}
+                width={w}
+                height={h}
                 rx={1.2}
               />
             </g>
           );
         })}
-        {Array.from({ length: ORDO_MARK_TRAVEL }, (_, i) => {
-          const angle = (360 / ORDO_MARK_TRAVEL) * i;
-          return (
-            <g key={`t-${i}`} transform={`rotate(${angle})`}>
-              <rect
-                className={isLoader ? 'ordo-loader__travel' : undefined}
-                fill={isLoader ? undefined : 'currentColor'}
-                style={
-                  isLoader
-                    ? { animationDelay: `${i * (1.8 / ORDO_MARK_TRAVEL)}s` }
-                    : undefined
-                }
-                x={-3.6}
-                y={travelY}
-                width={7.2}
-                height={12}
-                rx={2.2}
-              />
-            </g>
-          );
-        })}
+        {/* Demander ouvert : pas de hub fixe — seuls les runners vont au centre. */}
+        {!isAsk
+          ? Array.from({ length: ORDO_MARK_TRAVEL }, (_, i) => {
+              const angle = (360 / ORDO_MARK_TRAVEL) * i;
+              return (
+                <g key={`t-${i}`} transform={`rotate(${angle})`}>
+                  <rect
+                    className={isLoader ? 'ordo-loader__travel' : undefined}
+                    fill={isLoader ? undefined : 'currentColor'}
+                    style={
+                      isLoader
+                        ? { animationDelay: `${i * travelDelay}s` }
+                        : undefined
+                    }
+                    x={-3.6}
+                    y={travelY}
+                    width={7.2}
+                    height={12}
+                    rx={2.2}
+                  />
+                </g>
+              );
+            })
+          : null}
       </g>
     </svg>
   );
@@ -94,14 +154,25 @@ export function OrdoMark({
       variant="static"
       width={size}
       height={size}
-      className={`block shrink-0 text-[var(--action-primary)] ${className}`.trim()}
+      className={`block shrink-0 ${className || 'text-[var(--action-primary)]'}`.trim()}
     />
   );
 }
 
-/** SVG source pour export PNG / favicon (fond transparent). */
-export function ordoMarkSvgSource(size = 512): string {
-  const color = ORDO_MARK_COLOR;
+/**
+ * SVG source pour export PNG / favicon.
+ * `appIcon` : fond brand + traits blancs (onglet / PWA).
+ * Sinon : traits brand sur fond transparent (marque UI).
+ */
+export function ordoMarkSvgSource(
+  size = 512,
+  variant: 'mark' | 'appIcon' = 'mark',
+): string {
+  const tick = variant === 'appIcon' ? '#ffffff' : ORDO_MARK_COLOR;
+  const bg =
+    variant === 'appIcon'
+      ? `<rect width="100" height="100" fill="${ORDO_MARK_COLOR}"/>`
+      : '';
   const outer = Array.from({ length: ORDO_MARK_OUTER }, (_, i) => {
     const angle = (360 / ORDO_MARK_OUTER) * i;
     const long = i % 2 === 0;
@@ -109,11 +180,11 @@ export function ordoMarkSvgSource(size = 512): string {
     const y = long ? -42 : -39;
     const w = long ? 3.4 : 2.8;
     const h = long ? 13 : 9;
-    return `<g transform="rotate(${angle})"><rect fill="${color}" x="${x}" y="${y}" width="${w}" height="${h}" rx="1.2"/></g>`;
+    return `<g transform="rotate(${angle})"><rect fill="${tick}" x="${x}" y="${y}" width="${w}" height="${h}" rx="1.2"/></g>`;
   }).join('');
   const travel = Array.from({ length: ORDO_MARK_TRAVEL }, (_, i) => {
     const angle = (360 / ORDO_MARK_TRAVEL) * i;
-    return `<g transform="rotate(${angle})"><rect fill="${color}" x="-3.6" y="-14" width="7.2" height="12" rx="2.2"/></g>`;
+    return `<g transform="rotate(${angle})"><rect fill="${tick}" x="-3.6" y="-14" width="7.2" height="12" rx="2.2"/></g>`;
   }).join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 100 100"><g transform="translate(50 50)">${outer}${travel}</g></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 100 100">${bg}<g transform="translate(50 50)">${outer}${travel}</g></svg>`;
 }

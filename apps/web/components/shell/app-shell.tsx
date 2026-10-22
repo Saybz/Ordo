@@ -25,9 +25,13 @@ import { useWhen } from '@/lib/use-when';
 const BadgeRefreshContext = createContext<() => void>(() => {});
 
 /**
- * Chaque page remonte `AppShell` : sans cache, compteurs et Démarches
- * repartent à vide à chaque navigation. Mémoire de session seulement.
+ * Callback de la page courante (listes) après un import depuis la top bar.
+ * Le shell reste monté : chaque page s’enregistre au lieu de passer `onRefresh`.
  */
+const PageRefreshContext = createContext<(fn: (() => void) | null) => void>(
+  () => {},
+);
+
 type ShellCache = {
   userId: string;
   counts: NavCounts;
@@ -64,6 +68,22 @@ export function useRefreshShellBadge(): () => void {
   return useContext(BadgeRefreshContext);
 }
 
+/** Enregistre un rafraîchissement de la page courante après import (top bar). */
+export function useRegisterPageRefresh(onRefresh: () => void): void {
+  const setPageRefresh = useContext(PageRefreshContext);
+  const latest = useRef(onRefresh);
+
+  useEffect(() => {
+    latest.current = onRefresh;
+  });
+
+  useEffect(() => {
+    const stable = () => latest.current();
+    setPageRefresh(stable);
+    return () => setPageRefresh(null);
+  }, [setPageRefresh]);
+}
+
 /** Aligne le compteur « À vérifier » sur le nombre d’Alertes affichées. */
 export function SyncAVerifierBadge({ count }: { count: number }) {
   const refresh = useRefreshShellBadge();
@@ -80,13 +100,8 @@ export function SyncAVerifierBadge({ count }: { count: number }) {
   return null;
 }
 
-export function AppShell({
-  children,
-  onRefresh,
-}: {
-  children: ReactNode;
-  onRefresh?: () => void;
-}) {
+/** Chrome persistant (layout `(app)`) : top bar, sidebar, nav. Le contenu passe en `children`. */
+export function AppShell({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
   const cached = user ? cacheFor(user.id) : null;
   const [counts, setCounts] = useState<NavCounts>(
@@ -96,6 +111,11 @@ export function AppShell({
     () => cached?.demarches ?? [],
   );
   const [menuOpen, setMenuOpen] = useState(false);
+  const pageRefreshRef = useRef<(() => void) | null>(null);
+
+  const setPageRefresh = useCallback((fn: (() => void) | null) => {
+    pageRefreshRef.current = fn;
+  }, []);
 
   const reloadBadge = useCallback(async () => {
     if (!user) {
@@ -133,34 +153,44 @@ export function AppShell({
     if (!user) clearShellCache();
   }, [user]);
 
-  if (loading || !user) {
-    return <LoadingScreen />;
-  }
+  /**
+   * Toujours rendre `{children}` : sinon Next Instant Navigation
+   * (`cacheComponents`) considère le segment page comme « dropped »
+   * pendant le gate auth et lève `instant-unrendered-segment`.
+   */
+  const gated = loading || !user;
 
   return (
     <BadgeRefreshContext.Provider value={refreshBadge}>
-      <div data-shell className="flex h-dvh min-h-0 flex-col">
-        <TopBar
-          onOpenMenu={() => setMenuOpen(true)}
-          onUploaded={() => {
-            refreshBadge();
-            onRefresh?.();
-          }}
-        />
-        <MobileDrawer
-          open={menuOpen}
-          onClose={closeMenu}
-          counts={counts}
-          demarches={demarches}
-        />
-        <div className="flex min-h-0 flex-1">
-          <Sidebar counts={counts} demarches={demarches} />
-          <main className="min-h-0 min-w-0 flex-1 overflow-auto px-4 pt-6 pb-28 md:px-6 md:py-8 lg:px-10 lg:py-10">
-            {children}
-          </main>
+      <PageRefreshContext.Provider value={setPageRefresh}>
+        {gated ? <LoadingScreen /> : null}
+        <div
+          data-shell
+          className={`flex h-dvh min-h-0 flex-col ${gated ? 'hidden' : ''}`}
+          aria-hidden={gated || undefined}
+        >
+          <TopBar
+            onOpenMenu={() => setMenuOpen(true)}
+            onUploaded={() => {
+              refreshBadge();
+              pageRefreshRef.current?.();
+            }}
+          />
+          <MobileDrawer
+            open={menuOpen}
+            onClose={closeMenu}
+            counts={counts}
+            demarches={demarches}
+          />
+          <div className="flex min-h-0 flex-1">
+            <Sidebar counts={counts} demarches={demarches} />
+            <main className="min-h-0 min-w-0 flex-1 overflow-auto px-4 pt-6 pb-28 md:px-6 md:py-8 lg:px-10 lg:py-10">
+              {children}
+            </main>
+          </div>
+          <BottomNav counts={counts} />
         </div>
-        <BottomNav counts={counts} />
-      </div>
+      </PageRefreshContext.Provider>
     </BadgeRefreshContext.Provider>
   );
 }

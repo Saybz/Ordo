@@ -1,4 +1,4 @@
-import { Sparkles } from 'lucide-react';
+import { OrdoMark } from '@/components/brand/ordo-mark';
 import { AnswerBody } from './answer-body';
 
 /** Réponse rédigée, ou son absence quand le modèle n'a pas répondu. */
@@ -24,7 +24,7 @@ export function AnswerCard({
       className="rounded-2xl border border-[var(--ai-border)]/40 bg-[var(--ai-subtle)] px-5 py-4"
     >
       <p className="mb-2 flex items-center gap-1.5 text-xs font-medium tracking-wide text-[var(--ai-default)] uppercase">
-        <Sparkles aria-hidden className="h-3.5 w-3.5" strokeWidth={2} />
+        <OrdoMark size={14} className="text-[var(--ai-default)]" />
         Réponse
       </p>
       <AnswerBody answer={answer} sourceCount={sourceCount} />

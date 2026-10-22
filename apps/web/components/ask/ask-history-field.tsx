@@ -22,6 +22,8 @@ export function AskHistoryField({
   placeholder,
   label,
   inputClassName,
+  /** Dock bas : liste au-dessus du champ. Top bar : en dessous (défaut). */
+  listPlacement = 'below',
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -29,6 +31,7 @@ export function AskHistoryField({
   placeholder: string;
   label: string;
   inputClassName: string;
+  listPlacement?: 'above' | 'below';
 }) {
   const listId = useId();
   const [history, setHistory] = useState<string[]>([]);
@@ -77,7 +80,7 @@ export function AskHistoryField({
   }
 
   return (
-    <div className="min-w-0 flex-1">
+    <div className="relative min-w-0 flex-1">
       <input
         value={value}
         onChange={(event) => {
@@ -106,11 +109,28 @@ export function AskHistoryField({
           role="listbox"
           aria-label="Questions récentes"
           onMouseDown={(event) => event.preventDefault()}
-          className="absolute top-[calc(100%+0.5rem)] right-0 left-0 z-30 overflow-hidden rounded-2xl border border-[var(--border-default)] bg-[var(--background-elevated)] py-1"
+          className={`absolute right-0 left-0 z-30 overflow-hidden rounded-2xl border border-[var(--border-default)] bg-[var(--background-elevated)] py-1 shadow-lg ${
+            listPlacement === 'above'
+              ? 'bottom-[calc(100%+0.5rem)]'
+              : 'top-[calc(100%+0.5rem)]'
+          }`}
         >
-          <p className="px-3 pt-1.5 pb-1 text-xs font-medium tracking-wide text-[var(--text-tertiary)] uppercase">
-            Récent
-          </p>
+          <div className="flex items-center justify-between gap-2 px-3 pt-1.5 pb-1">
+            <p className="text-xs font-medium tracking-wide text-[var(--text-tertiary)] uppercase">
+              Récent
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                const store = browserStore();
+                if (store) clearAskHistory(store);
+                setOpen(false);
+              }}
+              className="shrink-0 cursor-pointer text-xs text-[var(--text-tertiary)] hover:text-[var(--text-secondary)]"
+            >
+              Effacer l&apos;historique
+            </button>
+          </div>
           {items.map((item, index) => (
             <button
               key={item}
@@ -130,17 +150,6 @@ export function AskHistoryField({
               <span className="truncate">{item}</span>
             </button>
           ))}
-          <button
-            type="button"
-            onClick={() => {
-              const store = browserStore();
-              if (store) clearAskHistory(store);
-              setOpen(false);
-            }}
-            className="w-full cursor-pointer border-t border-[var(--border-default)] px-3 py-2 text-left text-xs text-[var(--text-tertiary)] hover:text-[var(--text-secondary)]"
-          >
-            Effacer l&apos;historique
-          </button>
         </div>
       ) : null}
     </div>

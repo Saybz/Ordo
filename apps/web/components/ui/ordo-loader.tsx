@@ -62,7 +62,7 @@ export function LoadingScreen({ label = 'Chargement…' }: { label?: string }) {
 /** Zone de contenu en attente (listes, fiches). */
 export function PageLoader({ label = 'Chargement…' }: { label?: string }) {
   return (
-    <div className="flex justify-center py-12">
+    <div className="ordo-empty-in flex justify-center py-12">
       <OrdoLoader size="md" label={label} showLabel />
     </div>
   );

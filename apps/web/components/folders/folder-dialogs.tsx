@@ -7,6 +7,7 @@ import {
   buildFolderPathOptions,
   collectDescendantIds,
 } from '@/lib/folders-tree';
+import { warnHaptic } from '@/lib/haptic';
 
 const inputClass =
   'w-full rounded-xl border border-[var(--border-default)] bg-[var(--background-subtle)] px-4 py-2.5 text-sm outline-none focus:border-[var(--text-brand)]';
@@ -204,6 +205,7 @@ function DeleteFolderDialogBody({
     setError(null);
     try {
       await onConfirm();
+      warnHaptic();
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erreur');

@@ -1,7 +1,16 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { createPortal } from 'react-dom';
 import { EllipsisVertical } from 'lucide-react';
+import { useIsClient } from '@/lib/use-is-client';
 
 export type RowMenuItem = {
   label: string;
@@ -22,6 +31,12 @@ type RowMenuProps = {
 const defaultTriggerClass =
   'flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg md:h-8 md:w-8 text-[var(--icon-default)] hover:bg-[var(--background-subtle)] hover:text-[var(--text-primary)] aria-expanded:bg-[var(--background-subtle)]';
 
+const MENU_MS = 200;
+const GAP = 4;
+const EDGE = 8;
+/** Fallback avant mesure (min-w-44). */
+const MENU_W_FALLBACK = 176;
+
 /** Menu flottant ⋮ d'une ligne de bibliothèque. Se ferme au clic extérieur, sur Échap ou après un choix. */
 export function RowMenu({
   label,
@@ -30,15 +45,112 @@ export function RowMenu({
   trigger,
 }: RowMenuProps) {
   const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
+  const [present, setPresent] = useState(false);
+  const [entered, setEntered] = useState(false);
+  const mounted = useIsClient();
+  const [coords, setCoords] = useState<{ top: number; left: number } | null>(
+    null,
+  );
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuId = useId();
+
+  function openMenu() {
+    setPresent(true);
+    setOpen(true);
+    setEntered(false);
+  }
+
+  function closeMenu() {
+    setOpen(false);
+    setEntered(false);
+    queueMicrotask(() => {
+      triggerRef.current?.focus();
+    });
+  }
+
+  function placeMenu() {
+    const el = triggerRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const menu = menuRef.current;
+    const mw = menu?.offsetWidth || MENU_W_FALLBACK;
+    const mh = menu?.offsetHeight || Math.max(48, items.length * 40 + 8);
+
+    // Horizontal : ouvrir vers la droite si ça tient, sinon caler à droite du déclencheur.
+    let left = r.left;
+    if (left + mw > window.innerWidth - EDGE) {
+      left = r.right - mw;
+    }
+    if (left < EDGE) left = EDGE;
+    if (left + mw > window.innerWidth - EDGE) {
+      left = Math.max(EDGE, window.innerWidth - EDGE - mw);
+    }
+
+    // Vertical : sous le bouton si possible, sinon au-dessus.
+    let top = r.bottom + GAP;
+    if (top + mh > window.innerHeight - EDGE) {
+      top = r.top - GAP - mh;
+    }
+    if (top < EDGE) top = EDGE;
+
+    setCoords({ top, left });
+  }
+
+  useLayoutEffect(() => {
+    if (!present) return;
+    placeMenu();
+    const id = requestAnimationFrame(() => placeMenu());
+    function onReposition() {
+      placeMenu();
+    }
+    window.addEventListener('resize', onReposition);
+    window.addEventListener('scroll', onReposition, true);
+    return () => {
+      cancelAnimationFrame(id);
+      window.removeEventListener('resize', onReposition);
+      window.removeEventListener('scroll', onReposition, true);
+    };
+    // items.length : hauteur estimée
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- placeMenu lit items/refs
+  }, [present, items.length]);
+
+  /** Entrée : peindre fermé, puis ouvrir (sinon pas de transition). */
+  useEffect(() => {
+    if (!present || !open) return;
+    const id = requestAnimationFrame(() => {
+      requestAnimationFrame(() => setEntered(true));
+    });
+    return () => cancelAnimationFrame(id);
+  }, [present, open]);
+
+  /** Focus le premier item une fois le menu visible. */
+  useEffect(() => {
+    if (!entered || !menuRef.current) return;
+    menuRef.current.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+  }, [entered]);
+
+  /** Démontage après la sortie. */
+  useEffect(() => {
+    if (open || !present) return;
+    const reduce = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches;
+    const t = window.setTimeout(() => setPresent(false), reduce ? 0 : MENU_MS);
+    return () => window.clearTimeout(t);
+  }, [open, present]);
 
   useEffect(() => {
     if (!open) return;
     function onPointerDown(e: PointerEvent) {
-      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+      const t = e.target as Node;
+      if (triggerRef.current?.contains(t) || menuRef.current?.contains(t)) {
+        return;
+      }
+      closeMenu();
     }
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape') closeMenu();
     }
     document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
@@ -48,14 +160,50 @@ export function RowMenu({
     };
   }, [open]);
 
+  const menu =
+    present && coords && mounted
+      ? createPortal(
+          <div
+            ref={menuRef}
+            id={menuId}
+            role="menu"
+            style={{ top: coords.top, left: coords.left }}
+            className={`ordo-menu fixed z-[70] min-w-44 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] p-1 shadow-lg ${entered ? 'ordo-menu--in' : ''}`}
+          >
+            {items.map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  closeMenu();
+                  item.onSelect();
+                }}
+                className={`flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors ${
+                  item.tone === 'danger'
+                    ? 'text-[var(--status-error)] hover:bg-[var(--status-error-subtle)]'
+                    : 'text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {item.icon}
+                {item.label}
+              </button>
+            ))}
+          </div>,
+          document.body,
+        )
+      : null;
+
   return (
-    <div ref={rootRef} className={`relative ${className}`}>
+    <div className={`relative ${className}`}>
       <button
+        ref={triggerRef}
         type="button"
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
+        aria-controls={present ? menuId : undefined}
+        onClick={() => (open ? closeMenu() : openMenu())}
         className={trigger?.className ?? defaultTriggerClass}
       >
         {trigger?.content ?? (
@@ -66,32 +214,7 @@ export function RowMenu({
           />
         )}
       </button>
-      {open ? (
-        <div
-          role="menu"
-          className="absolute top-full right-0 z-50 mt-1 min-w-44 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] p-1 shadow-lg"
-        >
-          {items.map((item) => (
-            <button
-              key={item.label}
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setOpen(false);
-                item.onSelect();
-              }}
-              className={`flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-sm ${
-                item.tone === 'danger'
-                  ? 'text-[var(--status-error)] hover:bg-[var(--status-error-subtle)]'
-                  : 'text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              {item.icon}
-              {item.label}
-            </button>
-          ))}
-        </div>
-      ) : null}
+      {menu}
     </div>
   );
 }

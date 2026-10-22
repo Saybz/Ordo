@@ -5,6 +5,7 @@ import { Camera, GripVertical, ImagePlus, Trash2, Upload } from 'lucide-react';
 import { ImportRangementDialog } from '@/components/documents/import-rangement-dialog';
 import { ScanCrop } from '@/components/scan/scan-crop';
 import { uploadDocument } from '@/lib/api/documents';
+import { tapHaptic } from '@/lib/haptic';
 import { assembleScanPdf } from '@/lib/scan/assemble-pdf';
 import {
   cropAndEncodeJpeg,
@@ -144,6 +145,7 @@ export function ScanSession({
         folderId,
         title: trimmed,
       });
+      tapHaptic();
       for (const p of pages) URL.revokeObjectURL(p.previewUrl);
       setPages([]);
       setTitle(defaultScanTitle());
