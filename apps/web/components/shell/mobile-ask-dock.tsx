@@ -22,10 +22,7 @@ export function MobileAskDock({ open, onClose }: MobileAskDockProps) {
   const inputHostRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!open) {
-      setQuestion('');
-      return;
-    }
+    if (!open) return;
     const t = window.setTimeout(() => {
       inputHostRef.current?.querySelector('input')?.focus();
     }, 40);
@@ -35,7 +32,10 @@ export function MobileAskDock({ open, onClose }: MobileAskDockProps) {
   useEffect(() => {
     if (!open) return;
     function onKey(event: KeyboardEvent) {
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape') {
+        setQuestion('');
+        onClose();
+      }
     }
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
@@ -51,6 +51,11 @@ export function MobileAskDock({ open, onClose }: MobileAskDockProps) {
     router.push(href);
   }
 
+  function closeDock() {
+    setQuestion('');
+    onClose();
+  }
+
   if (!open) return null;
 
   return (
@@ -59,7 +64,7 @@ export function MobileAskDock({ open, onClose }: MobileAskDockProps) {
         type="button"
         aria-label="Fermer Demander"
         tabIndex={-1}
-        onClick={onClose}
+        onClick={closeDock}
         className="fixed inset-0 z-[45] cursor-default border-0 bg-black/25 md:hidden ordo-ask-scrim-in"
       />
       <div
@@ -101,7 +106,7 @@ export function MobileAskDock({ open, onClose }: MobileAskDockProps) {
           <button
             type="button"
             aria-label="Fermer"
-            onClick={onClose}
+            onClick={closeDock}
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--icon-default)] hover:bg-[var(--background-subtle)]"
           >
             <X className="h-5 w-5" strokeWidth={1.75} aria-hidden />

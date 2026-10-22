@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { EllipsisVertical } from 'lucide-react';
+import { useIsClient } from '@/lib/use-is-client';
 
 export type RowMenuItem = {
   label: string;
@@ -46,7 +47,7 @@ export function RowMenu({
   const [open, setOpen] = useState(false);
   const [present, setPresent] = useState(false);
   const [entered, setEntered] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useIsClient();
   const [coords, setCoords] = useState<{ top: number; left: number } | null>(
     null,
   );
@@ -67,10 +68,6 @@ export function RowMenu({
       triggerRef.current?.focus();
     });
   }
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   function placeMenu() {
     const el = triggerRef.current;
@@ -101,10 +98,7 @@ export function RowMenu({
   }
 
   useLayoutEffect(() => {
-    if (!present) {
-      setCoords(null);
-      return;
-    }
+    if (!present) return;
     placeMenu();
     const id = requestAnimationFrame(() => placeMenu());
     function onReposition() {

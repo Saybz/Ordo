@@ -72,7 +72,10 @@ export function useRefreshShellBadge(): () => void {
 export function useRegisterPageRefresh(onRefresh: () => void): void {
   const setPageRefresh = useContext(PageRefreshContext);
   const latest = useRef(onRefresh);
-  latest.current = onRefresh;
+
+  useEffect(() => {
+    latest.current = onRefresh;
+  });
 
   useEffect(() => {
     const stable = () => latest.current();

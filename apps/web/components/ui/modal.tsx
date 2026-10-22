@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { useIsClient } from '@/lib/use-is-client';
 
 type ModalProps = {
   open: boolean;
@@ -18,12 +19,8 @@ type ModalProps = {
 export function Modal({ open, title, onClose, children }: ModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  const [mounted, setMounted] = useState(false);
+  const mounted = useIsClient();
   const returnFocusRef = useRef<HTMLElement | null>(null);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -34,7 +31,6 @@ export function Modal({ open, title, onClose, children }: ModalProps) {
           ? document.activeElement
           : null;
       dialog.showModal();
-      // showModal pose déjà le focus dans le dialog ; on privilégie le titre.
       const heading = dialog.querySelector<HTMLElement>('h2');
       heading?.focus();
     }

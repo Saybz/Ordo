@@ -67,16 +67,21 @@ export function BottomNav({ counts }: BottomNavProps) {
   const pathname = usePathname();
   const onAskPage = pathname === '/demander';
   const [askOpen, setAskOpen] = useState(false);
-  const askActive = askOpen && !onAskPage;
+  const [askPath, setAskPath] = useState(pathname);
+  const askActive = askOpen && askPath === pathname && !onAskPage;
   const markRef = useRef<HTMLSpanElement>(null);
   const askActiveRef = useRef(false);
   const tabRefs = useRef<(HTMLAnchorElement | null)[]>([]);
   const pillRef = useRef<HTMLSpanElement>(null);
-  const [pillVisible, setPillVisible] = useState(() =>
-    TAB_ITEMS.some((item) => isNavItemActive(item.href, pathname)),
+  const pillVisible = TAB_ITEMS.some((item) =>
+    isNavItemActive(item.href, pathname),
   );
 
   const closeAsk = useCallback(() => setAskOpen(false), []);
+  const openAsk = useCallback(() => {
+    setAskPath(pathname);
+    setAskOpen(true);
+  }, [pathname]);
 
   const measureTabAt = useCallback((index: number): TabPill | null => {
     const tab = tabRefs.current[index];
@@ -136,11 +141,7 @@ export function BottomNav({ counts }: BottomNavProps) {
     const toIndex = TAB_ITEMS.findIndex((item) =>
       isNavItemActive(item.href, pathname),
     );
-    if (toIndex < 0) {
-      setPillVisible(false);
-      return;
-    }
-    setPillVisible(true);
+    if (toIndex < 0) return;
 
     const id = requestAnimationFrame(() => {
       const to = measureTabAt(toIndex);
@@ -172,10 +173,6 @@ export function BottomNav({ counts }: BottomNavProps) {
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, [pathname, measureTabAt, placePill]);
-
-  useEffect(() => {
-    setAskOpen(false);
-  }, [pathname]);
 
   /**
    * Ouverture : un seul tour infini, accéléré au départ puis croisière
@@ -302,7 +299,8 @@ export function BottomNav({ counts }: BottomNavProps) {
                 field?.querySelector('input')?.focus();
                 return;
               }
-              setAskOpen((open) => !open);
+              if (askActive) closeAsk();
+              else openAsk();
             }}
             className={`absolute bottom-0 left-1/2 z-10 flex h-14 w-14 -translate-x-1/2 -translate-y-5 items-center justify-center rounded-full border border-[var(--border-default)] transition-[background-color,box-shadow] duration-200 ${
               askActive || onAskPage

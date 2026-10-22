@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { FolderInput, FolderPlus, Pencil, Search, Trash2 } from 'lucide-react';
 import type { FolderDetail, FolderSummary } from '@ordo/shared-types';
 import { useAuth } from '@/components/auth-provider';
@@ -38,6 +38,12 @@ const btnSecondary =
 
 export default function FolderDetailPage() {
   const { id } = useParams<{ id: string }>();
+  if (!id) return null;
+  /** Remount sur changement d’id : pas de titre/liste stale. */
+  return <FolderDetailContent key={id} id={id} />;
+}
+
+function FolderDetailContent({ id }: { id: string }) {
   const router = useRouter();
   const { user } = useAuth();
   const [folder, setFolder] = useState<FolderDetail | null>(null);
@@ -49,18 +55,6 @@ export default function FolderDetailPage() {
   const [moveOpen, setMoveOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [createChildOpen, setCreateChildOpen] = useState(false);
-
-  /** Nouveau dossier dans l’URL : pas de titre/liste stale. */
-  useEffect(() => {
-    setFolder(null);
-    setQuery('');
-    setError(null);
-    setState('loading');
-    setRenameOpen(false);
-    setMoveOpen(false);
-    setDeleteOpen(false);
-    setCreateChildOpen(false);
-  }, [id]);
 
   const load = useCallback(async () => {
     if (!id) return;

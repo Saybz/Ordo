@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useState } from 'react';
 import { Plus } from 'lucide-react';
 import type { DemarcheSummary } from '@ordo/shared-types';
 import { useAuth } from '@/components/auth-provider';
@@ -57,6 +57,8 @@ function DemarchesContent() {
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [error, setError] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
+  const fromQuery = searchParams.get('nouvelle') === '1';
+  const dialogOpen = createOpen || fromQuery;
 
   const load = useCallback(async () => {
     setState('loading');
@@ -79,12 +81,6 @@ function DemarchesContent() {
 
   useWhen(Boolean(user), load);
 
-  useEffect(() => {
-    if (searchParams.get('nouvelle') !== '1') return;
-    setCreateOpen(true);
-    router.replace('/demarches', { scroll: false });
-  }, [searchParams, router]);
-
   const enCours = items.filter((d) => d.state === 'en_cours');
   const terminees = items.filter((d) => d.state === 'terminee');
 
@@ -94,6 +90,7 @@ function DemarchesContent() {
 
   function closeCreate() {
     setCreateOpen(false);
+    if (fromQuery) router.replace('/demarches', { scroll: false });
   }
 
   return (
@@ -151,7 +148,7 @@ function DemarchesContent() {
       )}
 
       <CreateDemarcheDialog
-        open={createOpen}
+        open={dialogOpen}
         onClose={closeCreate}
         onConfirm={async (name) => {
           const created = await createDemarche({ name });
