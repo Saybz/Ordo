@@ -63,7 +63,9 @@ export function RowMenu({
   function closeMenu() {
     setOpen(false);
     setEntered(false);
-    queue.triggerRef.current?.focus();
+    queueMicrotask(() => {
+      triggerRef.current?.focus();
+    });
   }
 
   useEffect(() => {

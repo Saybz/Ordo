@@ -183,8 +183,9 @@ export function BottomNav({ counts }: BottomNavProps) {
    * Fermeture : depuis l’angle courant, nudge antihoraire → 0.
    */
   useEffect(() => {
-    const mark = markRef.current;
-    if (!mark || typeof mark.animate !== 'function') return;
+    const markNode = markRef.current;
+    if (!markNode || typeof markNode.animate !== 'function') return;
+    const mark: HTMLElement = markNode;
 
     const wasActive = askActiveRef.current;
     askActiveRef.current = askActive;
