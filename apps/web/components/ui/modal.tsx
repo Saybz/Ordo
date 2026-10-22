@@ -30,7 +30,7 @@ export function Modal({ open, title, onClose, children }: ModalProps) {
       onClick={(event) => {
         if (event.target === dialogRef.current) onClose();
       }}
-      className="fixed top-1/2 left-1/2 w-[min(100%-2rem,28rem)] -translate-x-1/2 -translate-y-1/2 rounded-3xl border border-[var(--border-default)] bg-[var(--background-elevated)] p-0 shadow-lg backdrop:bg-black/40 open:flex open:flex-col"
+      className="ordo-modal fixed top-1/2 left-1/2 w-[min(100%-2rem,28rem)] -translate-x-1/2 -translate-y-1/2 rounded-3xl border border-[var(--border-default)] bg-[var(--background-elevated)] p-0 shadow-lg open:flex open:flex-col"
     >
       <div className="flex items-start justify-between gap-3 border-b border-[var(--border-default)] px-6 py-4">
         <h2 className="text-lg font-semibold text-[var(--text-primary)]">

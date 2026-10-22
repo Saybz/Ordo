@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { File as FileIcon, Folder } from 'lucide-react';
 import type { DocumentSummary, FolderSummary } from '@ordo/shared-types';
 import { ARangerBadge } from '@/components/ui/a-ranger-badge';
+import { EmptyState } from '@/components/ui/empty-state';
 import { MailBadge } from '@/components/ui/mail-badge';
 import { NouveauBadge } from '@/components/ui/nouveau-badge';
 import { StatusBadge } from '@/components/ui/status-badge';
@@ -232,29 +233,30 @@ export function DocumentsTable({
         <span>Modifié</span>
         {withActions ? <span className="sr-only">Actions</span> : null}
       </div>
-      {folders.map((f) => (
-        <FolderLibraryRow
-          key={`folder-${f.id}`}
-          folder={f}
-          withActions={withActions}
-          action={renderFolderActions?.(f)}
-        />
-      ))}
-      {documents.map((d) => (
-        <DocumentLibraryRow
-          key={d.id}
-          doc={d}
-          withActions={withActions}
-          action={renderDocumentActions?.(d)}
-          subtitle={documentSubtitle?.(d)}
-          details={renderDocumentDetails?.(d)}
-        />
-      ))}
       {showEmpty ? (
-        <p className="rounded-2xl border border-dashed border-[var(--border-default)] px-5 py-10 text-center text-sm text-[var(--text-tertiary)]">
-          {emptyMessage}
-        </p>
-      ) : null}
+        <EmptyState message={emptyMessage} />
+      ) : (
+        <div className="ordo-list-stagger space-y-2">
+          {folders.map((f) => (
+            <FolderLibraryRow
+              key={`folder-${f.id}`}
+              folder={f}
+              withActions={withActions}
+              action={renderFolderActions?.(f)}
+            />
+          ))}
+          {documents.map((d) => (
+            <DocumentLibraryRow
+              key={d.id}
+              doc={d}
+              withActions={withActions}
+              action={renderDocumentActions?.(d)}
+              subtitle={documentSubtitle?.(d)}
+              details={renderDocumentDetails?.(d)}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

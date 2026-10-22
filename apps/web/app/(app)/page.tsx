@@ -1,0 +1,249 @@
+'use client';
+
+import Link from 'next/link';
+import { useCallback, useState, type ReactNode } from 'react';
+import {
+  Clock,
+  FolderInput,
+  TriangleAlert,
+  type LucideIcon,
+} from 'lucide-react';
+import type {
+  AlerteSummary,
+  DocumentARanger,
+  DocumentSummary,
+} from '@ordo/shared-types';
+import { useAuth } from '@/components/auth-provider';
+import { RecentRow } from '@/components/documents/recent-row';
+import { FindingCard } from '@/components/findings/finding-card';
+import { useRegisterPageRefresh, SyncAVerifierBadge } from '@/components/shell/app-shell';
+import { ContentReveal } from '@/components/ui/content-reveal';
+import { EmptyState } from '@/components/ui/empty-state';
+import { HomeSkeleton } from '@/components/ui/skeleton';
+import { dismissAlerte, listOpenAlertes } from '@/lib/api/alertes';
+import { listARanger, listDocuments } from '@/lib/api/documents';
+import { usePollWhile } from '@/lib/use-poll-while';
+import { useWhen } from '@/lib/use-when';
+
+function SectionTitle({
+  icon: Icon,
+  children,
+}: {
+  icon: LucideIcon;
+  children: ReactNode;
+}) {
+  return (
+    <h2 className="flex h-3 items-center gap-1.5 text-[10px] font-medium tracking-wide text-[var(--text-tertiary)] uppercase">
+      <Icon
+        aria-hidden
+        className="block size-2.5 shrink-0"
+        strokeWidth={2}
+      />
+      {/* ~1px : entre « texte trop haut » et « icônes trop hautes ». */}
+      <span className="translate-y-px leading-none">{children}</span>
+    </h2>
+  );
+}
+
+export default function HomePage() {
+  const { user } = useAuth();
+  const [alertes, setAlertes] = useState<AlerteSummary[]>([]);
+  const [recents, setRecents] = useState<DocumentSummary[]>([]);
+  const [aRanger, setARanger] = useState<DocumentARanger[]>([]);
+  const [titles, setTitles] = useState<Record<string, string>>({});
+  const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setState('loading');
+    setError(null);
+    try {
+      const [open, docs, proposed] = await Promise.all([
+        listOpenAlertes(),
+        listDocuments(),
+        listARanger(),
+      ]);
+      setAlertes(open);
+      setARanger(proposed);
+      setRecents(docs.slice(0, 5));
+      const map: Record<string, string> = {};
+      for (const d of docs) map[d.id] = d.title;
+      setTitles(map);
+      setState('ready');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erreur de chargement');
+      setState('error');
+    }
+  }, []);
+
+  const refreshQuiet = useCallback(async () => {
+    try {
+      const [docs, open, proposed] = await Promise.all([
+        listDocuments(),
+        listOpenAlertes(),
+        listARanger(),
+      ]);
+      setAlertes(open);
+      setARanger(proposed);
+      setRecents(docs.slice(0, 5));
+      const map: Record<string, string> = {};
+      for (const d of docs) map[d.id] = d.title;
+      setTitles(map);
+    } catch {
+      // garde l'état affiché
+    }
+  }, []);
+
+  useWhen(Boolean(user), load);
+  usePollWhile(
+    recents.some((d) => d.readingStatus === 'en_analyse'),
+    refreshQuiet,
+  );
+
+  async function onDismiss(id: string) {
+    try {
+      await dismissAlerte(id);
+      setAlertes((prev) => prev.filter((a) => a.id !== id));
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : 'Dismiss impossible');
+      throw err;
+    }
+  }
+
+  useRegisterPageRefresh(() => {
+    void refreshQuiet();
+  });
+
+  return (
+    <>
+      <SyncAVerifierBadge count={alertes.length} />
+      <h1 className="mb-8 text-2xl font-semibold md:text-3xl tracking-tight text-[var(--text-primary)]">
+        Bonjour, {user?.displayName ?? ''}
+      </h1>
+
+      <ContentReveal
+        state={state}
+        loading={<HomeSkeleton />}
+        error={
+          <p className="text-[var(--status-error)]" role="alert">
+            {error}{' '}
+            <button
+              type="button"
+              className="underline"
+              onClick={() => void load()}
+            >
+              Réessayer
+            </button>
+          </p>
+        }
+      >
+          {aRanger.length > 0 ? (
+            <section className="mb-10 min-w-0">
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <SectionTitle icon={FolderInput}>À ranger</SectionTitle>
+                <Link
+                  href="/a-ranger"
+                  className="text-sm text-[var(--text-brand)]"
+                >
+                  Voir tout
+                </Link>
+              </div>
+              <ul className="ordo-list-stagger divide-y divide-[var(--border-default)]">
+                {aRanger.slice(0, 3).map((document) => (
+                  <li key={document.id}>
+                    <Link
+                      href={`/documents/${document.id}`}
+                      className="flex items-baseline justify-between gap-3 py-2 text-sm hover:opacity-80"
+                    >
+                      <span className="min-w-0 truncate font-medium text-[var(--text-primary)]">
+                        {document.title}
+                      </span>
+                      <span className="shrink-0 text-[var(--text-tertiary)]">
+                        {document.rangement.path.join(' / ')}
+                        {document.rangement.nouveau ? ' · nouveau' : ''}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          <div className="grid min-w-0 grid-cols-1 items-start gap-10 lg:grid-cols-2">
+            <section className="min-w-0">
+              <div className="mb-4">
+                <div className="flex items-center justify-between gap-3">
+                  <SectionTitle icon={TriangleAlert}>
+                    À votre attention
+                  </SectionTitle>
+                  <Link
+                    href="/a-verifier"
+                    className="shrink-0 text-sm leading-none text-[var(--text-brand)]"
+                  >
+                    Voir tout
+                  </Link>
+                </div>
+                {alertes.length > 0 ? (
+                  <p className="mt-1 text-xs text-[var(--text-tertiary)]">
+                    {attentionSummary(alertes)}
+                  </p>
+                ) : null}
+              </div>
+              {alertes.length === 0 ? (
+                <EmptyState message="Rien à signaler pour le moment." />
+              ) : (
+                <ul className="ordo-list-stagger flex flex-col gap-3">
+                  {alertes.slice(0, 3).map((a) => (
+                    <li key={a.id}>
+                      <FindingCard
+                        alerte={a}
+                        documentTitle={titles[a.documentId]}
+                        onDismiss={onDismiss}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            <section className="min-w-0 lg:sticky lg:top-8 lg:self-start">
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <SectionTitle icon={Clock}>Récemment ajoutés</SectionTitle>
+                <Link
+                  href="/recents"
+                  className="text-sm text-[var(--text-brand)]"
+                >
+                  Voir tout
+                </Link>
+              </div>
+              {recents.length === 0 ? (
+                <EmptyState message="Aucun document. Utilisez Importer pour en ajouter." />
+              ) : (
+                <ul className="ordo-list-stagger divide-y divide-[var(--border-default)]">
+                  {recents.map((d) => (
+                    <li key={d.id}>
+                      <RecentRow document={d} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
+      </ContentReveal>
+    </>
+  );
+}
+
+function attentionSummary(alertes: AlerteSummary[]): string {
+  const urgentes = alertes.filter(
+    (alerte) => alerte.priority === 'urgente',
+  ).length;
+  const notes = alertes.length - urgentes;
+  const parts = [
+    urgentes > 0 ? `${urgentes} urgente${urgentes > 1 ? 's' : ''}` : '',
+    notes > 0 ? `${notes} à noter` : '',
+  ].filter((part) => part.length > 0);
+  const counts = parts.join(' · ');
+  if (alertes.length > 3) return `${counts} · les 3 premières sont ici`;
+  return counts;
+}
+

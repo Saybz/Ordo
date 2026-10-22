@@ -6,7 +6,8 @@ Référence visuelle : screenshots dans `screens/` + liens dans `figma.md`. Pas 
 
 - **Top Bar** : logo Ordo + pastille marque · champ « Demander à Ordo… » dès `md` (question → `/demander`) · bouton **Importer** (upload) · mobile : ☰ + titre de page + Importer ; Demander = bouton central de la bottom nav
 - **Bottom Nav (mobile)** : Accueil · Documents · **Demander** (bulle OrdoMark qui dépasse de l’îlot, sans texte ; ouvre `MobileAskDock` avec scrim léger tap-to-dismiss ; historique au-dessus, « Effacer l’historique » à droite de « Récent » ; sur `/demander`, bulle brand active — clic = focus le champ de la page, pas disabled) · Non lus · À vérifier
-- **Bandeau** (`ToastProvider`, hors maquette) : message court en bas d’écran, 6 s, action optionnelle (« Annuler » après suppression, « Ouvrir » après restauration) ; au-dessus des onglets en mobile
+- **Bandeau** (`ToastProvider`, hors maquette) : message court en bas d’écran, 6 s, entrée / sortie depuis le bas (~220 / 180 ms), action optionnelle (« Annuler » après suppression, « Ouvrir » après restauration) ; au-dessus des onglets en mobile
+- **Motion (hors maquette)** : shell `(app)` persistant · `PageEnter` (~320 ms) · listes stagger / sortie · `EmptyState` · toasts · `ContentReveal` (skeleton → contenu) · fiche `ordo-fiche-enter` · menus/modales 200–220 ms · pastilles `ordo-badge-swap` · `prefers-reduced-motion` coupe ces animations
 - **Sidebar** : en-tête avatar + nom · Accueil · Mes documents · Non lus (compteur) · À vérifier (compteur d’Alertes) · Favoris · **Boîte mail** · section **Démarches** (en cours, date la plus proche d’abord, point rouge / orange) · lien « Toutes les démarches » · pied : Corbeille + Se déconnecter — rail d’icônes en tablette (icône Flag + point agrégé). Mobile : les quatre premiers en onglets ; le reste dans le tiroir. Récents hors menu (`/recents`, lien « Voir tout » de l’accueil).
 - **Bottom Nav** (mobile, hors maquette) : 4 écrans quotidiens en onglets, badge sur À vérifier — barre flottante (marges 12 px, 384 px max centrée, `rounded-3xl`, ombre, fond légèrement translucide), onglet actif en pastille teintée et icône pleine, libellé court « Documents » — voir `responsive.md`
 - **Tiroir** (mobile, hors maquette) : même `SidebarNav` avec libellés, sans les entrées `tab` (déjà en bottom nav) ; Favoris, Boîte, Démarches, Corbeille, déconnexion
@@ -26,6 +27,7 @@ Référence visuelle : screenshots dans `screens/` + liens dans `figma.md`. Pas 
 - Fil d’Ariane Folder · tableau Nom / Statut / Taille / Modifié / Actions
 - Ligne **document** ou Folder · menu flottant **⋮** en bout de ligne : document → Déplacer vers… / Copier vers… / Supprimer (confirmation, puis bandeau Annuler) ; Folder → Déplacer vers… / Supprimer (confirmation par le nom ; sélecteur de chemin « Impôts / 2026 », racine en premier)
 - Mes documents = racine seulement (Documents sans Folder) · en-tête dossier : **Importer** (range dans ce dossier uniquement)
+- **Loading bibliothèque** : barre de recherche + actions stables (Créer un dossier, Importer) restent des vrais contrôles, sans skeleton ni anim ; seul le fil/titre (dossier) et la liste passent en `ordo-skeleton-bone`. Actions dépendantes des données (Décrire N, Renommer…) apparaissent au ready.
 
 ## Détail
 
@@ -87,4 +89,4 @@ Référence visuelle : screenshots dans `screens/` + liens dans `figma.md`. Pas 
 
 ## États
 
-Chaque écran a une variante **Loading** (skeletons beige). Prévoir aussi empty / error côté code (`20-frontend`).
+Chaque écran a une variante **Loading** (skeletons beige avec reflet gauche → droite en boucle, `ordo-skeleton-bone` ; listes = `DocumentsTableSkeleton` / `FindingListSkeleton` / `SimpleListSkeleton` ; démarches = `DemarchesListSkeleton` avec titre de section « En cours », fiche = `DemarcheDetailSkeleton` ; boîte = `BoiteSkeleton`). Prévoir aussi empty / error côté code (`20-frontend`). Le `PageLoader` (marque) reste pour Suspense / auth, pas pour les listes.

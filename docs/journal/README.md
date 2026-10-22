@@ -103,6 +103,9 @@ Les phases sont définies dans [`phases.mjs`](./phases.mjs) (miroir Notion : une
 | Fichier                                                  | Tranche                                                          | Issues                                      |
 | -------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------- |
 | [042-shell-mobile-actions.md](./042-shell-mobile-actions.md) | Top bar allégée, Demander central, compte / Boîte dans le tiroir | suite [#29](https://github.com/Saybz/Ordo/issues/29) |
+| [043-motion-ui.md](./043-motion-ui.md) | Entrée de page, cascade listes, empty/toast, reduced-motion | polish hors ticket |
+| [044-motion-ui-moyennes.md](./044-motion-ui-moyennes.md) | Fiche, menus/modales, pastilles, skeleton → contenu | polish hors ticket |
+| [045-skeletons-chrome.md](./045-skeletons-chrome.md) | Skeletons listes, chrome dossier stable, OrdoMark Décrire / bordure Demander | polish hors ticket |
 
 ## Template
 

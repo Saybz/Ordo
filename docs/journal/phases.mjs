@@ -75,7 +75,7 @@ export const JOURNAL_PHASES = [
     from: 42,
     to: 99,
     blurb:
-      'Alléger la top bar, Demander au centre des onglets, compte et Boîte dans le tiroir.',
+      'Alléger la top bar, Demander au centre des onglets, compte et Boîte dans le tiroir, motion UI.',
   },
 ];
 

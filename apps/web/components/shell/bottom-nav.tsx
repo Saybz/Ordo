@@ -275,7 +275,6 @@ export function BottomNav({ counts }: BottomNavProps) {
             pillVisible ? 'opacity-100' : 'opacity-0'
           }`}
         />
-
         {TAB_LEFT.map((item, index) => (
           <TabLink
             key={item.href}
@@ -307,7 +306,7 @@ export function BottomNav({ counts }: BottomNavProps) {
               }
               setAskOpen((open) => !open);
             }}
-            className={`absolute bottom-0 left-1/2 z-10 flex h-14 w-14 -translate-x-1/2 -translate-y-5 items-center justify-center rounded-full transition-[background-color,box-shadow] duration-200 ${
+            className={`absolute bottom-0 left-1/2 z-10 flex h-14 w-14 -translate-x-1/2 -translate-y-5 items-center justify-center rounded-full border border-[var(--border-default)] transition-[background-color,box-shadow] duration-200 ${
               askActive || onAskPage
                 ? 'bg-[var(--action-primary)] shadow-lg'
                 : 'bg-[var(--background-elevated)]'
