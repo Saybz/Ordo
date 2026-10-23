@@ -61,12 +61,16 @@ Référence visuelle : screenshots dans `screens/` + liens dans `figma.md`. Pas 
 - Un côté vide est un tiret. **Page N** et **Aperçu** ouvrent la lecture par-dessus. Fermer ramène à la liste. Pas la fiche.
 - « Comparaison en cours… » · « Aucun écart cité » · « Ordo n'a pas pu comparer ces documents. » et Relancer. Rien n'est gardé.
 
-## Demander à Ordo (#44, hors maquette)
+## Demander à Ordo (#44 / #92, hors maquette)
 
 - Colonne centrée (`max-w-3xl`) : titre · **champ sur la page** (`AskForm`, aussi en mobile ; celui de la Top Bar est masqué sur `/demander`). Même chrome pill brand que le dock / la top bar (loupe ou marque à gauche, pas de CTA flèche violet). Questions récentes au focus (navigateur seulement, « Effacer l'historique » à droite de « Récent »)
+- **Contexte de page** : depuis une fiche Document (top bar / dock), la question emporte `doc=` ; bandeau discret « vous pouvez dire ce document »
 - **Carte Réponse** (fond `--ai-subtle`, ✦ « Réponse ») : trois phrases au plus ; chaque `[n]` devient une pastille cliquable qui descend jusqu’au passage et le met en avant (`:target`) ; pied « Rédigée à partir de vos documents. Vérifiez la page citée. » ; modèle indisponible → encadré pointillé, les passages restent affichés
+- **Carte Action proposée** (même fond AI) : résumé en une phrase · si plusieurs documents → liste à choisir · **Comparer** / **Créer la démarche** + **Annuler** · pied « Rien n’est modifié tant que vous n’avez pas confirmé » · après confirm → navigation (comparaison ou fiche démarche) + toast
+- **Carte À préciser** : message clair (pas d’effet de bord) quand le contexte ou la cible manque
+- Catalogue MVP : `comparer`, `creer_demarche` (`POST /ask/actions/propose` + `confirm`, token Redis one-shot)
 - **Documents trouvés · N** : seulement les passages que le modèle a retenus (`Extraits :`) ; une carte par Document (icône, titre, chemin du Folder ou « Mes documents », chevron) : le titre ouvre la première page citée, « Page N » et l'extrait ouvrent la page de ce passage ; dans la carte, chaque passage = pastille du même numéro + « Page N » + extrait sur deux lignes, mots trouvés en gras, commencé peu avant le premier mot trouvé. Si aucun mot ne correspond, l'extrait est le début de la page, sans gras
-- Vide : « Je n’ai rien trouvé… » + conseil + lien « Chercher « … » dans Mes documents » (`/documents?q=`) · Inactif : exemples de questions · Chargement : squelettes · Erreur : message + Réessayer
+- Vide : « Je n’ai rien trouvé… » + conseil + lien « Chercher « … » dans Mes documents » (`/documents?q=`) · Inactif : exemples (question, comparer, démarche) · Chargement : squelettes · Erreur : message + Réessayer
 
 ## Corbeille (#24, hors maquette)
 

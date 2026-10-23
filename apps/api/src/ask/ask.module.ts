@@ -1,17 +1,23 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module';
+import { DemarchesModule } from '../demarches/demarches.module';
+import { DocumentsModule } from '../documents/documents.module';
 import { EmbeddingsModule } from '../embeddings/embeddings.module';
 import { ANSWER_MODEL, UnavailableAnswerModel } from './answer-model';
+import { AskActionStore } from './ask-action-store';
+import { AskActionsService } from './ask-actions.service';
 import { AskController } from './ask.controller';
 import { AskService } from './ask.service';
 import { HttpChatAnswerModel } from './http-chat-answer.model';
 import { loadLlmConfig } from './llm-config';
 
 @Module({
-  imports: [AuthModule, EmbeddingsModule],
+  imports: [AuthModule, EmbeddingsModule, DocumentsModule, DemarchesModule],
   controllers: [AskController],
   providers: [
     AskService,
+    AskActionStore,
+    AskActionsService,
     {
       provide: ANSWER_MODEL,
       useFactory: () => {

@@ -66,4 +66,8 @@ test('starts a long excerpt shortly before the first highlighted word', () => {
 test('builds the ask link only for a real question', () => {
   assert.equal(askHref(' a '), null);
   assert.equal(askHref(' loyer ? '), '/demander?q=loyer%20%3F');
+  assert.equal(
+    askHref('compare', { documentId: 'd1' }),
+    '/demander?q=compare&doc=d1',
+  );
 });

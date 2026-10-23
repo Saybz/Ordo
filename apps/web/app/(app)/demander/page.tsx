@@ -1,16 +1,19 @@
 'use client';
 
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { SearchX } from 'lucide-react';
-import type { AskResponse } from '@ordo/shared-types';
+import type { AskProposeResponse } from '@ordo/shared-types';
+import { ActionProposalCard } from '@/components/ask/action-proposal-card';
 import { AnswerCard } from '@/components/ask/answer-card';
 import { AskForm } from '@/components/ask/ask-form';
 import { AskSources } from '@/components/ask/ask-sources';
+import { ClarifyCard } from '@/components/ask/clarify-card';
 import { useAuth } from '@/components/auth-provider';
-
-import { askOrdo } from '@/lib/api/ask';
+import { useToast } from '@/components/ui/toast-provider';
+import { proposeAsk } from '@/lib/api/ask';
+import { askContextFromSearchParams } from '@/lib/ask-context';
 import { rememberAskQuestion } from '@/lib/ask-history';
 import { askHref } from '@/lib/ask-sources';
 import { useWhen } from '@/lib/use-when';
@@ -18,18 +21,24 @@ import { PageLoader } from '@/components/ui/ordo-loader';
 
 const EXAMPLES = [
   'Quel est le préavis de mon bail ?',
-  'Quand payer la taxe foncière ?',
-  'Où est mon attestation d’assurance ?',
+  'Compare ce document avec un autre devis',
+  'Crée une démarche Impôts 2026',
 ];
 
 function DemanderResult() {
   const { user } = useAuth();
+  const router = useRouter();
+  const toast = useToast();
   const params = useSearchParams();
   const question = params.get('q')?.trim() ?? '';
+  const docId = params.get('doc')?.trim() || undefined;
+  const folderId = params.get('folder')?.trim() || undefined;
+  const demarcheId = params.get('demarche')?.trim() || undefined;
+  const context = askContextFromSearchParams((key) => params.get(key));
   const [state, setState] = useState<'idle' | 'loading' | 'ready' | 'error'>(
     question ? 'loading' : 'idle',
   );
-  const [result, setResult] = useState<AskResponse | null>(null);
+  const [result, setResult] = useState<AskProposeResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const latest = useRef(0);
 
@@ -41,8 +50,17 @@ function DemanderResult() {
       return;
     }
     setState('loading');
+    setError(null);
+    const ctx = {
+      ...(docId ? { documentId: docId } : {}),
+      ...(folderId ? { folderId } : {}),
+      ...(demarcheId ? { demarcheId } : {}),
+    };
     try {
-      const response = await askOrdo(question);
+      const response = await proposeAsk(
+        question,
+        Object.keys(ctx).length > 0 ? ctx : undefined,
+      );
       if (request !== latest.current) return;
       setResult(response);
       setState('ready');
@@ -51,7 +69,7 @@ function DemanderResult() {
       setError(err instanceof Error ? err.message : 'Erreur');
       setState('error');
     }
-  }, [question]);
+  }, [question, docId, folderId, demarcheId]);
 
   useWhen(Boolean(user) && question.length > 0, load);
 
@@ -59,17 +77,32 @@ function DemanderResult() {
     if (question) rememberAskQuestion(question, localStorage);
   }, [question]);
 
+  function clearResult() {
+    setResult(null);
+    setState('idle');
+    router.replace('/demander', { scroll: false });
+  }
+
   return (
     <div className="mx-auto w-full max-w-3xl">
       <h1 className="mb-4 hidden text-2xl font-semibold text-[var(--text-primary)] md:block md:text-3xl">
         Demander à Ordo
       </h1>
+      {context.documentId ? (
+        <p className="mb-3 text-xs text-[var(--text-tertiary)]">
+          Contexte : document ouvert — vous pouvez dire « ce document ».
+        </p>
+      ) : null}
       <div className="mb-6">
-        <AskForm key={question} initialQuestion={question} />
+        <AskForm
+          key={`${question}:${context.documentId ?? ''}`}
+          initialQuestion={question}
+          context={context}
+        />
       </div>
 
       {state === 'idle' ? (
-        <Idle />
+        <Idle contextDoc={Boolean(context.documentId)} />
       ) : state === 'loading' ? (
         <AskSkeleton />
       ) : state === 'error' ? (
@@ -86,9 +119,20 @@ function DemanderResult() {
             Réessayer
           </button>
         </div>
-      ) : result && result.sources.length === 0 ? (
+      ) : result?.kind === 'clarify' ? (
+        <ClarifyCard message={result.message} />
+      ) : result?.kind === 'action' ? (
+        <ActionProposalCard
+          proposal={result}
+          onCancel={clearResult}
+          onDone={(href, message) => {
+            toast({ message });
+            router.push(href);
+          }}
+        />
+      ) : result?.kind === 'answer' && result.sources.length === 0 ? (
         <NothingFound question={question} message={result.answer} />
-      ) : result ? (
+      ) : result?.kind === 'answer' ? (
         <div className="space-y-8">
           <AnswerCard
             answer={result.answer}
@@ -101,12 +145,19 @@ function DemanderResult() {
   );
 }
 
-function Idle() {
+function Idle({ contextDoc }: { contextDoc: boolean }) {
   return (
     <div className="text-sm text-[var(--text-secondary)]">
       <p className="mb-3">
-        La réponse s&apos;appuie sur le texte de vos documents et cite la page.
+        Posez une question sur vos documents, ou demandez une action (comparer,
+        créer une démarche). Ordo résume et demande confirmation avant d’agir.
       </p>
+      {contextDoc ? (
+        <p className="mb-3 text-[var(--text-tertiary)]">
+          Vous êtes sur une fiche : « ce document » désigne celui que vous
+          consultez.
+        </p>
+      ) : null}
       <ul className="flex flex-wrap gap-2">
         {EXAMPLES.map((example) => (
           <li key={example}>

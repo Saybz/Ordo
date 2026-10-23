@@ -1,6 +1,7 @@
 import {
   askHighlightMarks,
   askQuestionLength,
+  type AskContext,
   type AskSource,
 } from '@ordo/shared-types';
 
@@ -85,8 +86,20 @@ function focusFirstHit(parts: ExcerptPart[]): ExcerptPart[] {
 }
 
 /** Lien vers `/demander`, ou `null` si la question est trop courte. */
-export function askHref(question: string): string | null {
+export function askHref(question: string, context?: AskContext): string | null {
   const trimmed = question.trim();
   if (trimmed.length < askQuestionLength.min) return null;
-  return `/demander?q=${encodeURIComponent(trimmed.slice(0, askQuestionLength.max))}`;
+  const parts = [
+    `q=${encodeURIComponent(trimmed.slice(0, askQuestionLength.max))}`,
+  ];
+  if (context?.documentId) {
+    parts.push(`doc=${encodeURIComponent(context.documentId)}`);
+  }
+  if (context?.folderId) {
+    parts.push(`folder=${encodeURIComponent(context.folderId)}`);
+  }
+  if (context?.demarcheId) {
+    parts.push(`demarche=${encodeURIComponent(context.demarcheId)}`);
+  }
+  return `/demander?${parts.join('&')}`;
 }

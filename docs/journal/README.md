@@ -107,6 +107,7 @@ Les phases sont définies dans [`phases.mjs`](./phases.mjs) (miroir Notion : une
 | [044-motion-ui-moyennes.md](./044-motion-ui-moyennes.md)       | Fiche, menus/modales, pastilles, skeleton → contenu                          | polish hors ticket                                   |
 | [045-skeletons-chrome.md](./045-skeletons-chrome.md)           | Skeletons listes, chrome dossier stable, OrdoMark Décrire / bordure Demander | polish hors ticket                                   |
 | [046-polish-accueil-chrome.md](./046-polish-accueil-chrome.md) | Accueil, empty+CTA, skeletons fiche, focus menus/modales                     | polish hors ticket                                   |
+| [047-ask-actions.md](./047-ask-actions.md)                     | Demander : actions proposées (comparer, créer démarche) + confirm            | [#92](https://github.com/Saybz/Ordo/issues/92)       |
 
 ## Template
 

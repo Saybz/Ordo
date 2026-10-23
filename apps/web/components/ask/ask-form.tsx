@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { Search } from 'lucide-react';
+import type { AskContext } from '@ordo/shared-types';
 import { AskHistoryField } from '@/components/ask/ask-history-field';
 import { askHref } from '@/lib/ask-sources';
 import { tapHaptic } from '@/lib/haptic';
@@ -11,13 +12,19 @@ import { tapHaptic } from '@/lib/haptic';
  * Champ de la page Demander : même chrome que le dock mobile / la top bar
  * (pill brand, loupe à gauche, pas de CTA flèche violet).
  */
-export function AskForm({ initialQuestion }: { initialQuestion: string }) {
+export function AskForm({
+  initialQuestion,
+  context,
+}: {
+  initialQuestion: string;
+  context?: AskContext;
+}) {
   const router = useRouter();
   const [question, setQuestion] = useState(initialQuestion);
-  const href = askHref(question);
+  const href = askHref(question, context);
 
   function go(next: string) {
-    const target = askHref(next);
+    const target = askHref(next, context);
     if (!target) return;
     tapHaptic();
     router.push(target);

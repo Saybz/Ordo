@@ -1,0 +1,173 @@
+import { GoneException } from '@nestjs/common';
+import { AskActionsService } from './ask-actions.service';
+
+describe('AskActionsService', () => {
+  const ask = { ask: jest.fn() };
+  const store = { save: jest.fn(), take: jest.fn() };
+  const search = { search: jest.fn() };
+  const demarches = { create: jest.fn(), addDocument: jest.fn() };
+  const prisma = {
+    document: { findFirst: jest.fn() },
+  };
+
+  function service() {
+    return new AskActionsService(
+      ask as never,
+      store as never,
+      search as never,
+      demarches as never,
+      prisma as never,
+    );
+  }
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('delegates factual questions to AskService', async () => {
+    ask.ask.mockResolvedValue({ answer: '3 mois', sources: [] });
+    await expect(service().propose('u1', 'Quel préavis ?')).resolves.toEqual({
+      kind: 'answer',
+      answer: '3 mois',
+      sources: [],
+    });
+  });
+
+  it('clarifies comparer without page context for « ce document »', async () => {
+    await expect(
+      service().propose('u1', 'compare ce document avec un devis'),
+    ).resolves.toMatchObject({
+      kind: 'clarify',
+      action: 'comparer',
+    });
+  });
+
+  it('proposes a ready compare when one candidate matches', async () => {
+    prisma.document.findFirst
+      .mockResolvedValueOnce({ id: 'd1', title: 'Devis A', folderId: null })
+      .mockResolvedValueOnce({ id: 'd1' }) // isComparable anchor
+      .mockResolvedValueOnce({ id: 'd2' }); // isComparable target
+    search.search.mockResolvedValue([{ id: 'd2', title: 'Devis B' }]);
+    store.save.mockResolvedValue('tok-1');
+
+    const result = await service().propose(
+      'u1',
+      'compare ce document avec devis cuisine',
+      { documentId: 'd1' },
+    );
+
+    expect(result).toMatchObject({
+      kind: 'action',
+      status: 'ready',
+      action: 'comparer',
+      proposalId: 'tok-1',
+    });
+    expect(store.save).toHaveBeenCalledWith({
+      userId: 'u1',
+      action: 'comparer',
+      anchorId: 'd1',
+      targetId: 'd2',
+    });
+  });
+
+  it('asks to pick when several candidates match', async () => {
+    prisma.document.findFirst
+      .mockResolvedValueOnce({ id: 'd1', title: 'Ancre', folderId: null })
+      .mockResolvedValueOnce({ id: 'd1' })
+      .mockResolvedValueOnce({ id: 'd2' })
+      .mockResolvedValueOnce({ id: 'd3' });
+    search.search.mockResolvedValue([
+      { id: 'd2', title: 'B' },
+      { id: 'd3', title: 'C' },
+    ]);
+    store.save.mockResolvedValue('tok-2');
+
+    const result = await service().propose(
+      'u1',
+      'compare ce document avec devis',
+      { documentId: 'd1' },
+    );
+
+    expect(result).toMatchObject({
+      kind: 'action',
+      status: 'needs_pick',
+      candidates: [
+        { documentId: 'd2', title: 'B' },
+        { documentId: 'd3', title: 'C' },
+      ],
+    });
+  });
+
+  it('proposes creating a demarche with the current document', async () => {
+    prisma.document.findFirst.mockResolvedValueOnce({
+      id: 'd1',
+      title: 'Avis',
+      folderId: null,
+    });
+    store.save.mockResolvedValue('tok-d');
+
+    const result = await service().propose(
+      'u1',
+      'Crée une démarche avec ce document',
+      { documentId: 'd1' },
+    );
+
+    expect(result).toMatchObject({
+      kind: 'action',
+      action: 'creer_demarche',
+      status: 'ready',
+      demarcheName: 'Nouvelle démarche',
+    });
+  });
+
+  it('confirms comparer by returning the comparison href', async () => {
+    store.take.mockResolvedValue({
+      userId: 'u1',
+      action: 'comparer',
+      anchorId: 'd1',
+      targetId: 'd2',
+    });
+    prisma.document.findFirst
+      .mockResolvedValueOnce({ id: 'd1' })
+      .mockResolvedValueOnce({ id: 'd2' });
+
+    await expect(
+      service().confirm('u1', { proposalId: 'tok' }),
+    ).resolves.toEqual({
+      kind: 'done',
+      action: 'comparer',
+      href: '/documents/d1/comparer?avec=d2',
+      message: 'Comparaison ouverte.',
+    });
+  });
+
+  it('rejects an expired or foreign proposal', async () => {
+    store.take.mockResolvedValue(null);
+    await expect(
+      service().confirm('u1', { proposalId: 'gone' }),
+    ).rejects.toBeInstanceOf(GoneException);
+  });
+
+  it('creates a demarche on confirm', async () => {
+    store.take.mockResolvedValue({
+      userId: 'u1',
+      action: 'creer_demarche',
+      demarcheName: 'Impôts',
+      documentIds: ['d1'],
+    });
+    demarches.create.mockResolvedValue({ id: 'm1', name: 'Impôts' });
+    demarches.addDocument.mockResolvedValue({});
+
+    await expect(
+      service().confirm('u1', { proposalId: 'tok' }),
+    ).resolves.toEqual({
+      kind: 'done',
+      action: 'creer_demarche',
+      href: '/demarches/m1',
+      message: 'Démarche « Impôts » créée.',
+    });
+    expect(demarches.addDocument).toHaveBeenCalledWith('u1', 'm1', {
+      documentId: 'd1',
+    });
+  });
+});
