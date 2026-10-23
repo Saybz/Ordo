@@ -20,6 +20,6 @@ import { DocumentsService } from './documents.service';
   ],
   controllers: [DocumentsController],
   providers: [DocumentsService, DocumentSearchService],
-  exports: [DocumentsService],
+  exports: [DocumentsService, DocumentSearchService],
 })
 export class DocumentsModule {}

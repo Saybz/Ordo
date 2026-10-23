@@ -2,11 +2,43 @@ export const healthPath = 'health';
 
 export const askPath = 'ask';
 
+/** Proposition d'action puis confirmation (catalogue fermé). */
+export const askActionPaths = {
+  propose: 'ask/actions/propose',
+  confirm: 'ask/actions/confirm',
+} as const;
+
 /** Bornes de `question` pour `POST /ask`, après `trim`. */
 export const askQuestionLength = { min: 2, max: 500 } as const;
 
 export type AskRequest = {
   question: string;
+};
+
+/**
+ * Où l'utilisateur se trouve dans l'app. Sert à résoudre « ce document ».
+ * Jamais de contenu de fichier : seulement des ids déjà connus du web.
+ */
+export type AskContext = {
+  documentId?: string;
+  folderId?: string;
+  demarcheId?: string;
+};
+
+/** Actions qu'Ordo peut proposer depuis Demander (catalogue fermé). */
+export type AskActionKind = 'comparer' | 'creer_demarche';
+
+/** Document affiché dans une proposition / un picker — pas le fichier. */
+export type AskActionCandidate = {
+  documentId: string;
+  title: string;
+  /** Chemin du Folder, `null` à la racine. */
+  location: string | null;
+};
+
+export type AskProposeRequest = {
+  question: string;
+  context?: AskContext;
 };
 
 /**
@@ -30,6 +62,58 @@ export type AskResponse = {
   /** `null` quand le modèle n'a pas pu répondre : les passages restent affichés. */
   answer: string | null;
   sources: AskSource[];
+};
+
+/** Réponse citée (même forme que `POST /ask`). */
+export type AskProposeAnswer = {
+  kind: 'answer';
+} & AskResponse;
+
+/**
+ * Action prête à confirmer, ou en attente d'un choix parmi des candidats.
+ * `proposalId` est one-shot (Redis) : la confirmation l'consume.
+ */
+export type AskProposeAction = {
+  kind: 'action';
+  proposalId: string;
+  action: AskActionKind;
+  /** Phrase courte pour la carte (« Comparer A avec B »). */
+  summary: string;
+  /** `ready` = Confirmer ; `needs_pick` = choisir d'abord dans `candidates`. */
+  status: 'ready' | 'needs_pick';
+  anchor?: AskActionCandidate;
+  target?: AskActionCandidate;
+  candidates?: AskActionCandidate[];
+  /** Nom proposé pour `creer_demarche` (éditable avant confirm). */
+  demarcheName?: string;
+  /** Documents déjà retenus pour la démarche (ex. document de la fiche). */
+  documents?: AskActionCandidate[];
+};
+
+/** Pas assez d'info pour agir : message clair, pas d'effet de bord. */
+export type AskProposeClarify = {
+  kind: 'clarify';
+  message: string;
+  action?: AskActionKind;
+};
+
+export type AskProposeResponse =
+  AskProposeAnswer | AskProposeAction | AskProposeClarify;
+
+export type AskConfirmRequest = {
+  proposalId: string;
+  /** Obligatoire si la proposition était `needs_pick`. */
+  chosenDocumentId?: string;
+  /** Remplace le nom proposé pour `creer_demarche`. */
+  demarcheName?: string;
+};
+
+/** Après confirm : le web navigue vers `href` (comparaison ou fiche démarche). */
+export type AskConfirmResponse = {
+  kind: 'done';
+  action: AskActionKind;
+  href: string;
+  message: string;
 };
 
 export type HealthResponse = {

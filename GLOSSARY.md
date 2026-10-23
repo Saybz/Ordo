@@ -20,6 +20,10 @@ _Avoid_: lien, attacher, « dans plusieurs dossiers »
 Folder qu'Ordo suggère pour un Document importé dans « Mes documents », une fois lu et décrit par une Notice. Il vise un Folder existant ou un chemin nouveau (« Impôts / 2026 »), signalé comme nouveau. Il n'est jamais appliqué sans l'utilisateur : accepter crée les Folders manquants puis déplace le Document ; écarter, ou choisir soi-même un autre Emplacement, le retire pour de bon. Un Document importé dans un Folder, illisible ou sans Notice n'en reçoit pas. Une Copie ne le reprend pas.
 _Avoid_: classement automatique, rangement automatique, tri
 
+**Action proposée**:
+Intention d'agir depuis « Demander à Ordo » (comparer deux Documents, créer une Démarche, …), tirée d'un catalogue fermé. Ordo résume l'action, résout les Documents via le contexte de page et la recherche, et n'exécute qu'après confirmation explicite. Ce n'est pas une réponse citée, ni un agent libre.
+_Avoid_: outil automatique, agent, commande
+
 **Copie**:
 Nouveau Document créé à partir d'un autre, avec son propre contenu et son propre Emplacement. Il garde le titre, le Statut de lecture et la Notice, mais ni le Favori, ni les Alertes, ni les Démarches, ni l'ouverture : la Copie est Non lue. Modifier ou supprimer l'un ne touche pas l'autre. C'est la seule façon d'avoir « le même papier » dans deux Folders.
 _Avoid_: raccourci, alias, lien
@@ -41,8 +45,8 @@ Vue de tous les Documents, du plus récent au plus ancien, tous Emplacements con
 _Avoid_: dossier Récents, entrée de menu
 
 **Demander à Ordo**:
-Question posée depuis la barre du haut. L'API cherche d'abord des extraits par les mots, dans les Documents actifs du User. Si aucun mot ne correspond, elle prend les pages les plus proches par le sens. Un modèle rédige ensuite une réponse à partir de ces extraits seulement. La réponse cite le Document et la page. Les passages affichés sont ceux que le modèle a retenus parmi les extraits trouvés. Sans passage, le modèle n'est pas appelé ; si le modèle ne répond pas, ou ne dit pas lesquels garder, les passages restent affichés. Ce n'est pas un jugement juridique.
-_Avoid_: Recherche (liste de Documents), « cette clause est illégale »
+Question posée depuis la barre du haut, le dock mobile ou la page `/demander`. L'API classe d'abord : réponse citée, ou Action proposée (catalogue fermé). Pour une question, elle cherche des extraits par les mots (puis par le sens), et un modèle rédige une réponse qui cite le Document et la page. Pour une action, elle propose un résumé et n'exécute qu'après confirmation. Le contexte de page (fiche Document) permet de résoudre « ce document ». Ce n'est pas un jugement juridique.
+_Avoid_: Recherche (liste de Documents), « cette clause est illégale », agent libre
 
 **Recherche**:
 Depuis « Mes documents », trouve les Documents actifs du User, tous Emplacements confondus, par leur titre, leur nom de fichier ou le texte lu. Elle ignore les accents. Si aucun mot ne correspond, elle montre les Documents les plus proches par le sens, sans réponse rédigée. Chaque page trouvée est citée avec son numéro et un court extrait ; le texte complet reste dans l'API. Les Documents en Corbeille n'en font pas partie. Les autres barres (Folder, Favoris, Non lus) restent des filtres de la liste affichée.

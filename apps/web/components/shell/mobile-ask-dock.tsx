@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Search, X } from 'lucide-react';
 import { AskHistoryField } from '@/components/ask/ask-history-field';
+import { askContextFromPathname } from '@/lib/ask-context';
 import { askHref } from '@/lib/ask-sources';
 import { tapHaptic } from '@/lib/haptic';
 
@@ -18,6 +19,8 @@ type MobileAskDockProps = {
  */
 export function MobileAskDock({ open, onClose }: MobileAskDockProps) {
   const router = useRouter();
+  const pathname = usePathname();
+  const askContext = askContextFromPathname(pathname);
   const [question, setQuestion] = useState('');
   const inputHostRef = useRef<HTMLDivElement>(null);
 
@@ -43,7 +46,7 @@ export function MobileAskDock({ open, onClose }: MobileAskDockProps) {
 
   function onAsk(event: FormEvent) {
     event.preventDefault();
-    const href = askHref(question);
+    const href = askHref(question, askContext);
     if (!href) return;
     tapHaptic();
     setQuestion('');
@@ -90,7 +93,7 @@ export function MobileAskDock({ open, onClose }: MobileAskDockProps) {
               value={question}
               onChange={setQuestion}
               onPick={(picked) => {
-                const href = askHref(picked);
+                const href = askHref(picked, askContext);
                 if (!href) return;
                 tapHaptic();
                 setQuestion('');

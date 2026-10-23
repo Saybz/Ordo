@@ -7,6 +7,7 @@ import { AskHistoryField } from '@/components/ask/ask-history-field';
 import { OrdoMark } from '@/components/brand/ordo-mark';
 import { ImportButton } from '@/components/documents/import-button';
 import { mobileShellTitle } from '@/components/shell/nav-items';
+import { askContextFromPathname } from '@/lib/ask-context';
 import { askHref } from '@/lib/ask-sources';
 import { tapHaptic } from '@/lib/haptic';
 
@@ -30,13 +31,14 @@ export function TopBar({ onUploaded, onOpenMenu }: TopBarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const folderId = folderIdFromPath(pathname);
+  const askContext = askContextFromPathname(pathname);
   const shellTitle = mobileShellTitle(pathname);
   const [question, setQuestion] = useState('');
   const onAskPage = pathname === '/demander';
 
   function onAsk(event: FormEvent) {
     event.preventDefault();
-    const href = askHref(question);
+    const href = askHref(question, askContext);
     if (!href) return;
     tapHaptic();
     setQuestion('');
@@ -76,7 +78,7 @@ export function TopBar({ onUploaded, onOpenMenu }: TopBarProps) {
           value={question}
           onChange={setQuestion}
           onPick={(picked) => {
-            const href = askHref(picked);
+            const href = askHref(picked, askContext);
             if (!href) return;
             tapHaptic();
             setQuestion('');

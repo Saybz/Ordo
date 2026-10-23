@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  askActionPaths,
   askPath,
   askQuestionLength,
   documentPaths,
@@ -45,4 +46,9 @@ test('search query bounds are shared by web and API', () => {
 test('ask path and question bounds stay stable', () => {
   assert.equal(askPath, 'ask');
   assert.deepEqual(askQuestionLength, { min: 2, max: 500 });
+});
+
+test('ask action paths stay stable', () => {
+  assert.equal(askActionPaths.propose, 'ask/actions/propose');
+  assert.equal(askActionPaths.confirm, 'ask/actions/confirm');
 });
