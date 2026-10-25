@@ -213,9 +213,7 @@ export function DocumentLocationDialog({
       onPlaced?.(place);
       toast({
         message:
-          mode === 'move'
-            ? `Déplacé vers ${place}`
-            : `Copié vers ${place}`,
+          mode === 'move' ? `Déplacé vers ${place}` : `Copié vers ${place}`,
       });
       onClose();
       await onDone();

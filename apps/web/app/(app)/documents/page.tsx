@@ -243,10 +243,7 @@ function DocumentsContent() {
     if (search.status === 'idle' || !foldersVisibleForFilter(docFilter)) {
       return [];
     }
-    return sortLibraryFolders(
-      foldersMatching(allFolders, search.term),
-      sort,
-    );
+    return sortLibraryFolders(foldersMatching(allFolders, search.term), sort);
   }, [allFolders, search, docFilter, sort]);
   const searchDocs = useMemo(() => {
     if (search.status !== 'ready') return [];

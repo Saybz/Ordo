@@ -47,9 +47,7 @@ export type RowRenameHelpers = {
 };
 
 type RenameTarget =
-  | { kind: 'document'; id: string }
-  | { kind: 'folder'; id: string }
-  | null;
+  { kind: 'document'; id: string } | { kind: 'folder'; id: string } | null;
 
 type LibraryRowShellProps = {
   href: string;
@@ -391,8 +389,7 @@ type DocumentsTableProps = {
   folders?: FolderSummary[];
   emptyMessage: string;
   emptyAction?:
-    | { label: string; href: string }
-    | { label: string; onClick: () => void };
+    { label: string; href: string } | { label: string; onClick: () => void };
   /** Colonne ⋮ des lignes Document. `helpers.startRename` pour le menu Renommer. */
   renderDocumentActions?: (
     doc: DocumentSummary,
@@ -539,9 +536,7 @@ export function DocumentsTable({
               action={renderDocumentActions?.(d, { startRename, ellipsis })}
               subtitle={documentSubtitle?.(d)}
               details={renderDocumentDetails?.(d)}
-              renaming={
-                renaming?.kind === 'document' && renaming.id === d.id
-              }
+              renaming={renaming?.kind === 'document' && renaming.id === d.id}
               onStartRename={startRename}
               onCancelRename={() => setRenaming(null)}
               onSaveTitle={(title) => saveDocumentTitle(d.id, title)}

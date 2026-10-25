@@ -167,8 +167,7 @@ export function ScanSession({
         onDone?.();
       }
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : 'Import impossible.';
+      const message = err instanceof Error ? err.message : 'Import impossible.';
       setError(message);
       toast({ message });
     } finally {

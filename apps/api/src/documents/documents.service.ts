@@ -232,8 +232,7 @@ export class DocumentsService {
     if (dto.folderId) {
       await this.requireOwnedFolder(ownerId, dto.folderId);
     }
-    const title =
-      dto.title !== undefined ? dto.title.trim() : undefined;
+    const title = dto.title !== undefined ? dto.title.trim() : undefined;
     if (dto.title !== undefined && !title) {
       throw new BadRequestException('title is required');
     }

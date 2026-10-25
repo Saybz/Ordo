@@ -1,8 +1,5 @@
 import { createCanvas, loadImage } from '@napi-rs/canvas';
-import {
-  PREVIEW_PAGE_SCALE,
-  renderPdfPage,
-} from './pdf-page-renderer';
+import { PREVIEW_PAGE_SCALE, renderPdfPage } from './pdf-page-renderer';
 
 const IMAGE_MIME = new Set(['image/png', 'image/jpeg', 'image/webp']);
 const THUMB_MAX_WIDTH = 240;

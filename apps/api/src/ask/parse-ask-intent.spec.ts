@@ -27,9 +27,7 @@ describe('parseAskIntent', () => {
 
   it('detects comparer with current document and a search query', () => {
     expect(
-      parseAskIntent(
-        'compare-moi ce document avec un autre devis cuisine',
-      ),
+      parseAskIntent('compare-moi ce document avec un autre devis cuisine'),
     ).toEqual({
       type: 'comparer',
       action: 'comparer',
@@ -39,12 +37,12 @@ describe('parseAskIntent', () => {
   });
 
   it('detects comparer without deictic', () => {
-    expect(parseAskIntent('Comparer devis Dupont et devis Martin')).toMatchObject(
-      {
-        type: 'comparer',
-        usesCurrentDocument: false,
-      },
-    );
+    expect(
+      parseAskIntent('Comparer devis Dupont et devis Martin'),
+    ).toMatchObject({
+      type: 'comparer',
+      usesCurrentDocument: false,
+    });
   });
 
   it('detects creer_demarche with a name hint', () => {
@@ -66,9 +64,7 @@ describe('parseAskIntent', () => {
 
   it('detects « mettre en place une démarche pour … »', () => {
     expect(
-      parseAskIntent(
-        'mettre en place une démarche pour recherche de voiture',
-      ),
+      parseAskIntent('mettre en place une démarche pour recherche de voiture'),
     ).toEqual({
       type: 'creer_demarche',
       action: 'creer_demarche',
@@ -93,9 +89,9 @@ describe('parseAskIntent', () => {
   });
 
   it('treats any non-factual « démarche » mention as create', () => {
-    expect(
-      parseAskIntent('une démarche recherche de voiture'),
-    ).toMatchObject({ type: 'creer_demarche' });
+    expect(parseAskIntent('une démarche recherche de voiture')).toMatchObject({
+      type: 'creer_demarche',
+    });
   });
 
   it('keeps factual questions about a demarche as answer', () => {

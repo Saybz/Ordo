@@ -4,7 +4,11 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useMemo, useState } from 'react';
 import { Mail, Plus } from 'lucide-react';
-import type { BoiteList, BoiteSummary, FolderSummary } from '@ordo/shared-types';
+import type {
+  BoiteList,
+  BoiteSummary,
+  FolderSummary,
+} from '@ordo/shared-types';
 import { useAuth } from '@/components/auth-provider';
 import { RecentRow } from '@/components/documents/recent-row';
 import { BoiteSkeleton } from '@/components/ui/skeleton';
@@ -160,9 +164,7 @@ function BoiteContent() {
         prev
           ? {
               ...prev,
-              boites: prev.boites.map((b) =>
-                b.id === boiteId ? updated : b,
-              ),
+              boites: prev.boites.map((b) => (b.id === boiteId ? updated : b)),
             }
           : prev,
       );
@@ -218,8 +220,8 @@ function BoiteContent() {
         </h1>
         <p className="mt-2 max-w-xl text-sm text-[var(--text-secondary)]">
           Les PDF et images de vos mails deviennent des Documents. Ordo lit la
-          boîte sans y écrire. Chaque adresse peut déposer dans un dossier, ou
-          à la racine.
+          boîte sans y écrire. Chaque adresse peut déposer dans un dossier, ou à
+          la racine.
         </p>
       </header>
 

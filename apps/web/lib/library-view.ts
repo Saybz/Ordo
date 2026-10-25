@@ -38,8 +38,7 @@ export function sortLibraryDocuments(
     return copy;
   }
   copy.sort(
-    (a, b) =>
-      new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
+    (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
   );
   return copy;
 }
@@ -56,8 +55,7 @@ export function sortLibraryFolders(
     return copy;
   }
   copy.sort(
-    (a, b) =>
-      new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
+    (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
   );
   return copy;
 }

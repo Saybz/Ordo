@@ -65,8 +65,7 @@ export class BoitesController {
   ): Promise<void> {
     const web = this.settings.config?.webOrigin ?? 'http://localhost:3000';
     const sessionId = req.cookies?.[this.sessionConfig.cookieName] as
-      | string
-      | undefined;
+      string | undefined;
     const userId = sessionId ? await this.sessions.getUserId(sessionId) : null;
     if (userId && sessionId) await this.sessions.touch(sessionId);
     const result = await this.boites.complete(userId, query);

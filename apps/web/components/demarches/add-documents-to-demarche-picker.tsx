@@ -137,7 +137,11 @@ export function AddDocumentsToDemarchePicker({
         ) : choices.length === 0 ? (
           <p className="text-sm text-[var(--text-tertiary)]">Aucun document.</p>
         ) : (
-          <ul className="flex flex-col gap-1" role="listbox" aria-multiselectable>
+          <ul
+            className="flex flex-col gap-1"
+            role="listbox"
+            aria-multiselectable
+          >
             {choices.map((document) => {
               const present = linkedIds.has(document.id);
               const checked = selected.has(document.id);

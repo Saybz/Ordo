@@ -29,8 +29,7 @@ export type AskIntentSuggestion = {
   question: string;
 };
 
-const COMPARE_RE =
-  /\b(compare[rz]?|comparaison|comparer|comparé|comparée)\b/i;
+const COMPARE_RE = /\b(compare[rz]?|comparaison|comparer|comparé|comparée)\b/i;
 const HAS_DEMARCHE = /\bd[ée]marche\b/i;
 /** Question factuelle *sur* une démarche existante → réponse citée, pas création. */
 const FACTUAL_RE =

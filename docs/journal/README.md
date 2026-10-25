@@ -100,22 +100,22 @@ Les phases sont définies dans [`phases.mjs`](./phases.mjs) (miroir Notion : une
 
 ### Phase 8 — Shell mobile (chrome et actions)
 
-| Fichier                                                        | Tranche                                                                      | Issues                                               |
-| -------------------------------------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------- |
-| [042-shell-mobile-actions.md](./042-shell-mobile-actions.md)   | Top bar allégée, Demander central, compte / Boîte dans le tiroir             | suite [#29](https://github.com/Saybz/Ordo/issues/29) |
-| [043-motion-ui.md](./043-motion-ui.md)                         | Entrée de page, cascade listes, empty/toast, reduced-motion                  | polish hors ticket                                   |
-| [044-motion-ui-moyennes.md](./044-motion-ui-moyennes.md)       | Fiche, menus/modales, pastilles, skeleton → contenu                          | polish hors ticket                                   |
-| [045-skeletons-chrome.md](./045-skeletons-chrome.md)           | Skeletons listes, chrome dossier stable, OrdoMark Décrire / bordure Demander | polish hors ticket                                   |
-| [046-polish-accueil-chrome.md](./046-polish-accueil-chrome.md) | Accueil, empty+CTA, skeletons fiche, focus menus/modales                     | polish hors ticket                                   |
-| [047-ask-actions.md](./047-ask-actions.md)                     | Demander : actions proposées (comparer, créer démarche) + confirm            | [#92](https://github.com/Saybz/Ordo/issues/92)       |
-| [048-toasts-actions.md](./048-toasts-actions.md)               | Bandeaux import / Boîte / ranger / déplacer + échecs Demander               | polish hors ticket                                   |
-| [049-ask-inline-dock.md](./049-ask-inline-dock.md)             | Demander en panneau inline (rester sur la fiche)                            | polish hors ticket                                   |
-| [050-library-grid.md](./050-library-grid.md)                   | Vue grille Mes documents / dossiers + bascule mémorisée                     | polish hors ticket                                   |
-| [051-document-apercu.md](./051-document-apercu.md)             | Miniature grille générée API (MinIO) + GET /apercu                          | polish hors ticket                                   |
-| [052-boite-page-ux.md](./052-boite-page-ux.md)                 | Boîte mail : statut vivant, CTA Relever, récents issus du mail              | polish hors ticket                                   |
-| [053-boite-multi-folder.md](./053-boite-multi-folder.md)       | Plusieurs Boîtes Gmail + dossier cible par adresse                          | polish hors ticket                                   |
-| [054-demarche-list-card.md](./054-demarche-list-card.md)       | Liste Démarches : catégories, docs, colonnes, ⋮ + ajout multi               | polish hors ticket                                   |
-| [055-shell-home-boite-polish.md](./055-shell-home-boite-polish.md) | Sidebar scroll Démarches, survols accueil, erreur Boîte adoucie          | polish hors ticket                                   |
+| Fichier                                                            | Tranche                                                                      | Issues                                               |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------------- | ---------------------------------------------------- |
+| [042-shell-mobile-actions.md](./042-shell-mobile-actions.md)       | Top bar allégée, Demander central, compte / Boîte dans le tiroir             | suite [#29](https://github.com/Saybz/Ordo/issues/29) |
+| [043-motion-ui.md](./043-motion-ui.md)                             | Entrée de page, cascade listes, empty/toast, reduced-motion                  | polish hors ticket                                   |
+| [044-motion-ui-moyennes.md](./044-motion-ui-moyennes.md)           | Fiche, menus/modales, pastilles, skeleton → contenu                          | polish hors ticket                                   |
+| [045-skeletons-chrome.md](./045-skeletons-chrome.md)               | Skeletons listes, chrome dossier stable, OrdoMark Décrire / bordure Demander | polish hors ticket                                   |
+| [046-polish-accueil-chrome.md](./046-polish-accueil-chrome.md)     | Accueil, empty+CTA, skeletons fiche, focus menus/modales                     | polish hors ticket                                   |
+| [047-ask-actions.md](./047-ask-actions.md)                         | Demander : actions proposées (comparer, créer démarche) + confirm            | [#92](https://github.com/Saybz/Ordo/issues/92)       |
+| [048-toasts-actions.md](./048-toasts-actions.md)                   | Bandeaux import / Boîte / ranger / déplacer + échecs Demander                | polish hors ticket                                   |
+| [049-ask-inline-dock.md](./049-ask-inline-dock.md)                 | Demander en panneau inline (rester sur la fiche)                             | polish hors ticket                                   |
+| [050-library-grid.md](./050-library-grid.md)                       | Vue grille Mes documents / dossiers + bascule mémorisée                      | polish hors ticket                                   |
+| [051-document-apercu.md](./051-document-apercu.md)                 | Miniature grille générée API (MinIO) + GET /apercu                           | polish hors ticket                                   |
+| [052-boite-page-ux.md](./052-boite-page-ux.md)                     | Boîte mail : statut vivant, CTA Relever, récents issus du mail               | polish hors ticket                                   |
+| [053-boite-multi-folder.md](./053-boite-multi-folder.md)           | Plusieurs Boîtes Gmail + dossier cible par adresse                           | polish hors ticket                                   |
+| [054-demarche-list-card.md](./054-demarche-list-card.md)           | Liste Démarches : catégories, docs, colonnes, ⋮ + ajout multi                | polish hors ticket                                   |
+| [055-shell-home-boite-polish.md](./055-shell-home-boite-polish.md) | Sidebar scroll Démarches, survols accueil, erreur Boîte adoucie              | polish hors ticket                                   |
 
 ## Template
 

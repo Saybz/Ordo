@@ -24,9 +24,7 @@ export function DocumentGridThumb({
   const [failed, setFailed] = useState(false);
   const path = documentPaths.apercu(documentId);
   const url = resolveDocumentFileUrl(
-    updatedAt
-      ? `${path}?v=${encodeURIComponent(updatedAt)}`
-      : path,
+    updatedAt ? `${path}?v=${encodeURIComponent(updatedAt)}` : path,
   );
 
   if (failed) {
