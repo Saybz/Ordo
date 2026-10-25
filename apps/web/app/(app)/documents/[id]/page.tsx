@@ -49,6 +49,7 @@ import {
   updateDocument,
 } from '@/lib/api/documents';
 import { listFolders } from '@/lib/api/folders';
+import { buildFolderAncestors } from '@/lib/folders-tree';
 import { tapHaptic } from '@/lib/haptic';
 import { fileKindLabel } from '@/lib/document-preview';
 import { usePollWhile } from '@/lib/use-poll-while';
@@ -56,6 +57,7 @@ import { useWhen } from '@/lib/use-when';
 import {
   DocumentDetailSkeleton,
   DocumentSheetSkeleton,
+  SkeletonBone,
 } from '@/components/ui/skeleton';
 
 function DeskButton({
@@ -137,6 +139,9 @@ export default function DocumentDetailPage() {
       }
       setDoc(fresh);
       setState('ready');
+      void listFolders()
+        .then(setFolders)
+        .catch(() => setFolders([]));
       void listOpenAlertes()
         .then((open) =>
           setAlertes(open.filter((alerte) => alerte.documentId === id)),
@@ -147,6 +152,16 @@ export default function DocumentDetailPage() {
       setState('error');
     }
   }, [id, refreshBadge]);
+
+  /** Chemin du Folder courant (racine → parent), pour le fil d’Ariane. */
+  const folderId = doc?.folderId ?? null;
+  const currentFolder = folderId
+    ? folders.find((f) => f.id === folderId)
+    : undefined;
+  const folderTrail =
+    folderId && currentFolder
+      ? [...buildFolderAncestors(folders, folderId), currentFolder]
+      : [];
 
   const refreshQuiet = useCallback(async () => {
     if (!id) return;
@@ -381,41 +396,78 @@ export default function DocumentDetailPage() {
           <div
             className={`mx-auto w-full max-w-3xl ${doc.notice ? 'xl:max-w-6xl' : ''}`}
           >
-            <p className="text-sm text-[var(--text-tertiary)]">
+            <nav
+              aria-label="Fil d'Ariane"
+              className="text-sm text-[var(--text-tertiary)]"
+            >
               <Link
                 href="/documents"
                 className="hover:text-[var(--text-brand)]"
               >
-                ← Documents
+                Documents
               </Link>
-            </p>
-            <div className="mt-1 flex items-center gap-2 md:gap-3">
-              <h1 className="min-w-0 flex-1 text-lg font-semibold text-[var(--text-primary)] md:text-xl">
-                <InlineRename
-                  value={doc.title}
-                  editing={renamingTitle}
-                  onStart={() => setRenamingTitle(true)}
-                  onCancel={() => setRenamingTitle(false)}
-                  onSave={async (title) => {
-                    if (!id) return;
-                    const updated = await updateDocument(id, { title });
-                    setDoc((prev) =>
-                      prev
-                        ? {
-                            ...prev,
-                            title: updated.title,
-                            updatedAt: updated.updatedAt,
-                          }
-                        : prev,
-                    );
-                    tapHaptic();
-                    setRenamingTitle(false);
-                  }}
-                  displayClassName="text-lg font-semibold text-[var(--text-primary)] md:text-xl"
-                  renameLabel="Renommer le document"
-                  showIcon={!renamingTitle}
-                />
-              </h1>
+              {doc.folderId ? (
+                folderTrail.length > 0 ? (
+                  folderTrail.map((folder) => (
+                    <span key={folder.id}>
+                      {' '}
+                      /{' '}
+                      <Link
+                        href={`/folders/${folder.id}`}
+                        className="hover:text-[var(--text-brand)]"
+                      >
+                        {folder.name}
+                      </Link>
+                    </span>
+                  ))
+                ) : (
+                  <span
+                    className="ml-1.5 inline-flex items-center gap-1.5"
+                    aria-hidden
+                  >
+                    <span>/</span>
+                    <SkeletonBone className="h-3.5 w-20 rounded" />
+                  </span>
+                )
+              ) : null}
+            </nav>
+            <div className="mt-1 flex items-start gap-2 md:gap-3">
+              <div className="min-w-0 flex-1 overflow-hidden">
+                <h1 className="min-w-0 text-lg font-semibold text-[var(--text-primary)] md:text-xl">
+                  <InlineRename
+                    value={doc.title}
+                    editing={renamingTitle}
+                    onStart={() => setRenamingTitle(true)}
+                    onCancel={() => setRenamingTitle(false)}
+                    onSave={async (title) => {
+                      if (!id) return;
+                      const updated = await updateDocument(id, { title });
+                      setDoc((prev) =>
+                        prev
+                          ? {
+                              ...prev,
+                              title: updated.title,
+                              updatedAt: updated.updatedAt,
+                            }
+                          : prev,
+                      );
+                      tapHaptic();
+                      setRenamingTitle(false);
+                    }}
+                    displayClassName="block truncate text-lg font-semibold text-[var(--text-primary)] md:text-xl"
+                    renameLabel="Renommer le document"
+                    showIcon={!renamingTitle}
+                  />
+                </h1>
+                {doc.title.trim() !== doc.originalFilename.trim() ? (
+                  <p
+                    className="mt-0.5 truncate text-xs text-[var(--text-tertiary)]"
+                    title={doc.originalFilename}
+                  >
+                    {doc.originalFilename}
+                  </p>
+                ) : null}
+              </div>
               {/* Desktop : trois icônes. Mobile : un ⋮ pour laisser le titre respirer. */}
               <div className="hidden shrink-0 gap-2 md:flex">
                 <DeskButton
@@ -504,11 +556,14 @@ export default function DocumentDetailPage() {
           </div>
         </div>
       ) : (
-        <p className="mb-4 text-sm text-[var(--text-tertiary)]">
+        <nav
+          aria-label="Fil d'Ariane"
+          className="mb-4 text-sm text-[var(--text-tertiary)]"
+        >
           <Link href="/documents" className="hover:text-[var(--text-brand)]">
-            ← Documents
+            Documents
           </Link>
-        </p>
+        </nav>
       )}
 
       <ContentReveal
@@ -527,9 +582,18 @@ export default function DocumentDetailPage() {
           <div
             className={`mx-auto flex w-full max-w-3xl flex-col gap-4 ${doc.notice ? 'xl:max-w-6xl' : ''}`}
           >
-            <p className="flex min-w-0 items-center gap-2 text-sm text-[var(--text-tertiary)]">
-              <span className="truncate">{doc.originalFilename}</span>
-              <span aria-hidden>·</span>
+            <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-[var(--text-tertiary)]">
+              {doc.title.trim() === doc.originalFilename.trim() ? (
+                <>
+                  <span
+                    className="min-w-0 truncate"
+                    title={doc.originalFilename}
+                  >
+                    {doc.originalFilename}
+                  </span>
+                  <span aria-hidden>·</span>
+                </>
+              ) : null}
               <span className="shrink-0">{fileKindLabel(doc.mimeType)}</span>
               <span aria-hidden>·</span>
               <ReadingStatusLabel status={doc.readingStatus} />

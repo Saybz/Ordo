@@ -6,6 +6,7 @@ import {
   READING_NOTICE_MODEL,
   type ReadingNoticeModel,
 } from './reading-notice.model';
+import { shouldAutoRenameTitle } from './should-auto-rename-title';
 
 const MAX_PAGES = 10;
 const MAX_PAGE_CHARS = 1200;
@@ -70,6 +71,7 @@ export class ReadingNoticesService {
         id: true,
         ownerId: true,
         title: true,
+        originalFilename: true,
         pages: {
           select: { page: true, text: true },
           orderBy: { page: 'asc' },
@@ -113,6 +115,17 @@ export class ReadingNoticesService {
       document.id,
       parsed.notice,
     );
+
+    const proposed = parsed.proposedTitle?.trim();
+    if (
+      proposed &&
+      shouldAutoRenameTitle(document.title, document.originalFilename)
+    ) {
+      await this.prisma.document.update({
+        where: { id: document.id },
+        data: { title: proposed },
+      });
+    }
   }
 
   clear(documentId: string): Promise<void> {

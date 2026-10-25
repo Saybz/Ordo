@@ -53,7 +53,7 @@ export function InlineRename({
 
   const label = (
     <span
-      className={`min-w-0 ${showIcon ? '' : 'block w-full'} ${displayClassName}`}
+      className={`min-w-0 ${showIcon ? 'flex-1' : 'block w-full'} ${displayClassName}`}
     >
       {value}
     </span>

@@ -2,7 +2,7 @@ import { ReadingNoticesService } from './reading-notices.service';
 
 describe('ReadingNoticesService', () => {
   const prisma = {
-    document: { findFirst: jest.fn() },
+    document: { findFirst: jest.fn(), update: jest.fn() },
   };
   const notices = { replaceForDocument: jest.fn(), clear: jest.fn() };
   const model = { propose: jest.fn() };
@@ -17,12 +17,14 @@ describe('ReadingNoticesService', () => {
     prisma.document.findFirst.mockResolvedValue({
       id: 'd1',
       ownerId: 'u1',
-      title: 'Facture électricité',
+      title: 'scan-hash.pdf',
+      originalFilename: 'scan-hash.pdf',
       pages: [
         { page: 1, text: '  Lettre d’accompagnement.  ' },
         { page: 2, text: 'Reste à payer 40 euros. EDF.' },
       ],
     });
+    prisma.document.update.mockResolvedValue({});
   });
 
   it('stores a Notice from the model and skips empty pages', async () => {
@@ -32,7 +34,7 @@ describe('ReadingNoticesService', () => {
 
     await service.raise('d1');
 
-    expect(model.propose).toHaveBeenCalledWith('Facture électricité', [
+    expect(model.propose).toHaveBeenCalledWith('scan-hash.pdf', [
       { page: 1, text: 'Lettre d’accompagnement.' },
       { page: 2, text: 'Reste à payer 40 euros. EDF.' },
     ]);
@@ -41,6 +43,46 @@ describe('ReadingNoticesService', () => {
       summary: null,
       facts: [{ label: 'Reste à payer', value: '40 euros', page: 2 }],
     });
+    expect(prisma.document.update).not.toHaveBeenCalled();
+  });
+
+  it('renames when the title still looks like the import and a titre is proposed', async () => {
+    model.propose.mockResolvedValue(
+      [
+        'type | Facture',
+        'titre | Facture EDF mars 2025',
+        'résumé | Facture EDF pour mars 2025.',
+      ].join('\n'),
+    );
+
+    await service.raise('d1');
+
+    expect(prisma.document.update).toHaveBeenCalledWith({
+      where: { id: 'd1' },
+      data: { title: 'Facture EDF mars 2025' },
+    });
+  });
+
+  it('does not rename when the user already chose a human title', async () => {
+    prisma.document.findFirst.mockResolvedValue({
+      id: 'd1',
+      ownerId: 'u1',
+      title: 'Ma facture perso',
+      originalFilename: 'scan-hash.pdf',
+      pages: [{ page: 1, text: 'EDF facture.' }],
+    });
+    model.propose.mockResolvedValue(
+      [
+        'type | Facture',
+        'titre | Facture EDF',
+        'résumé | Une facture EDF.',
+      ].join('\n'),
+    );
+
+    await service.raise('d1');
+
+    expect(notices.replaceForDocument).toHaveBeenCalled();
+    expect(prisma.document.update).not.toHaveBeenCalled();
   });
 
   it('leaves the previous Notice when the model fails or is unreadable', async () => {

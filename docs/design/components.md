@@ -34,7 +34,8 @@ Référence visuelle : screenshots dans `screens/` + liens dans `figma.md`. Pas 
 
 ## Détail
 
-- Une colonne (`max-w-3xl`). En défilant, une barre reste collée en haut du contenu : fil d’Ariane « ← Documents », titre + crayon rename. Le nom du fichier, « PDF » ou « Image », et le statut défilent avec la page (« Prêt » en texte ; pastille seulement pour En analyse et Illisible).
+- Une colonne (`max-w-3xl`). En défilant, une barre reste collée en haut du contenu : fil d’Ariane **Documents / Folder…** (même pattern que la fiche Folder ; chaque segment mène au dossier ou à la racine), **titre truncaté** + crayon rename (ne passe pas sous les actions). Si le titre diffère du fichier d’import : **nom de fichier** en `text-xs` tertiary sous le titre. Sinon la méta garde le filename. « PDF » / « Image » et le statut défilent avec la page (« Prêt » en texte ; pastille seulement pour En analyse et Illisible).
+- Après Notice : si le titre ressemble encore au fichier d’import (hash, UUID, égal à `originalFilename`), l’API applique le `titre | …` proposé par le modèle (hors entité Notice). Un titre déjà humain n’est pas écrasé.
 - **Entretien du fichier** : dès `md`, trois boutons icône (favori, télécharger, supprimer, 40 px). **Mobile** : un seul **⋮** (mêmes actions) pour ne pas écraser le titre. **Relire** seulement si Illisible, sous la barre.
 - **Ordre mobile** : méta → En bref → actions métier (pleine largeur, empilées) → pages. Dès `sm`, Démarche / Comparer côte à côte. Dès `xl`, En bref reprend la colonne droite. **Décrire à nouveau** : lien texte discret dans En bref (pas une pill).
 - S’il y a des Alertes ouvertes, une ligne au-dessus des feuilles : pastille Urgente ou À noter, puis le message. Celle de la page la plus visible passe devant. Elle défile, elle n’est pas dans la barre.
