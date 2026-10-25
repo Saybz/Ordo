@@ -60,7 +60,7 @@ describe('AskService', () => {
       'dans quelle agence ?',
       expect.arrayContaining([
         expect.objectContaining({
-          excerpt: expect.stringContaining('Agence Web'),
+          excerpt: expect.stringContaining('Agence Web') as string,
         }),
       ]),
     );

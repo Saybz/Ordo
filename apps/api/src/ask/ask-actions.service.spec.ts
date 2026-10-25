@@ -58,7 +58,7 @@ describe('AskActionsService', () => {
       service().propose('u1', 'quel est ce document'),
     ).resolves.toMatchObject({
       kind: 'clarify',
-      message: expect.stringMatching(/Ouvrez un document/i),
+      message: expect.stringMatching(/Ouvrez un document/i) as string,
     });
     expect(ask.ask).not.toHaveBeenCalled();
   });

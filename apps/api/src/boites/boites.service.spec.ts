@@ -227,7 +227,7 @@ describe('BoitesService', () => {
     });
     expect(prisma.boite.update).toHaveBeenCalledWith({
       where: { id: 'b1' },
-      data: { lastReleveAt: expect.any(Date) },
+      data: { lastReleveAt: expect.any(Date) as Date },
     });
   });
 
