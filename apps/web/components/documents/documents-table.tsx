@@ -300,13 +300,14 @@ function LibraryTile({
   onCancelRename: () => void;
   onSaveTitle: (next: string) => Promise<void>;
 }) {
+  /** 2 lignes de `text-xs` / `leading-tight` — hauteur fixe = écarts de grille stables. */
   const titleClass =
-    'line-clamp-2 w-full text-center text-sm font-medium text-[var(--text-primary)]';
+    'line-clamp-2 h-full w-full overflow-hidden break-words text-center text-xs font-medium leading-tight text-[var(--text-primary)]';
 
   return (
     <div className="flex w-full flex-col items-center">
       <div
-        className={`group relative flex w-full max-w-[5.5rem] flex-col items-center gap-2 ${renaming ? '' : 'cursor-pointer'}`}
+        className={`group relative flex w-full max-w-[5.5rem] flex-col items-center gap-1.5 ${renaming ? '' : 'cursor-pointer'}`}
       >
         {!renaming ? (
           <Link
@@ -331,7 +332,7 @@ function LibraryTile({
           </div>
         ) : null}
         <div
-          className={`relative z-[1] flex w-full flex-col items-center gap-2 ${renaming ? 'pointer-events-auto' : 'pointer-events-none'}`}
+          className={`relative z-[1] flex w-full flex-col items-center gap-1.5 ${renaming ? 'pointer-events-auto' : 'pointer-events-none'}`}
         >
           <span
             aria-hidden={variant === 'folder'}
@@ -364,7 +365,10 @@ function LibraryTile({
               </span>
             )}
           </span>
-          <div className="flex min-h-[2.5rem] w-full items-start justify-center">
+          <div
+            className="h-8 w-full min-w-0 shrink-0 overflow-hidden"
+            title={title}
+          >
             <InlineRename
               value={title}
               editing={renaming}
@@ -449,7 +453,7 @@ export function DocumentsTable({
 
   if (layout === 'grid') {
     return (
-      <div className="ordo-list-stagger grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-9">
+      <div className="ordo-list-stagger grid grid-cols-3 gap-x-3 gap-y-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-9">
         {folders.map((f) => {
           const startRename = () => {
             if (!renameEnabled) return;

@@ -61,7 +61,12 @@ export function InlineRename({
 
   return (
     <span
-      className={`group/rename flex min-w-0 items-center gap-1 ${showIcon ? '' : 'w-full'}`}
+      className={
+        showIcon
+          ? 'group/rename flex min-w-0 items-center gap-1'
+          : /* block : laisse line-clamp / truncate agir (flex casse le clamp). */
+            'group/rename block w-full min-w-0'
+      }
     >
       {href ? (
         <Link
