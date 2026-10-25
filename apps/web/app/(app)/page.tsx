@@ -214,12 +214,12 @@ export default function HomePage() {
                     Voir tout
                   </Link>
                 </div>
-                <ul className="ordo-list-stagger divide-y divide-[var(--border-default)] rounded-2xl border border-[var(--border-default)] px-4">
+                <ul className="ordo-list-stagger divide-y divide-[var(--border-default)] overflow-hidden rounded-2xl border border-[var(--border-default)]">
                   {aRanger.slice(0, 3).map((document) => (
                     <li key={document.id}>
                       <Link
                         href={`/documents/${document.id}`}
-                        className="-mx-2 flex items-baseline justify-between gap-3 rounded-xl px-2 py-2.5 text-sm hover:bg-[var(--background-subtle)]"
+                        className="flex items-baseline justify-between gap-3 px-4 py-2.5 text-sm hover:bg-[var(--background-subtle)]"
                       >
                         <span className="min-w-0 truncate font-medium text-[var(--text-primary)]">
                           {document.title}
@@ -252,7 +252,7 @@ export default function HomePage() {
                 action={{ label: 'Mes documents', href: '/documents' }}
               />
             ) : (
-              <ul className="ordo-list-stagger divide-y divide-[var(--border-default)]">
+              <ul className="ordo-list-stagger divide-y divide-[var(--border-default)] overflow-hidden rounded-2xl border border-[var(--border-default)]">
                 {recents.map((d) => (
                   <li key={d.id}>
                     <RecentRow document={d} />

@@ -73,7 +73,7 @@ Signal lié à un Document et à une page, posé à la lecture ou à la main. Pr
 _Avoid_: notification générique, warning UI sans source, score de priorité
 
 **Boîte**:
-Connexion en lecture seule à la messagerie Gmail d'un User. Une seule par User. Le jeton de rafraîchissement est chiffré dans l'API ; le web ne voit que l'adresse et si la connexion est possible. Déconnecter efface le jeton. Ordo ne modifie pas la boîte : les messages déjà relevés sont mémorisés ici par leur identifiant Gmail. Un relevé manuel dépose les pièces jointes acceptées (PDF, PNG, JPEG, WebP, 20 Mo) comme Documents à la racine, Non lus, avec la pastille « Mail ».
+Connexion en lecture seule à une messagerie Gmail d'un User. Plusieurs par User (une ligne par adresse). Le jeton de rafraîchissement est chiffré dans l'API ; le web voit l'adresse, le Folder cible (ou racine), et l'activité de relevé — jamais le jeton. Déconnecter efface la Boîte ; les Documents déjà importés restent. Ordo ne modifie pas Gmail : les messages déjà relevés sont mémorisés par identifiant Gmail **par Boîte**. Un relevé manuel dépose les pièces jointes acceptées (PDF, PNG, JPEG, WebP, 20 Mo) comme Documents Non lus, pastille « Mail », dans le Folder lié ou à la racine.
 _Avoid_: mot de passe mail, IMAP, transfert, libellé « Ordo »
 
 **Scanner**:

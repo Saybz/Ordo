@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useMemo, useState } from 'react';
+import { Check } from 'lucide-react';
 import type { DocumentSummary } from '@ordo/shared-types';
 import { Modal } from '@/components/ui/modal';
 import { useToast } from '@/components/ui/toast-provider';
@@ -16,18 +17,21 @@ type AddDocumentsToDemarchePickerProps = {
   /** Ids déjà liés (hors Corbeille). */
   linkedIds: ReadonlySet<string>;
   onClose: () => void;
-  /** Après un ajout réussi : détail à jour. */
-  onAdded: (documentId: string) => void | Promise<void>;
+  /** Après validation réussie : recharger le détail. */
+  onAdded: () => void | Promise<void>;
 };
 
+const btnPrimary =
+  'cursor-pointer rounded-xl bg-[var(--action-primary)] px-4 py-2.5 text-sm font-medium text-[var(--text-on-brand)] hover:bg-[var(--action-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60';
+
 const btnSecondary =
-  'cursor-pointer rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-4 py-2.5 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]';
+  'cursor-pointer rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-4 py-2.5 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] disabled:cursor-not-allowed disabled:opacity-60';
 
 function fold(value: string): string {
   return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 }
 
-/** Depuis la page Démarche : cherche par titre et ajoute un Document à la fois. */
+/** Depuis la page Démarche : coche plusieurs Documents, puis valide l’ajout. */
 export function AddDocumentsToDemarchePicker({
   open,
   demarcheId,
@@ -40,14 +44,15 @@ export function AddDocumentsToDemarchePicker({
   const [documents, setDocuments] = useState<DocumentSummary[] | null>(null);
   const [query, setQuery] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [pendingId, setPendingId] = useState<string | null>(null);
-  const [justAdded, setJustAdded] = useState<Set<string>>(new Set());
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [pending, setPending] = useState(false);
 
   const load = useCallback(async () => {
     setDocuments(null);
     setQuery('');
     setError(null);
-    setJustAdded(new Set());
+    setSelected(new Set());
+    setPending(false);
     try {
       setDocuments(await listDocuments());
     } catch {
@@ -66,23 +71,47 @@ export function AddDocumentsToDemarchePicker({
     });
   }, [documents, folded]);
 
-  async function add(document: DocumentSummary) {
-    if (linkedIds.has(document.id) || justAdded.has(document.id)) return;
-    setPendingId(document.id);
+  function toggle(documentId: string) {
+    if (linkedIds.has(documentId) || pending) return;
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(documentId)) next.delete(documentId);
+      else next.add(documentId);
+      return next;
+    });
+  }
+
+  async function confirm() {
+    if (selected.size === 0 || pending) return;
+    const ids = [...selected];
+    setPending(true);
     setError(null);
     try {
-      await addDemarcheDocument(demarcheId, document.id);
-      setJustAdded((prev) => new Set(prev).add(document.id));
-      await onAdded(document.id);
+      for (const id of ids) {
+        await addDemarcheDocument(demarcheId, id);
+      }
+      await onAdded();
       toast({
-        message: `« ${document.title} » ajouté à ${demarcheName}`,
+        message:
+          ids.length === 1
+            ? `1 document ajouté à ${demarcheName}`
+            : `${ids.length} documents ajoutés à ${demarcheName}`,
       });
+      onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Ajout impossible');
+      await onAdded();
     } finally {
-      setPendingId(null);
+      setPending(false);
     }
   }
+
+  const confirmLabel =
+    selected.size === 0
+      ? 'Ajouter'
+      : selected.size === 1
+        ? 'Ajouter 1 document'
+        : `Ajouter ${selected.size} documents`;
 
   return (
     <Modal open={open} title="Ajouter des documents" onClose={onClose}>
@@ -93,6 +122,7 @@ export function AddDocumentsToDemarchePicker({
           onChange={(event) => setQuery(event.target.value)}
           className="mt-2 w-full rounded-xl border border-[var(--border-default)] bg-[var(--background-subtle)] px-4 py-2.5 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--text-brand)]"
           autoComplete="off"
+          disabled={pending}
         />
       </label>
       <div className="mt-4 max-h-64 overflow-auto">
@@ -107,29 +137,43 @@ export function AddDocumentsToDemarchePicker({
         ) : choices.length === 0 ? (
           <p className="text-sm text-[var(--text-tertiary)]">Aucun document.</p>
         ) : (
-          <ul className="flex flex-col gap-1">
+          <ul className="flex flex-col gap-1" role="listbox" aria-multiselectable>
             {choices.map((document) => {
-              const present =
-                linkedIds.has(document.id) || justAdded.has(document.id);
+              const present = linkedIds.has(document.id);
+              const checked = selected.has(document.id);
               return (
-                <li key={document.id}>
+                <li key={document.id} role="option" aria-selected={checked}>
                   <button
                     type="button"
-                    disabled={present || pendingId === document.id}
-                    onClick={() => void add(document)}
-                    className={`flex min-h-10 w-full items-center justify-between gap-2 rounded-xl px-3 text-left text-sm ${
+                    disabled={present || pending}
+                    onClick={() => toggle(document.id)}
+                    className={`flex min-h-10 w-full items-center gap-3 rounded-xl px-3 text-left text-sm ${
                       present
                         ? 'cursor-default text-[var(--text-tertiary)]'
-                        : 'cursor-pointer text-[var(--text-primary)] hover:bg-[var(--background-subtle)]'
-                    } disabled:opacity-100`}
+                        : checked
+                          ? 'cursor-pointer bg-[var(--background-subtle)] text-[var(--text-primary)]'
+                          : 'cursor-pointer text-[var(--text-primary)] hover:bg-[var(--background-subtle)]'
+                    }`}
                   >
-                    <span className="min-w-0 truncate">{document.title}</span>
+                    <span
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
+                        present
+                          ? 'border-[var(--border-default)] bg-[var(--background-subtle)]'
+                          : checked
+                            ? 'border-[var(--action-primary)] bg-[var(--action-primary)] text-[var(--text-on-brand)]'
+                            : 'border-[var(--border-default)] bg-[var(--background-elevated)]'
+                      }`}
+                      aria-hidden
+                    >
+                      {present || checked ? (
+                        <Check className="h-3 w-3" strokeWidth={2.5} />
+                      ) : null}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate">
+                      {document.title}
+                    </span>
                     {present ? (
                       <span className="shrink-0 text-xs">Déjà présent</span>
-                    ) : pendingId === document.id ? (
-                      <span className="shrink-0 text-xs text-[var(--text-tertiary)]">
-                        Ajout…
-                      </span>
                     ) : null}
                   </button>
                 </li>
@@ -143,9 +187,22 @@ export function AddDocumentsToDemarchePicker({
           {error}
         </p>
       ) : null}
-      <div className="mt-4 flex justify-end border-t border-[var(--border-default)] pt-4">
-        <button type="button" className={btnSecondary} onClick={onClose}>
+      <div className="mt-4 flex justify-end gap-2 border-t border-[var(--border-default)] pt-4">
+        <button
+          type="button"
+          className={btnSecondary}
+          onClick={onClose}
+          disabled={pending}
+        >
           Annuler
+        </button>
+        <button
+          type="button"
+          className={btnPrimary}
+          disabled={selected.size === 0 || pending || documents === null}
+          onClick={() => void confirm()}
+        >
+          {pending ? 'Ajout…' : confirmLabel}
         </button>
       </div>
     </Modal>

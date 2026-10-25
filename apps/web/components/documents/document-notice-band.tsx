@@ -97,14 +97,14 @@ export function DocumentNoticeBand({
             type="button"
             onClick={onRedescribe}
             disabled={redescribePending}
-            className="mt-2 inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] disabled:cursor-not-allowed disabled:opacity-60"
+            className="mt-2 inline-flex cursor-pointer items-center gap-1.5 text-sm font-medium text-[var(--text-brand)] hover:underline disabled:cursor-not-allowed disabled:opacity-60 disabled:no-underline"
           >
             <OrdoMark
-              size={16}
+              size={14}
               className={
                 redescribePending
                   ? 'animate-pulse text-[var(--action-primary)]'
-                  : undefined
+                  : 'text-[var(--text-brand)]'
               }
             />
             {redescribePending ? 'Description en cours…' : 'Décrire à nouveau'}

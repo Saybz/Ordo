@@ -19,6 +19,10 @@ import type {
 import { PrismaService } from '../prisma/prisma.service';
 import { NoticesService } from '../notices/notices.service';
 import { RangementsService } from '../rangements/rangements.service';
+import {
+  buildDocumentPreviewJpeg,
+  previewStorageKey,
+} from '../reading/document-preview-image';
 import { DocumentReadingService } from '../reading/document-reading.service';
 import { ReadingNoticesService } from '../reading/reading-notices.service';
 import { StorageService } from '../storage/storage.service';
@@ -60,6 +64,7 @@ export class DocumentsService {
     title?: string,
     folderId?: string,
     source: DocumentSource = 'manuel',
+    boiteId?: string,
   ): Promise<DocumentSummary> {
     if (!file || !file.buffer?.length) {
       throw new BadRequestException('file is required');
@@ -98,6 +103,7 @@ export class DocumentsService {
           originalFilename: safeName,
           folderId: targetFolderId,
           source,
+          ...(boiteId ? { boiteId } : {}),
           // Non lu : openedAt reste null → pastille Nouveau et vue Non lus.
         },
       }),
@@ -215,12 +221,21 @@ export class DocumentsService {
     documentId: string,
     dto: UpdateDocumentRequest,
   ): Promise<DocumentSummary> {
-    if (dto.favori === undefined && dto.folderId === undefined) {
-      throw new BadRequestException('favori or folderId is required');
+    if (
+      dto.favori === undefined &&
+      dto.folderId === undefined &&
+      dto.title === undefined
+    ) {
+      throw new BadRequestException('favori, folderId or title is required');
     }
     const current = await this.requireOwnedActive(ownerId, documentId);
     if (dto.folderId) {
       await this.requireOwnedFolder(ownerId, dto.folderId);
+    }
+    const title =
+      dto.title !== undefined ? dto.title.trim() : undefined;
+    if (dto.title !== undefined && !title) {
+      throw new BadRequestException('title is required');
     }
 
     const document = await this.prisma.document.update({
@@ -228,6 +243,7 @@ export class DocumentsService {
       data: {
         ...(dto.favori !== undefined ? { favori: dto.favori } : {}),
         ...(dto.folderId !== undefined ? { folderId: dto.folderId } : {}),
+        ...(title !== undefined ? { title } : {}),
       },
     });
     if (dto.folderId !== undefined && dto.folderId !== current.folderId) {
@@ -253,6 +269,14 @@ export class DocumentsService {
     const id = randomUUID();
     const storageKey = `users/${ownerId}/documents/${id}`;
     await this.storage.copyObject(source.storageKey, storageKey);
+    try {
+      await this.storage.copyObject(
+        previewStorageKey(source.storageKey),
+        previewStorageKey(storageKey),
+      );
+    } catch {
+      /* aperçu absent : la grille le posera à la demande */
+    }
 
     const document = await this.createOrCleanup(storageKey, () =>
       this.prisma.document.create({
@@ -446,6 +470,31 @@ export class DocumentsService {
     };
   }
 
+  /**
+   * Miniature JPEG (page 1 / image). Propriétaire vérifié.
+   * Si absente (docs anciens), la génère une fois puis la stocke.
+   */
+  async readPreview(
+    ownerId: string,
+    documentId: string,
+  ): Promise<{ buffer: Buffer; mimeType: string }> {
+    const document = await this.requireOwnedActive(ownerId, documentId);
+    const key = previewStorageKey(document.storageKey);
+    try {
+      const buffer = await this.storage.getObject(key);
+      return { buffer, mimeType: 'image/jpeg' };
+    } catch {
+      /* génère à la demande */
+    }
+    const source = await this.storage.getObject(document.storageKey);
+    const jpeg = await buildDocumentPreviewJpeg(source, document.mimeType);
+    if (!jpeg) {
+      throw new NotFoundException('Preview not available');
+    }
+    await this.storage.putObject(key, jpeg, 'image/jpeg');
+    return { buffer: jpeg, mimeType: 'image/jpeg' };
+  }
+
   private async requireOwnedActive(
     ownerId: string,
     documentId: string,
@@ -482,6 +531,7 @@ export class DocumentsService {
     } catch (error) {
       try {
         await this.storage.deleteObject(storageKey);
+        await this.storage.deleteObject(previewStorageKey(storageKey));
       } catch {
         // best-effort
       }

@@ -262,4 +262,21 @@ export class DocumentsController {
     });
     return new StreamableFile(file.buffer);
   }
+
+  /** Miniature grille (JPEG) — cookie de session, pas MinIO. */
+  @Get(documentPaths.apercu(':id'))
+  async apercu(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const file = await this.documents.readPreview(user.id, id);
+    res.set({
+      'Content-Type': file.mimeType,
+      'Content-Length': String(file.buffer.length),
+      'Content-Disposition': 'inline',
+      'Cache-Control': 'private, max-age=86400',
+    });
+    return new StreamableFile(file.buffer);
+  }
 }

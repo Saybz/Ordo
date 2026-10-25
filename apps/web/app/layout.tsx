@@ -1,9 +1,24 @@
 import type { Metadata } from 'next';
+import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
 import { Suspense, type ReactNode } from 'react';
 import { AuthProvider } from '@/components/auth-provider';
 import { LoadingScreen } from '@/components/ui/ordo-loader';
 import { ToastProvider } from '@/components/ui/toast-provider';
 import './globals.css';
+
+/** Corps UI (nav, listes, boutons) — aligné token `--font-family-sans`. */
+const inter = Inter({
+  subsets: ['latin'],
+  variable: '--font-inter',
+  display: 'swap',
+});
+
+/** Titres de page (h1) — Plus Jakarta Sans. */
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  variable: '--font-plus-jakarta',
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
   title: 'Ordo',
@@ -39,7 +54,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="fr" className="h-full antialiased">
+    <html
+      lang="fr"
+      className={`h-full antialiased ${inter.variable} ${plusJakarta.variable}`}
+    >
       <body className="flex min-h-full flex-col">
         <Suspense fallback={<LoadingScreen />}>
           <AuthProvider>

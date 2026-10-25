@@ -1,14 +1,16 @@
 import {
   boitePaths,
   type BoiteAutorisation,
+  type BoiteList,
   type BoiteReleve,
-  type BoiteStatus,
+  type BoiteSummary,
+  type UpdateBoiteRequest,
 } from '@ordo/shared-types';
 import { apiFetch } from './client';
 
-/** Adresse connectée, ou rien. Jamais le jeton. */
-export function getBoite(): Promise<BoiteStatus> {
-  return apiFetch<BoiteStatus>(boitePaths.root, { method: 'GET' });
+/** Liste des Boîtes. Jamais le jeton. */
+export function listBoites(): Promise<BoiteList> {
+  return apiFetch<BoiteList>(boitePaths.root, { method: 'GET' });
 }
 
 /** URL Google. Le navigateur y va ensuite. */
@@ -18,11 +20,24 @@ export function autoriserGmail(): Promise<BoiteAutorisation> {
   });
 }
 
-/** Relève les pièces jointes en lecture seule. */
-export function releverBoite(): Promise<BoiteReleve> {
-  return apiFetch<BoiteReleve>(boitePaths.relever, { method: 'POST' });
+/** Relève les pièces jointes d'une Boîte (lecture seule). */
+export function releverBoite(boiteId: string): Promise<BoiteReleve> {
+  return apiFetch<BoiteReleve>(boitePaths.relever(boiteId), {
+    method: 'POST',
+  });
 }
 
-export function deconnecterBoite(): Promise<void> {
-  return apiFetch<void>(boitePaths.root, { method: 'DELETE' });
+/** Lie ou détache le Folder cible (`null` = racine). */
+export function updateBoiteFolder(
+  boiteId: string,
+  body: UpdateBoiteRequest,
+): Promise<BoiteSummary> {
+  return apiFetch<BoiteSummary>(boitePaths.byId(boiteId), {
+    method: 'PATCH',
+    body,
+  });
+}
+
+export function deconnecterBoite(boiteId: string): Promise<void> {
+  return apiFetch<void>(boitePaths.byId(boiteId), { method: 'DELETE' });
 }

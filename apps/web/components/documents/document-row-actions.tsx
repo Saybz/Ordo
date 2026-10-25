@@ -1,14 +1,16 @@
 'use client';
 
 import { useMemo, useState, type FormEvent } from 'react';
-import { Copy, FolderInput, Trash2 } from 'lucide-react';
+import { Copy, FolderInput, Pencil, Trash2 } from 'lucide-react';
 import type { DocumentSummary, FolderSummary } from '@ordo/shared-types';
 import { DeleteDocumentDialog } from '@/components/documents/delete-document-dialog';
 import { Modal } from '@/components/ui/modal';
 import { RowMenu } from '@/components/ui/row-menu';
+import { useToast } from '@/components/ui/toast-provider';
 import { copyDocument, updateDocument } from '@/lib/api/documents';
 import { createFolder } from '@/lib/api/folders';
 import { buildFolderPathOptions } from '@/lib/folders-tree';
+import { tapHaptic } from '@/lib/haptic';
 
 type Mode = 'move' | 'copy';
 
@@ -48,13 +50,19 @@ type DocumentRowActionsProps = {
   folders: FolderSummary[];
   /** Recharge la liste après un déplacement, une copie, une suppression ou son annulation. */
   onChanged: () => void | Promise<void>;
+  /** Passe le titre en champ inline (liste). */
+  onRename?: () => void;
+  /** Grille : ⋯ · Liste : ⋮. */
+  ellipsis?: 'vertical' | 'horizontal';
 };
 
-/** Menu ⋮ d'un Document : déplacer / copier (un seul emplacement, ADR 004) et mettre en Corbeille. */
+/** Menu ⋮ d'un Document : renommer, déplacer / copier (ADR 004), Corbeille. */
 export function DocumentRowActions({
   doc,
   folders,
   onChanged,
+  onRename,
+  ellipsis = 'vertical',
 }: DocumentRowActionsProps) {
   const [mode, setMode] = useState<Mode | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -63,7 +71,17 @@ export function DocumentRowActions({
     <>
       <RowMenu
         label={`Actions pour ${doc.title}`}
+        ellipsis={ellipsis}
         items={[
+          ...(onRename
+            ? [
+                {
+                  label: 'Renommer',
+                  icon: <Pencil className={menuIconClass} aria-hidden />,
+                  onSelect: onRename,
+                },
+              ]
+            : []),
           {
             label: 'Déplacer vers…',
             icon: <FolderInput className={menuIconClass} aria-hidden />,
@@ -78,7 +96,7 @@ export function DocumentRowActions({
             label: 'Supprimer',
             icon: <Trash2 className={menuIconClass} aria-hidden />,
             onSelect: () => setDeleting(true),
-            tone: 'danger',
+            tone: 'danger' as const,
           },
         ]}
       />
@@ -131,6 +149,7 @@ export function DocumentLocationDialog({
   /** Après un déplacement réussi, le chemin choisi (« Impôts / 2025 »). */
   onPlaced?: (place: string) => void;
 }) {
+  const toast = useToast();
   const [created, setCreated] = useState<FolderSummary[]>([]);
   const known = useMemo(() => [...folders, ...created], [folders, created]);
   const options = useMemo(() => buildFolderPathOptions(known), [known]);
@@ -190,11 +209,20 @@ export function DocumentLocationDialog({
           ? 'Mes documents'
           : (options.find((option) => option.id === target)?.label ??
             'ce dossier');
+      tapHaptic();
       onPlaced?.(place);
+      toast({
+        message:
+          mode === 'move'
+            ? `Déplacé vers ${place}`
+            : `Copié vers ${place}`,
+      });
       onClose();
       await onDone();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erreur');
+      const message = err instanceof Error ? err.message : 'Erreur';
+      setError(message);
+      toast({ message });
     } finally {
       setPending(false);
     }

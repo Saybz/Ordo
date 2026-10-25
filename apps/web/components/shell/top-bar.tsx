@@ -1,15 +1,13 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { Menu } from 'lucide-react';
+import { useAskSubmit } from '@/components/ask/ask-inline-dock';
 import { AskHistoryField } from '@/components/ask/ask-history-field';
 import { OrdoMark } from '@/components/brand/ordo-mark';
 import { ImportButton } from '@/components/documents/import-button';
 import { mobileShellTitle } from '@/components/shell/nav-items';
-import { askContextFromPathname } from '@/lib/ask-context';
-import { askHref } from '@/lib/ask-sources';
-import { tapHaptic } from '@/lib/haptic';
 
 type TopBarProps = {
   onUploaded?: () => void;
@@ -29,20 +27,17 @@ function folderIdFromPath(pathname: string): string | undefined {
  */
 export function TopBar({ onUploaded, onOpenMenu }: TopBarProps) {
   const pathname = usePathname();
-  const router = useRouter();
+  const ask = useAskSubmit();
   const folderId = folderIdFromPath(pathname);
-  const askContext = askContextFromPathname(pathname);
   const shellTitle = mobileShellTitle(pathname);
   const [question, setQuestion] = useState('');
   const onAskPage = pathname === '/demander';
 
   function onAsk(event: FormEvent) {
     event.preventDefault();
-    const href = askHref(question, askContext);
-    if (!href) return;
-    tapHaptic();
+    if (question.trim().length < 2) return;
+    ask(question);
     setQuestion('');
-    router.push(href);
   }
 
   return (
@@ -78,11 +73,8 @@ export function TopBar({ onUploaded, onOpenMenu }: TopBarProps) {
           value={question}
           onChange={setQuestion}
           onPick={(picked) => {
-            const href = askHref(picked, askContext);
-            if (!href) return;
-            tapHaptic();
+            ask(picked);
             setQuestion('');
-            router.push(href);
           }}
           placeholder="Demander à Ordo…"
           label="Demander à Ordo"

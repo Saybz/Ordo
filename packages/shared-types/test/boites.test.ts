@@ -6,5 +6,6 @@ test('boite paths stay stable for web and API', () => {
   assert.equal(boitePaths.root, 'boites');
   assert.equal(boitePaths.gmailAutoriser, 'boites/gmail/autoriser');
   assert.equal(boitePaths.gmailRetour, 'boites/gmail/retour');
-  assert.equal(boitePaths.relever, 'boites/relever');
+  assert.equal(boitePaths.byId('b1'), 'boites/b1');
+  assert.equal(boitePaths.relever('b1'), 'boites/b1/relever');
 });

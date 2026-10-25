@@ -19,7 +19,17 @@ type DemarcheRow = {
   dueOn: Date | null;
   state: DemarcheState;
   updatedAt: Date;
+  documentCount: number;
 };
+
+/** Compte les Documents liés hors Corbeille. */
+const activeDocumentCount = {
+  select: {
+    documents: {
+      where: { document: { deletedAt: null } },
+    },
+  },
+} as const;
 
 @Injectable()
 export class DemarchesService {
@@ -39,7 +49,7 @@ export class DemarchesService {
         dueOn: toDueDate(dto.dueOn),
       },
     });
-    return this.toSummary(demarche);
+    return this.toSummary({ ...demarche, documentCount: 0 });
   }
 
   async list(ownerId: string): Promise<DemarcheSummary[]> {
@@ -51,12 +61,22 @@ export class DemarchesService {
         dueOn: true,
         state: true,
         updatedAt: true,
+        _count: activeDocumentCount,
       },
     });
     return demarches
       .slice()
       .sort(compareDemarches)
-      .map((d) => this.toSummary(d));
+      .map((d) =>
+        this.toSummary({
+          id: d.id,
+          name: d.name,
+          dueOn: d.dueOn,
+          state: d.state,
+          updatedAt: d.updatedAt,
+          documentCount: d._count.documents,
+        }),
+      );
   }
 
   async get(ownerId: string, demarcheId: string): Promise<DemarcheDetail> {
@@ -109,7 +129,14 @@ export class DemarchesService {
     );
 
     return {
-      ...this.toSummary(demarche),
+      ...this.toSummary({
+        id: demarche.id,
+        name: demarche.name,
+        dueOn: demarche.dueOn,
+        state: demarche.state,
+        updatedAt: demarche.updatedAt,
+        documentCount: documents.length,
+      }),
       documents,
       alertes,
     };
@@ -145,7 +172,10 @@ export class DemarchesService {
       where: { id: demarcheId },
       data,
     });
-    return this.toSummary(updated);
+    return this.toSummary({
+      ...updated,
+      documentCount: demarche.documentCount,
+    });
   }
 
   /** Supprime la Démarche et ses liens. Aucun Document n'est touché. */
@@ -216,12 +246,20 @@ export class DemarchesService {
         dueOn: true,
         state: true,
         updatedAt: true,
+        _count: activeDocumentCount,
       },
     });
     if (!demarche) {
       throw new NotFoundException('Demarche not found');
     }
-    return demarche;
+    return {
+      id: demarche.id,
+      name: demarche.name,
+      dueOn: demarche.dueOn,
+      state: demarche.state,
+      updatedAt: demarche.updatedAt,
+      documentCount: demarche._count.documents,
+    };
   }
 
   private async requireOwnedActiveDocument(
@@ -244,12 +282,16 @@ export class DemarchesService {
       dueOn: demarche.dueOn ? isoDate(demarche.dueOn) : null,
       state: demarche.state,
       updatedAt: demarche.updatedAt.toISOString(),
+      documentCount: demarche.documentCount,
     };
   }
 }
 
 /** En cours d'abord, date la plus proche, puis sans date par nom ; terminées par nom. */
-function compareDemarches(a: DemarcheRow, b: DemarcheRow): number {
+function compareDemarches(
+  a: Pick<DemarcheRow, 'name' | 'dueOn' | 'state'>,
+  b: Pick<DemarcheRow, 'name' | 'dueOn' | 'state'>,
+): number {
   if (a.state !== b.state) {
     return a.state === 'en_cours' ? -1 : 1;
   }

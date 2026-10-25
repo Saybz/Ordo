@@ -11,6 +11,8 @@ import {
   Star,
   Trash2,
 } from 'lucide-react';
+import { InlineRename } from '@/components/ui/inline-rename';
+import { RowMenu } from '@/components/ui/row-menu';
 import {
   documentPaths,
   type AlerteSummary,
@@ -94,6 +96,7 @@ export default function DocumentDetailPage() {
   const toast = useToast();
   const refreshBadge = useRefreshShellBadge();
   const [deleting, setDeleting] = useState(false);
+  const [renamingTitle, setRenamingTitle] = useState(false);
   const [doc, setDoc] = useState<DocumentDetail | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [error, setError] = useState<string | null>(null);
@@ -197,9 +200,10 @@ export default function DocumentDetailPage() {
       tapHaptic();
       if (place) toast({ message: `Rangé dans ${place}` });
     } catch (err) {
-      setRangementError(
-        err instanceof Error ? err.message : 'Impossible de ranger',
-      );
+      const message =
+        err instanceof Error ? err.message : 'Impossible de ranger';
+      setRangementError(message);
+      toast({ message });
     } finally {
       setRangementPending(false);
     }
@@ -213,11 +217,12 @@ export default function DocumentDetailPage() {
       setDoc(await ecarterRangement(id));
       tapHaptic();
     } catch (err) {
-      setRangementError(
+      const message =
         err instanceof Error
           ? err.message
-          : 'Impossible de le laisser dans Mes documents',
-      );
+          : 'Impossible de le laisser dans Mes documents';
+      setRangementError(message);
+      toast({ message });
     } finally {
       setRangementPending(false);
     }
@@ -384,11 +389,35 @@ export default function DocumentDetailPage() {
                 ← Documents
               </Link>
             </p>
-            <div className="mt-1 flex items-center gap-3">
-              <h1 className="min-w-0 flex-1 truncate text-lg font-semibold text-[var(--text-primary)] md:text-xl">
-                {doc.title}
+            <div className="mt-1 flex items-center gap-2 md:gap-3">
+              <h1 className="min-w-0 flex-1 text-lg font-semibold text-[var(--text-primary)] md:text-xl">
+                <InlineRename
+                  value={doc.title}
+                  editing={renamingTitle}
+                  onStart={() => setRenamingTitle(true)}
+                  onCancel={() => setRenamingTitle(false)}
+                  onSave={async (title) => {
+                    if (!id) return;
+                    const updated = await updateDocument(id, { title });
+                    setDoc((prev) =>
+                      prev
+                        ? {
+                            ...prev,
+                            title: updated.title,
+                            updatedAt: updated.updatedAt,
+                          }
+                        : prev,
+                    );
+                    tapHaptic();
+                    setRenamingTitle(false);
+                  }}
+                  displayClassName="text-lg font-semibold text-[var(--text-primary)] md:text-xl"
+                  renameLabel="Renommer le document"
+                  showIcon={!renamingTitle}
+                />
               </h1>
-              <div className="flex shrink-0 gap-2">
+              {/* Desktop : trois icônes. Mobile : un ⋮ pour laisser le titre respirer. */}
+              <div className="hidden shrink-0 gap-2 md:flex">
                 <DeskButton
                   label={
                     doc.favori ? 'Retirer des favoris' : 'Ajouter aux favoris'
@@ -423,6 +452,53 @@ export default function DocumentDetailPage() {
                 >
                   <Trash2 aria-hidden className="h-5 w-5" strokeWidth={1.75} />
                 </DeskButton>
+              </div>
+              <div className="shrink-0 md:hidden">
+                <RowMenu
+                  label={`Actions pour ${doc.title}`}
+                  items={[
+                    {
+                      label: doc.favori
+                        ? 'Retirer des favoris'
+                        : 'Ajouter aux favoris',
+                      icon: (
+                        <Star
+                          className={
+                            doc.favori
+                              ? 'h-4 w-4 shrink-0 fill-[var(--status-warning-accent)] text-[var(--status-warning-accent)]'
+                              : 'h-4 w-4 shrink-0'
+                          }
+                          strokeWidth={1.75}
+                          aria-hidden
+                        />
+                      ),
+                      onSelect: () => void onToggleFavori(),
+                    },
+                    {
+                      label: 'Télécharger',
+                      icon: (
+                        <Download
+                          className="h-4 w-4 shrink-0"
+                          strokeWidth={1.75}
+                          aria-hidden
+                        />
+                      ),
+                      onSelect: () => void onDownload(),
+                    },
+                    {
+                      label: 'Supprimer',
+                      icon: (
+                        <Trash2
+                          className="h-4 w-4 shrink-0"
+                          strokeWidth={1.75}
+                          aria-hidden
+                        />
+                      ),
+                      onSelect: () => setDeleting(true),
+                      tone: 'danger',
+                    },
+                  ]}
+                />
               </div>
             </div>
           </div>
@@ -526,24 +602,49 @@ export default function DocumentDetailPage() {
                 onDismiss={() => void onDismissRangement()}
               />
             ) : null}
-            <div className="flex flex-wrap gap-2">
+
+            {/* Mobile / tablette : En bref avant les actions métier. Desktop xl : colonne. */}
+            {doc.notice ? (
+              <aside className="xl:hidden">
+                <DocumentNoticeBand
+                  documentId={doc.id}
+                  notice={doc.notice}
+                  ignoringFactId={ignoringFactId}
+                  onIgnore={(factId) => void onIgnoreFact(factId)}
+                  ignoreError={ignoreError}
+                  onRedescribe={() => void onRedescribe()}
+                  redescribePending={redescribePending}
+                  redescribeError={redescribeError}
+                />
+              </aside>
+            ) : null}
+
+            <div
+              role="group"
+              aria-label="Actions sur ce document"
+              className="flex flex-col gap-2 sm:flex-row sm:flex-wrap"
+            >
               <button
                 type="button"
                 onClick={() => setDemarcheOpen(true)}
-                className="inline-flex h-10 w-fit cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]"
+                className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] sm:w-auto"
               >
-                <Flag aria-hidden className="h-4 w-4" strokeWidth={1.75} />
+                <Flag
+                  aria-hidden
+                  className="h-4 w-4 shrink-0"
+                  strokeWidth={1.75}
+                />
                 Ajouter à une Démarche…
               </button>
               {doc.readingStatus === 'pret' && doc.notice ? (
                 <button
                   type="button"
                   onClick={() => setCompareOpen(true)}
-                  className="inline-flex h-10 w-fit cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]"
+                  className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] sm:w-auto"
                 >
                   <GitCompare
                     aria-hidden
-                    className="h-4 w-4"
+                    className="h-4 w-4 shrink-0"
                     strokeWidth={1.75}
                   />
                   Comparer avec…
@@ -567,7 +668,7 @@ export default function DocumentDetailPage() {
                 />
               </Suspense>
               {doc.notice ? (
-                <aside className="order-first xl:sticky xl:top-16 xl:order-none xl:self-start">
+                <aside className="hidden xl:sticky xl:top-16 xl:block xl:self-start">
                   <DocumentNoticeBand
                     documentId={doc.id}
                     notice={doc.notice}

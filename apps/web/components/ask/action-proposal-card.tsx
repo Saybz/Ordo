@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { AskActionCandidate, AskProposeAction } from '@ordo/shared-types';
 import { OrdoMark } from '@/components/brand/ordo-mark';
+import { useToast } from '@/components/ui/toast-provider';
 import { confirmAsk } from '@/lib/api/ask';
 
 type ActionProposalCardProps = {
@@ -20,6 +21,7 @@ export function ActionProposalCard({
   onDone,
   onCancel,
 }: ActionProposalCardProps) {
+  const toast = useToast();
   const [pickedId, setPickedId] = useState<string | null>(
     proposal.target?.documentId ?? null,
   );
@@ -53,11 +55,12 @@ export function ActionProposalCard({
       });
       onDone(done.href, done.message);
     } catch (err) {
-      setError(
+      const message =
         err instanceof Error
           ? err.message
-          : 'Impossible de confirmer. Relancez la demande.',
-      );
+          : 'Impossible de confirmer. Relancez la demande.';
+      setError(message);
+      toast({ message });
       setBusy(false);
     }
   }

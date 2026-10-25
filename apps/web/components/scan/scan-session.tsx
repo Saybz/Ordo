@@ -1,9 +1,11 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Camera, GripVertical, ImagePlus, Trash2, Upload } from 'lucide-react';
 import { ImportRangementDialog } from '@/components/documents/import-rangement-dialog';
 import { ScanCrop } from '@/components/scan/scan-crop';
+import { useToast } from '@/components/ui/toast-provider';
 import { uploadDocument } from '@/lib/api/documents';
 import { tapHaptic } from '@/lib/haptic';
 import { assembleScanPdf } from '@/lib/scan/assemble-pdf';
@@ -67,6 +69,8 @@ export function ScanSession({
   onUploaded,
   onDone,
 }: ScanSessionProps) {
+  const router = useRouter();
+  const toast = useToast();
   const cameraRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
   const [pages, setPages] = useState<ScanPage[]>([]);
@@ -153,10 +157,20 @@ export function ScanSession({
       if (proposeOnUpload && !folderId) {
         setProposedId(created.id);
       } else {
+        toast({
+          message: `« ${created.title} » importé`,
+          action: {
+            label: 'Ouvrir',
+            onSelect: () => router.push(`/documents/${created.id}`),
+          },
+        });
         onDone?.();
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Import impossible.');
+      const message =
+        err instanceof Error ? err.message : 'Import impossible.';
+      setError(message);
+      toast({ message });
     } finally {
       setBusy(false);
     }

@@ -45,6 +45,8 @@ import {
 import { documentLocationLabel } from '@/lib/folders-tree';
 import { useWhen } from '@/lib/use-when';
 import { DemarcheDetailSkeleton } from '@/components/ui/skeleton';
+import { useToast } from '@/components/ui/toast-provider';
+import { warnHaptic } from '@/lib/haptic';
 
 const menuIconClass = 'h-4 w-4 shrink-0';
 
@@ -126,6 +128,7 @@ function DemarcheBody({
   onDetailChange: (detail: DemarcheDetail) => void;
 }) {
   const router = useRouter();
+  const toast = useToast();
   const refreshShell = useRefreshShellBadge();
   const [actionError, setActionError] = useState<string | null>(null);
   const [pendingState, setPendingState] = useState(false);
@@ -309,10 +312,19 @@ function DemarcheBody({
           documentSubtitle={(doc) =>
             documentLocationLabel(folders, doc.folderId)
           }
-          renderDocumentActions={(doc) => (
+          onRenamed={async () => {
+            onDetailChange(await getDemarche(detail.id));
+          }}
+          renderDocumentActions={(doc, { startRename, ellipsis }) => (
             <RowMenu
               label={`Actions pour ${doc.title}`}
+              ellipsis={ellipsis}
               items={[
+                {
+                  label: 'Renommer',
+                  icon: <Pencil className={menuIconClass} aria-hidden />,
+                  onSelect: startRename,
+                },
                 {
                   label: 'Retirer de la démarche',
                   icon: <Trash2 className={menuIconClass} aria-hidden />,
@@ -361,7 +373,10 @@ function DemarcheBody({
         name={detail.name}
         onClose={() => setDialog(null)}
         onConfirm={async () => {
+          const name = detail.name;
           await deleteDemarche(detail.id);
+          warnHaptic();
+          toast({ message: `Démarche « ${name} » supprimée` });
           refreshShell();
           router.push('/demarches');
         }}

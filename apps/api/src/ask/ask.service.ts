@@ -20,6 +20,8 @@ import { keepRelevantExcerpts } from './relevant-excerpts';
 
 const MAX_SOURCES = 6;
 const MAX_EXCERPT_CHARS = 400;
+/** Sur une fiche ouverte : assez de texte pour répondre au contenu (pas seulement le début). */
+const SCOPED_EXCERPT_CHARS = 2000;
 /** Au-delà, la page n'est pas assez proche : on ne force pas six voisins pour « gazoduc ». */
 const MAX_EMBEDDING_DISTANCE = 0.5;
 const HEADLINE_OPTIONS = `MaxFragments=1, MaxWords=25, MinWords=8, StartSel="${askHighlightMarks.start}", StopSel="${askHighlightMarks.end}"`;
@@ -46,18 +48,50 @@ export class AskService {
     private readonly embeddings: PageEmbeddingsService | null = null,
   ) {}
 
-  async ask(ownerId: string, rawQuestion: string): Promise<AskResponse> {
+  async ask(
+    ownerId: string,
+    rawQuestion: string,
+    options?: { documentId?: string },
+  ): Promise<AskResponse> {
     const question = rawQuestion.trim();
+    const documentId = options?.documentId?.trim() || undefined;
     const prefixQuery = toAskTerms(question);
-    if (!prefixQuery) {
+    if (!prefixQuery && !documentId) {
       throw new BadRequestException('question must contain a word');
     }
 
-    const byWords = await this.findSources(ownerId, question, prefixQuery);
-    const sources =
-      byWords.length > 0
-        ? byWords
-        : await this.findByMeaning(ownerId, question);
+    let sources: AskSource[];
+    if (documentId) {
+      // Fiche ouverte : pages du Document, extraits longs (le headline 400 car.
+      // coupe souvent la section utile — expérience, agence, etc.).
+      sources = await this.findDocumentPages(
+        ownerId,
+        documentId,
+        SCOPED_EXCERPT_CHARS,
+      );
+      if (prefixQuery && sources.length > 1) {
+        const ranked = await this.findSources(
+          ownerId,
+          question,
+          prefixQuery,
+          documentId,
+        );
+        if (ranked.length > 0) {
+          const order = new Map(ranked.map((s, i) => [s.page, i]));
+          sources = [...sources].sort(
+            (a, b) => (order.get(a.page) ?? 99) - (order.get(b.page) ?? 99),
+          );
+        }
+      }
+    } else {
+      const byWords = prefixQuery
+        ? await this.findSources(ownerId, question, prefixQuery)
+        : [];
+      sources =
+        byWords.length > 0
+          ? byWords
+          : await this.findByMeaning(ownerId, question);
+    }
     if (sources.length === 0) {
       return { answer: ASK_NOTHING_FOUND, sources: [] };
     }
@@ -85,9 +119,13 @@ export class AskService {
     ownerId: string,
     question: string,
     prefixQuery: string,
+    documentId?: string,
   ): Promise<AskSource[]> {
     // L'extrait est calculé deux fois : `ordo_fr` réduit « préavis » à « préavi »,
     // que le préfixe `préavis:*` ne surligne pas ; `ordo_simple` garde le mot entier.
+    const scope = documentId
+      ? Prisma.sql`AND d.id = ${documentId}`
+      : Prisma.empty;
     const rows = await this.prisma.$queryRaw<ExcerptRow[]>(Prisma.sql`
       WITH RECURSIVE q AS (
         SELECT websearch_to_tsquery('ordo_fr', ${question}) AS fr,
@@ -102,6 +140,7 @@ export class AskService {
         WHERE d."ownerId" = ${ownerId}
           AND d."deletedAt" IS NULL
           AND p."searchVector" @@ (q.fr || q.simple)
+          ${scope}
         ORDER BY rank DESC, p.page
         LIMIT ${MAX_SOURCES}
       ),
@@ -141,13 +180,14 @@ export class AskService {
   private async findByMeaning(
     ownerId: string,
     question: string,
+    documentId?: string,
   ): Promise<AskSource[]> {
     if (!this.embeddings) return [];
     try {
       await this.embeddings.embedMissing(ownerId);
       const vector = await this.embeddings.embedQuery(question);
       if (!vector) return [];
-      return await this.findNearest(ownerId, vector);
+      return await this.findNearest(ownerId, vector, documentId);
     } catch (error) {
       this.logger.warn(
         `Ask embeddings unavailable: ${error instanceof Error ? error.constructor.name : 'Error'}`,
@@ -159,7 +199,11 @@ export class AskService {
   private async findNearest(
     ownerId: string,
     vector: string,
+    documentId?: string,
   ): Promise<AskSource[]> {
+    const scope = documentId
+      ? Prisma.sql`AND d.id = ${documentId}`
+      : Prisma.empty;
     // `left(..., 400)` : constante du code. WITH RECURSIVE obligatoire pour folder_path.
     const rows = await this.prisma.$queryRaw<ExcerptRow[]>(Prisma.sql`
       WITH RECURSIVE hits AS (
@@ -172,6 +216,7 @@ export class AskService {
           AND d."deletedAt" IS NULL
           AND p.embedding IS NOT NULL
           AND (p.embedding <=> ${vector}::vector) < ${MAX_EMBEDDING_DISTANCE}
+          ${scope}
         ORDER BY distance, p.page
         LIMIT ${MAX_SOURCES}
       ),
@@ -197,7 +242,51 @@ export class AskService {
     return rows.map((row) => this.toSource(row));
   }
 
-  private toSource(row: ExcerptRow): AskSource {
+  /**
+   * Pages du Document ouvert, pour répondre au contenu de la fiche.
+   * `maxChars` plus large qu’un headline de recherche bibliothèque.
+   */
+  private async findDocumentPages(
+    ownerId: string,
+    documentId: string,
+    maxChars: number = SCOPED_EXCERPT_CHARS,
+  ): Promise<AskSource[]> {
+    const rows = await this.prisma.$queryRaw<ExcerptRow[]>(Prisma.sql`
+      WITH RECURSIVE hits AS (
+        SELECT d.id AS "documentId", d.title, d."folderId", p.page,
+          left(p.text, ${maxChars}::int) AS excerpt
+        FROM "DocumentPage" p
+        JOIN "Document" d ON d.id = p."documentId"
+        WHERE d."ownerId" = ${ownerId}
+          AND d."deletedAt" IS NULL
+          AND d.id = ${documentId}
+          AND length(trim(p.text)) > 0
+        ORDER BY p.page
+        LIMIT ${MAX_SOURCES}
+      ),
+      folder_path AS (
+        SELECT h."documentId", f."parentId", f.name::text AS location, 1 AS depth
+        FROM hits h
+        JOIN "Folder" f ON f.id = h."folderId" AND f."ownerId" = ${ownerId}
+        UNION ALL
+        SELECT folder_path."documentId", f."parentId",
+          f.name || ' / ' || folder_path.location, folder_path.depth + 1
+        FROM folder_path
+        JOIN "Folder" f ON f.id = folder_path."parentId" AND f."ownerId" = ${ownerId}
+        WHERE folder_path.depth < 20
+      )
+      SELECT h."documentId", h.title, h.page, h.excerpt,
+        (SELECT location FROM folder_path
+          WHERE folder_path."documentId" = h."documentId"
+            AND folder_path."parentId" IS NULL
+          LIMIT 1) AS location
+      FROM hits h
+      ORDER BY h.page
+    `);
+    return rows.map((row) => this.toSource(row, maxChars));
+  }
+
+  private toSource(row: ExcerptRow, maxChars = MAX_EXCERPT_CHARS): AskSource {
     return {
       documentId: row.documentId,
       title: row.title,
@@ -206,7 +295,7 @@ export class AskService {
       excerpt: (row.excerpt ?? '')
         .replace(/\s+/g, ' ')
         .trim()
-        .slice(0, MAX_EXCERPT_CHARS),
+        .slice(0, maxChars),
     };
   }
 }

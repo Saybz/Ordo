@@ -1,4 +1,11 @@
-import { IsBoolean, IsOptional, IsString, ValidateIf } from 'class-validator';
+import {
+  IsBoolean,
+  IsOptional,
+  IsString,
+  MaxLength,
+  MinLength,
+  ValidateIf,
+} from 'class-validator';
 import type { UpdateDocumentRequest } from '@ordo/shared-types';
 
 export class UpdateDocumentDto implements UpdateDocumentRequest {
@@ -10,4 +17,10 @@ export class UpdateDocumentDto implements UpdateDocumentRequest {
   @ValidateIf((_, value) => value !== undefined && value !== null)
   @IsString()
   folderId?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(200)
+  title?: string;
 }

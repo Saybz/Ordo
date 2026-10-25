@@ -8,7 +8,7 @@ type OrdoMarkSvgProps = {
   className?: string;
   /**
    * `static` : traits figés.
-   * `loader` : centre → anneau (chargeur pages).
+   * `loader` : inverse de Demander — traits épais au centre → anneau → amincissement → fade.
    * `ask` : traits de l’anneau → centre + recharge sur l’anneau (Demander ouvert).
    */
   variant?: 'static' | 'loader' | 'ask';
@@ -16,8 +16,8 @@ type OrdoMarkSvgProps = {
   height?: number;
 };
 
-/** Indices de l’anneau (16) animés pour Demander — espacés d’environ 120°. */
-const ASK_RING_SLOTS = [0, 5, 10] as const;
+/** Indices de l’anneau (16) animés — espacés d’environ 120° (Demander + chargeur). */
+const RING_SLOTS = [0, 5, 10] as const;
 
 /**
  * Signe Ordo en SVG : anneau de 16 traits (longs / courts) + 3 traits centraux.
@@ -31,12 +31,7 @@ export function OrdoMarkSvg({
 }: OrdoMarkSvgProps) {
   const isLoader = variant === 'loader';
   const isAsk = variant === 'ask';
-  /**
-   * Centre figé : même position que le départ du chargeur.
-   * Chargeur : part de là puis rejoint l’anneau.
-   */
   const travelY = -14;
-  const travelDelay = 1.8 / ORDO_MARK_TRAVEL;
 
   return (
     <svg
@@ -54,12 +49,13 @@ export function OrdoMarkSvg({
           const y = long ? -42 : -39;
           const w = long ? 3.4 : 2.8;
           const h = long ? 13 : 9;
-          const askSlot = isAsk
-            ? (ASK_RING_SLOTS as readonly number[]).indexOf(i)
-            : -1;
+          const ringSlot =
+            isAsk || isLoader
+              ? (RING_SLOTS as readonly number[]).indexOf(i)
+              : -1;
 
-          if (askSlot >= 0) {
-            const delay = `${askSlot * 0.8}s`;
+          if (ringSlot >= 0 && isAsk) {
+            const delay = `${ringSlot * 0.8}s`;
             return (
               <g key={`o-${i}`} transform={`rotate(${angle})`}>
                 <g
@@ -77,6 +73,27 @@ export function OrdoMarkSvg({
                 </g>
                 <g
                   className="ordo-ask-mark__ring-runner"
+                  style={{ animationDelay: delay }}
+                >
+                  <rect
+                    fill="currentColor"
+                    x={x}
+                    y={y}
+                    width={w}
+                    height={h}
+                    rx={1.2}
+                  />
+                </g>
+              </g>
+            );
+          }
+
+          if (ringSlot >= 0 && isLoader) {
+            const delay = `${ringSlot * 0.8}s`;
+            return (
+              <g key={`o-${i}`} transform={`rotate(${angle})`}>
+                <g
+                  className="ordo-loader__ring-runner"
                   style={{ animationDelay: delay }}
                 >
                   <rect
@@ -112,20 +129,14 @@ export function OrdoMarkSvg({
             </g>
           );
         })}
-        {/* Demander ouvert : pas de hub fixe — seuls les runners vont au centre. */}
-        {!isAsk
+        {/* Logo statique : 3 traits au centre. Demander / chargeur : uniquement les runners. */}
+        {variant === 'static'
           ? Array.from({ length: ORDO_MARK_TRAVEL }, (_, i) => {
               const angle = (360 / ORDO_MARK_TRAVEL) * i;
               return (
                 <g key={`t-${i}`} transform={`rotate(${angle})`}>
                   <rect
-                    className={isLoader ? 'ordo-loader__travel' : undefined}
-                    fill={isLoader ? undefined : 'currentColor'}
-                    style={
-                      isLoader
-                        ? { animationDelay: `${i * travelDelay}s` }
-                        : undefined
-                    }
+                    fill="currentColor"
                     x={-3.6}
                     y={travelY}
                     width={7.2}
