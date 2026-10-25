@@ -1,16 +1,14 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 
 export type LibraryLayout = 'list' | 'grid';
 
 const STORAGE_KEY = 'ordo.library.layout';
+const CHANGE_EVENT = 'ordo-library-layout';
 
 /** Mémoire de session : survit au remount dossier (`key={id}`). */
 let memory: LibraryLayout | null = null;
-
-/** Après le premier mount client : les remounts peuvent lire memory sans mismatch SSR. */
-let clientReady = false;
 
 function readStored(): LibraryLayout {
   if (memory === 'grid' || memory === 'list') return memory;
@@ -35,26 +33,33 @@ function writeStored(next: LibraryLayout) {
   }
 }
 
+function subscribe(onStoreChange: () => void): () => void {
+  const onChange = () => onStoreChange();
+  window.addEventListener(CHANGE_EVENT, onChange);
+  window.addEventListener('storage', onChange);
+  return () => {
+    window.removeEventListener(CHANGE_EVENT, onChange);
+    window.removeEventListener('storage', onChange);
+  };
+}
+
 /**
  * Préférence liste / grille, partagée Mes documents ↔ dossiers.
- * Premier rendu = `'list'` (SSR = hydrate). Puis storage / mémoire.
+ * SSR / hydrate = `'list'` ; ensuite storage via `useSyncExternalStore`.
  */
 export function useLibraryLayout(): [
   LibraryLayout,
   (next: LibraryLayout) => void,
 ] {
-  const [layout, setLayoutState] = useState<LibraryLayout>(() =>
-    clientReady ? readStored() : 'list',
+  const layout = useSyncExternalStore(
+    subscribe,
+    readStored,
+    (): LibraryLayout => 'list',
   );
-
-  useEffect(() => {
-    clientReady = true;
-    setLayoutState(readStored());
-  }, []);
 
   const setLayout = useCallback((next: LibraryLayout) => {
     writeStored(next);
-    setLayoutState(next);
+    window.dispatchEvent(new Event(CHANGE_EVENT));
   }, []);
 
   return [layout, setLayout];
