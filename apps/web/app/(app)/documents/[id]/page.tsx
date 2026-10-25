@@ -590,7 +590,10 @@ export default function DocumentDetailPage() {
             <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-[var(--text-tertiary)]">
               {doc.title.trim() === doc.originalFilename.trim() ? (
                 <>
-                  <span className="min-w-0 truncate" title={doc.originalFilename}>
+                  <span
+                    className="min-w-0 truncate"
+                    title={doc.originalFilename}
+                  >
                     {doc.originalFilename}
                   </span>
                   <span aria-hidden>·</span>

@@ -1,6 +1,5 @@
 const FILE_EXT = /\.(pdf|png|jpe?g|webp)$/i;
-const UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Longue chaîne surtout alphanumérique (hash MinIO / id scan). */
 const MACHINE_TOKEN = /^[A-Za-z0-9._-]{24,}$/;
 
