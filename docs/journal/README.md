@@ -116,6 +116,8 @@ Les phases sont définies dans [`phases.mjs`](./phases.mjs) (miroir Notion : une
 | [053-boite-multi-folder.md](./053-boite-multi-folder.md)           | Plusieurs Boîtes Gmail + dossier cible par adresse                           | polish hors ticket                                   |
 | [054-demarche-list-card.md](./054-demarche-list-card.md)           | Liste Démarches : catégories, docs, colonnes, ⋮ + ajout multi                | polish hors ticket                                   |
 | [055-shell-home-boite-polish.md](./055-shell-home-boite-polish.md) | Sidebar scroll Démarches, survols accueil, erreur Boîte adoucie              | polish hors ticket                                   |
+| [056-titre-propose-notice.md](./056-titre-propose-notice.md)       | Titre proposé après Notice + en-tête fiche truncaté                          | polish hors ticket                                   |
+| [057-fiche-fil-ariane.md](./057-fiche-fil-ariane.md)               | Fil d’Ariane Folders sur la fiche Document                                   | polish hors ticket                                   |
 
 ## Template
 

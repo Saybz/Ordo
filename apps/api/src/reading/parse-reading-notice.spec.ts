@@ -7,6 +7,7 @@ describe('parseReadingNotice', () => {
     expect(parseReadingNotice('aucune', pages)).toEqual({
       replace: true,
       notice: null,
+      proposedTitle: null,
     });
   });
 
@@ -41,7 +42,35 @@ describe('parseReadingNotice', () => {
           { label: 'Déjà réglé', value: '0 euro', page: 2 },
         ],
       },
+      proposedTitle: null,
     });
+  });
+
+  it('keeps a proposed title and strips a file extension', () => {
+    const raw = [
+      'type | Facture',
+      'titre | Facture EDF mars 2025.pdf',
+      'résumé | Facture EDF pour mars 2025.',
+    ].join('\n');
+    expect(parseReadingNotice(raw, pages)).toEqual({
+      replace: true,
+      notice: {
+        type: 'Facture',
+        summary: 'Facture EDF pour mars 2025.',
+        facts: [],
+      },
+      proposedTitle: 'Facture EDF mars 2025',
+    });
+  });
+
+  it('truncates a proposed title longer than 80 characters', () => {
+    const long = 'A'.repeat(100);
+    const raw = `type | Avis\ntitre | ${long}\nrésumé | Un avis administratif.`;
+    const parsed = parseReadingNotice(raw, pages);
+    expect(parsed.replace).toBe(true);
+    if (parsed.replace) {
+      expect(parsed.proposedTitle).toHaveLength(80);
+    }
   });
 
   it('splits fields glued on one line by the model', () => {
@@ -57,6 +86,7 @@ describe('parseReadingNotice', () => {
           { label: 'Émetteur', value: 'EDF', page: 2 },
         ],
       },
+      proposedTitle: null,
     });
   });
 
@@ -72,6 +102,7 @@ describe('parseReadingNotice', () => {
         summary: 'La mairie demande de renouveler l’attestation.',
         facts: [],
       },
+      proposedTitle: null,
     });
 
     const dropped = parseReadingNotice(
