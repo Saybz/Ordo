@@ -16,7 +16,7 @@ Livré (`dev`) :
 - **Corbeille** : suppression d'un Document ou d'un Folder, restauration pendant 30 jours, puis destruction par un job d'ops (ADR 003).
 - **Comparaison** : deux Documents prêts avec Notice, écarts cités par page, lecture ponctuelle sans enregistrement.
 - **Démarche** : objectif nommé qui lie des Documents sans les ranger (ADR 005). Navigation (sidebar, rail, `/demarches`), page, ajout depuis la fiche ou depuis la page.
-- **Boîte** : menu du compte, `/boite`. Connexion Gmail en lecture seule (ADR 006). Le jeton est chiffré dans l'API ; le web ne voit que l'adresse. **Relever les pièces jointes** (`POST /boites/relever`) dépose PDF/images à la racine, Non lus, pastille « Mail » ; les messages déjà vus sont mémorisés dans Ordo.
+- **Boîte** : menu du compte, `/boite`. Plusieurs Gmail en lecture seule (ADR 006). Le jeton est chiffré dans l'API ; le web voit l'adresse et le Folder cible (ou racine). **Relever** (`POST /boites/:id/relever`) dépose PDF/images dans ce Folder (sinon racine), Non lus, pastille « Mail » ; messages déjà vus mémorisés **par Boîte**.
 - **Scanner** : PWA installable ; depuis **Importer** → **Scanner** (`/scanner`) : photos (caméra ou galerie) → recadrage manuel → PDF multipage → `POST /documents` (`source: manuel`), Non lu. **Importer** → **Fichier** garde le sélecteur PDF/image. Pas de détection de bords ni d’offline ([#85](https://github.com/Saybz/Ordo/issues/85)).
 - **Responsive** : ordinateur, tablette (rail), mobile (onglets + tiroir) — `docs/design/responsive.md`.
 

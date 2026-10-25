@@ -89,7 +89,10 @@ export function ImportRangementDialog({
       confirmPlaced(place);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Impossible de ranger');
+      const message =
+        err instanceof Error ? err.message : 'Impossible de ranger';
+      setError(message);
+      toast({ message });
       setPending(false);
     }
   }
@@ -106,11 +109,12 @@ export function ImportRangementDialog({
       tapHaptic();
       onClose();
     } catch (err) {
-      setError(
+      const message =
         err instanceof Error
           ? err.message
-          : 'Impossible de le laisser dans Mes documents',
-      );
+          : 'Impossible de le laisser dans Mes documents';
+      setError(message);
+      toast({ message });
       setPending(false);
     }
   }

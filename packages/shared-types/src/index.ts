@@ -90,11 +90,22 @@ export type AskProposeAction = {
   documents?: AskActionCandidate[];
 };
 
+/** Piste d’action proche du sens de la question (pas encore confirmée). */
+export type AskProposeSuggestion = {
+  action: AskActionKind;
+  /** Libellé du bouton. */
+  label: string;
+  /** Reformulation à renvoyer à `propose`. */
+  question: string;
+};
+
 /** Pas assez d'info pour agir : message clair, pas d'effet de bord. */
 export type AskProposeClarify = {
   kind: 'clarify';
   message: string;
   action?: AskActionKind;
+  /** Alternatives proches si la question n’a pas matché net. */
+  suggestions?: AskProposeSuggestion[];
 };
 
 export type AskProposeResponse =
@@ -193,6 +204,8 @@ export const documentPaths = {
   download: (id: string) => `documents/${id}/download`,
   /** Octets du fichier via session (pas d’URL MinIO côté navigateur). */
   fichier: (id: string) => `documents/${id}/fichier`,
+  /** Miniature JPEG page 1 / image — session, pas MinIO. */
+  apercu: (id: string) => `documents/${id}/apercu`,
   copy: (id: string) => `documents/${id}/copy`,
   aVerifier: 'documents/a-verifier',
   nonLus: 'documents/non-lus',
@@ -362,6 +375,8 @@ export type DocumentDownloadResponse = {
 export type UpdateDocumentRequest = {
   favori?: boolean;
   folderId?: string | null;
+  /** Titre affiché (pas le nom de fichier d’origine). */
+  title?: string;
 };
 
 /** Crée un Document distinct (octets dupliqués) à l'emplacement cible. */
@@ -436,6 +451,8 @@ export type DemarcheSummary = {
   dueOn: string | null;
   state: DemarcheState;
   updatedAt: string;
+  /** Documents liés hors Corbeille. */
+  documentCount: number;
 };
 
 /** Document lié à une Démarche, avec la date d'ajout (ordre d'affichage). */
@@ -471,18 +488,40 @@ export type AddDemarcheDocumentRequest = {
 
 export const boitePaths = {
   root: 'boites',
+  byId: (id: string) => `boites/${id}`,
   gmailAutoriser: 'boites/gmail/autoriser',
   gmailRetour: 'boites/gmail/retour',
-  relever: 'boites/relever',
+  relever: (id: string) => `boites/${id}/relever`,
 } as const;
 
 /**
- * État de la Boîte vu par le web. Jamais le jeton.
+ * Une Boîte Gmail exposée au web. Jamais le jeton.
+ * `folderId` null = dépôt à la racine « Mes documents ».
+ */
+export type BoiteSummary = {
+  id: string;
+  email: string;
+  connectedAt: string;
+  lastReleveAt: string | null;
+  folderId: string | null;
+  /** Nom du Folder cible, si lié. */
+  folderName: string | null;
+  mailDocumentCount: number;
+  recentMail: DocumentSummary[];
+};
+
+/**
+ * Liste des Boîtes du User.
  * `disponible` est faux tant que le serveur n'a pas de clé ni de client Google.
  */
-export type BoiteStatus = {
+export type BoiteList = {
   disponible: boolean;
-  email: string | null;
+  boites: BoiteSummary[];
+};
+
+/** Lier / détacher le Folder cible d'une Boîte. `folderId: null` = racine. */
+export type UpdateBoiteRequest = {
+  folderId: string | null;
 };
 
 /** URL Google vers laquelle le navigateur doit aller. */

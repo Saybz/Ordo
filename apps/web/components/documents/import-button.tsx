@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { File, FilePlus, ScanLine } from 'lucide-react';
 import { ImportRangementDialog } from '@/components/documents/import-rangement-dialog';
 import { RowMenu } from '@/components/ui/row-menu';
+import { useToast } from '@/components/ui/toast-provider';
 import { uploadDocument } from '@/lib/api/documents';
 import { tapHaptic } from '@/lib/haptic';
 
@@ -37,6 +38,7 @@ export function ImportButton({
   variant = 'primary',
 }: ImportButtonProps) {
   const router = useRouter();
+  const toast = useToast();
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [proposedId, setProposedId] = useState<string | null>(null);
@@ -49,9 +51,21 @@ export function ImportButton({
       const created = await uploadDocument(file, { folderId });
       tapHaptic();
       onUploaded?.();
-      if (proposeOnUpload && !folderId) setProposedId(created.id);
+      if (proposeOnUpload && !folderId) {
+        setProposedId(created.id);
+      } else {
+        toast({
+          message: `« ${created.title} » importé`,
+          action: {
+            label: 'Ouvrir',
+            onSelect: () => router.push(`/documents/${created.id}`),
+          },
+        });
+      }
     } catch (err) {
-      window.alert(err instanceof Error ? err.message : 'Import impossible.');
+      toast({
+        message: err instanceof Error ? err.message : 'Import impossible.',
+      });
     } finally {
       setUploading(false);
       if (inputRef.current) inputRef.current.value = '';

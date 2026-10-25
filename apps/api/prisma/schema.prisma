@@ -47,7 +47,7 @@ model User {
   alertes       Alerte[]
   notices       Notice[]
   rangements    Rangement[]
-  boite         Boite?
+  boites        Boite[]
   boiteMessages BoiteMessage[]
 }
 
@@ -70,12 +70,15 @@ model Document {
   openedAt         DateTime?
   /// Import manuel ou relevé Gmail. Une Copie est toujours `manuel`.
   source           DocumentSource @default(manuel)
+  /// Boîte d'origine si `source: gmail`. SetNull si la Boîte est déconnectée.
+  boiteId          String?
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
 
   owner     User               @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   /// SetNull : un Document en Corbeille dont le Folder est supprimé revient à la racine à la restauration.
   folder    Folder?            @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  boite     Boite?             @relation(fields: [boiteId], references: [id], onDelete: SetNull)
   alertes   Alerte[]
   pages     DocumentPage[]
   notice    Notice?
@@ -85,6 +88,7 @@ model Document {
   @@unique([storageKey])
   @@index([ownerId])
   @@index([folderId])
+  @@index([boiteId])
   @@index([deletedAt])
 }
 
@@ -100,6 +104,7 @@ model Folder {
   parent    Folder?    @relation("FolderTree", fields: [parentId], references: [id], onDelete: Restrict)
   children  Folder[]   @relation("FolderTree")
   documents Document[]
+  boites    Boite[]
 
   @@index([ownerId])
   @@index([parentId])
@@ -217,26 +222,41 @@ model NoticeFact {
   @@index([documentId])
 }
 
-/// Connexion Gmail en lecture seule (ADR 006). Un User, une Boîte. Le jeton n'est jamais en clair.
+/// Connexion Gmail en lecture seule (ADR 006). Plusieurs par User. Le jeton n'est jamais en clair.
 model Boite {
-  ownerId            String   @id
+  id                 String    @id @default(cuid())
+  ownerId            String
   email              String
   refreshTokenCipher String
-  connectedAt        DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  connectedAt        DateTime  @default(now())
+  /// Dernier relevé lancé (même si 0 import). Null = jamais relevée.
+  lastReleveAt       DateTime?
+  /// Dossier cible du relevé. Null = racine « Mes documents ».
+  folderId           String?
+  updatedAt          DateTime  @updatedAt
 
-  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  owner    User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  folder   Folder?        @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  messages BoiteMessage[]
+  documents Document[]
+
+  @@unique([ownerId, email])
+  @@index([ownerId])
+  @@index([folderId])
 }
 
-/// Message Gmail déjà vu. Ordo ne le relit pas ; pas de libellé écrit dans la boîte (ADR 006).
+/// Message Gmail déjà vu pour une Boîte. Ordo ne le relit pas (ADR 006).
 model BoiteMessage {
   id             String   @id @default(cuid())
   ownerId        String
+  boiteId        String
   gmailMessageId String
   seenAt         DateTime @default(now())
 
-  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  owner User  @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  boite Boite @relation(fields: [boiteId], references: [id], onDelete: Cascade)
 
-  @@unique([ownerId, gmailMessageId])
+  @@unique([boiteId, gmailMessageId])
   @@index([ownerId])
+  @@index([boiteId])
 }

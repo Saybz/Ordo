@@ -268,7 +268,7 @@ export function BottomNav({ counts }: BottomNavProps) {
         <span
           ref={pillRef}
           aria-hidden
-          className={`pointer-events-none absolute top-0 left-0 rounded-2xl bg-[var(--background-selected)] ${
+          className={`pointer-events-none absolute top-0 left-0 rounded-2xl bg-[var(--status-success-subtle)] ${
             pillVisible ? 'opacity-100' : 'opacity-0'
           }`}
         />

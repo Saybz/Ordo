@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { DemarcheSummary } from '@ordo/shared-types';
+import { AskInlineProvider } from '@/components/ask/ask-inline-dock';
 import { useAuth } from '@/components/auth-provider';
 import { BottomNav } from '@/components/shell/bottom-nav';
 import { MobileDrawer } from '@/components/shell/mobile-drawer';
@@ -163,33 +164,35 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <BadgeRefreshContext.Provider value={refreshBadge}>
       <PageRefreshContext.Provider value={setPageRefresh}>
-        {gated ? <LoadingScreen /> : null}
-        <div
-          data-shell
-          className={`flex h-dvh min-h-0 flex-col ${gated ? 'hidden' : ''}`}
-          aria-hidden={gated || undefined}
-        >
-          <TopBar
-            onOpenMenu={() => setMenuOpen(true)}
-            onUploaded={() => {
-              refreshBadge();
-              pageRefreshRef.current?.();
-            }}
-          />
-          <MobileDrawer
-            open={menuOpen}
-            onClose={closeMenu}
-            counts={counts}
-            demarches={demarches}
-          />
-          <div className="flex min-h-0 flex-1">
-            <Sidebar counts={counts} demarches={demarches} />
-            <main className="min-h-0 min-w-0 flex-1 overflow-auto px-4 pt-6 pb-28 md:px-6 md:py-8 lg:px-10 lg:py-10">
-              {children}
-            </main>
+        <AskInlineProvider>
+          {gated ? <LoadingScreen /> : null}
+          <div
+            data-shell
+            className={`flex h-dvh min-h-0 flex-col ${gated ? 'hidden' : ''}`}
+            aria-hidden={gated || undefined}
+          >
+            <TopBar
+              onOpenMenu={() => setMenuOpen(true)}
+              onUploaded={() => {
+                refreshBadge();
+                pageRefreshRef.current?.();
+              }}
+            />
+            <MobileDrawer
+              open={menuOpen}
+              onClose={closeMenu}
+              counts={counts}
+              demarches={demarches}
+            />
+            <div className="flex min-h-0 flex-1">
+              <Sidebar counts={counts} demarches={demarches} />
+              <main className="min-h-0 min-w-0 flex-1 overflow-auto px-4 pt-6 pb-28 md:px-6 md:py-8 lg:px-10 lg:py-10">
+                {children}
+              </main>
+            </div>
+            <BottomNav counts={counts} />
           </div>
-          <BottomNav counts={counts} />
-        </div>
+        </AskInlineProvider>
       </PageRefreshContext.Provider>
     </BadgeRefreshContext.Provider>
   );

@@ -500,6 +500,18 @@ describe('DocumentsService', () => {
       expect(result.favori).toBe(false);
     });
 
+    it('renames the Document title', async () => {
+      const result = await service.update('u1', 'd1', {
+        title: '  Bail 2026  ',
+      });
+
+      expect(prisma.document.update).toHaveBeenCalledWith({
+        where: { id: 'd1' },
+        data: { title: 'Bail 2026' },
+      });
+      expect(result.title).toBe('Bail 2026');
+    });
+
     it('moves the Document into a Folder the user owns', async () => {
       prisma.folder.findFirst.mockResolvedValue({ id: 'f1' });
       const result = await service.update('u1', 'd1', { folderId: 'f1' });

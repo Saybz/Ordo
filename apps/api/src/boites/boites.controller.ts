@@ -1,9 +1,12 @@
 import {
+  Body,
   Controller,
   Delete,
   Get,
   HttpCode,
   Inject,
+  Param,
+  Patch,
   Post,
   Query,
   Req,
@@ -13,8 +16,9 @@ import {
 import {
   boitePaths,
   type BoiteAutorisation,
+  type BoiteList,
   type BoiteReleve,
-  type BoiteStatus,
+  type BoiteSummary,
 } from '@ordo/shared-types';
 import type { Request, Response } from 'express';
 import { CurrentUser } from '../auth/current-user.decorator';
@@ -23,6 +27,7 @@ import { SESSION_CONFIG, type SessionConfig } from '../sessions/session.tokens';
 import { SessionsService } from '../sessions/sessions.service';
 import { BOITE_CONFIG, type BoiteSettings } from './boite.tokens';
 import { BoitesService } from './boites.service';
+import { UpdateBoiteDto } from './dto/update-boite.dto';
 
 type RetourQuery = {
   code?: string;
@@ -41,8 +46,8 @@ export class BoitesController {
 
   @Get(boitePaths.root)
   @UseGuards(SessionGuard)
-  status(@CurrentUser() user: { id: string }): Promise<BoiteStatus> {
-    return this.boites.status(user.id);
+  list(@CurrentUser() user: { id: string }): Promise<BoiteList> {
+    return this.boites.list(user.id);
   }
 
   @Get(boitePaths.gmailAutoriser)
@@ -70,17 +75,33 @@ export class BoitesController {
     res.redirect(target);
   }
 
-  @Post(boitePaths.relever)
+  @Post('boites/:id/relever')
   @HttpCode(200)
   @UseGuards(SessionGuard)
-  relever(@CurrentUser() user: { id: string }): Promise<BoiteReleve> {
-    return this.boites.relever(user.id);
+  relever(
+    @CurrentUser() user: { id: string },
+    @Param('id') id: string,
+  ): Promise<BoiteReleve> {
+    return this.boites.relever(user.id, id);
   }
 
-  @Delete(boitePaths.root)
+  @Patch('boites/:id')
+  @UseGuards(SessionGuard)
+  update(
+    @CurrentUser() user: { id: string },
+    @Param('id') id: string,
+    @Body() dto: UpdateBoiteDto,
+  ): Promise<BoiteSummary> {
+    return this.boites.updateFolder(user.id, id, dto);
+  }
+
+  @Delete('boites/:id')
   @HttpCode(204)
   @UseGuards(SessionGuard)
-  disconnect(@CurrentUser() user: { id: string }): Promise<void> {
-    return this.boites.disconnect(user.id);
+  disconnect(
+    @CurrentUser() user: { id: string },
+    @Param('id') id: string,
+  ): Promise<void> {
+    return this.boites.disconnect(user.id, id);
   }
 }

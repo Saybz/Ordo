@@ -18,8 +18,8 @@ const PX: Record<OrdoLoaderSize, number> = {
 };
 
 /**
- * Chargeur Ordo : le signe tourne ; des traits partent de l’anneau intérieur
- * vers l’extérieur (trouver un document dans la bibliothèque).
+ * Chargeur Ordo : même mécanique que Demander, en sens inverse —
+ * traits épais au centre → anneau → amincissement → disparition.
  */
 export function OrdoLoader({
   label = 'Chargement…',

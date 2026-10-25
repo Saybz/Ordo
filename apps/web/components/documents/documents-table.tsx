@@ -1,12 +1,20 @@
-import type { ReactNode } from 'react';
+'use client';
+
+import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { File as FileIcon, Folder } from 'lucide-react';
 import type { DocumentSummary, FolderSummary } from '@ordo/shared-types';
+import { DocumentGridThumb } from '@/components/documents/document-grid-thumb';
 import { ARangerBadge } from '@/components/ui/a-ranger-badge';
 import { EmptyState } from '@/components/ui/empty-state';
+import { InlineRename } from '@/components/ui/inline-rename';
 import { MailBadge } from '@/components/ui/mail-badge';
 import { NouveauBadge } from '@/components/ui/nouveau-badge';
 import { StatusBadge } from '@/components/ui/status-badge';
+import { updateDocument } from '@/lib/api/documents';
+import { updateFolder } from '@/lib/api/folders';
+import { tapHaptic } from '@/lib/haptic';
+import type { LibraryLayout } from '@/lib/library-layout';
 
 function formatBytes(n: number): string {
   if (n < 1024) return `${n} o`;
@@ -32,6 +40,15 @@ function rowGrid(withActions: boolean): string {
 const iconPastilleClass =
   'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg';
 
+export type RowRenameHelpers = {
+  startRename: () => void;
+  /** Grille : ⋯ horizontal · Liste : ⋮ vertical. */
+  ellipsis: 'vertical' | 'horizontal';
+};
+
+type RenameTarget =
+  { kind: 'document'; id: string } | { kind: 'folder'; id: string } | null;
+
 type LibraryRowShellProps = {
   href: string;
   variant: 'folder' | 'document';
@@ -39,14 +56,16 @@ type LibraryRowShellProps = {
   title: string;
   subtitle?: string;
   status: ReactNode;
-  /** Statut repris sous le titre en mobile (colonnes masquées) ; absent pour un Folder. */
   mobileStatus?: ReactNode;
   size: ReactNode;
   updatedAt: string;
   withActions: boolean;
   action?: ReactNode;
-  /** Sous la ligne, sur toute la largeur (extraits de recherche). */
   details?: ReactNode;
+  renaming: boolean;
+  onStartRename: () => void;
+  onCancelRename: () => void;
+  onSaveTitle: (next: string) => Promise<void>;
 };
 
 function LibraryRowShell({
@@ -62,51 +81,82 @@ function LibraryRowShell({
   withActions,
   action,
   details,
+  renaming,
+  onStartRename,
+  onCancelRename,
+  onSaveTitle,
 }: LibraryRowShellProps) {
   const cardClass =
     variant === 'folder'
       ? 'border border-[var(--border-default)] bg-[var(--background-elevated)]'
       : 'border border-[var(--border-default)] bg-transparent';
 
+  const titleClass =
+    variant === 'folder'
+      ? 'truncate font-semibold text-[var(--text-primary)]'
+      : 'truncate font-medium text-[var(--text-primary)]';
+
   return (
     <div
-      className={`grid ${rowGrid(withActions)} items-center gap-3 rounded-2xl px-4 py-3 text-sm transition-colors hover:border-[var(--text-brand)]/40 ${cardClass}`}
+      className={`relative grid ${rowGrid(withActions)} items-center gap-3 rounded-2xl px-4 py-3 text-sm transition-colors hover:border-[var(--text-brand)]/40 ${renaming ? '' : 'cursor-pointer'} ${cardClass}`}
     >
-      <Link
-        href={href}
-        className="flex min-w-0 items-center gap-3 hover:text-[var(--text-brand)]"
+      {/* Lien étiré : toute la carte ouvre le dossier / document. */}
+      {!renaming ? (
+        <Link
+          href={href}
+          aria-label={title}
+          className="absolute inset-0 z-0 rounded-2xl"
+        />
+      ) : null}
+      <div
+        className={`relative z-[1] flex min-w-0 items-center gap-3 ${renaming ? 'pointer-events-auto' : 'pointer-events-none'}`}
       >
-        {icon}
-        <span className="min-w-0">
-          <span
-            className={`block truncate ${
+        <span aria-hidden className="shrink-0">
+          {icon}
+        </span>
+        <span className="min-w-0 flex-1">
+          <InlineRename
+            value={title}
+            editing={renaming}
+            onStart={onStartRename}
+            onCancel={onCancelRename}
+            onSave={onSaveTitle}
+            displayClassName={titleClass}
+            renameLabel={
               variant === 'folder'
-                ? 'font-semibold text-[var(--text-primary)]'
-                : 'font-medium text-[var(--text-primary)]'
-            }`}
-          >
-            {title}
-          </span>
-          {subtitle ? (
-            <span className="mt-0.5 hidden truncate text-xs font-normal text-[var(--text-tertiary)] md:block">
+                ? 'Renommer le dossier'
+                : 'Renommer le document'
+            }
+            showIcon={false}
+          />
+          {subtitle && !renaming ? (
+            <span className="mt-0.5 block truncate text-xs font-normal text-[var(--text-tertiary)] max-md:hidden">
               {subtitle}
             </span>
           ) : null}
-          <span className="mt-1 flex items-center gap-2 text-xs font-normal text-[var(--text-tertiary)] md:hidden">
-            {mobileStatus}
-            <span>{formatDate(updatedAt)}</span>
-          </span>
+          {!renaming ? (
+            <span className="mt-1 flex items-center gap-2 text-xs font-normal text-[var(--text-tertiary)] md:hidden">
+              {mobileStatus}
+              <span>{formatDate(updatedAt)}</span>
+            </span>
+          ) : null}
         </span>
-      </Link>
-      <div className="hidden text-[var(--text-secondary)] md:block">
+      </div>
+      <div className="relative z-[1] hidden pointer-events-none text-[var(--text-secondary)] md:block">
         {status}
       </div>
-      <div className="hidden text-[var(--text-secondary)] lg:block">{size}</div>
-      <div className="hidden text-[var(--text-secondary)] md:block">
+      <div className="relative z-[1] hidden pointer-events-none text-[var(--text-secondary)] lg:block">
+        {size}
+      </div>
+      <div className="relative z-[1] hidden pointer-events-none text-[var(--text-secondary)] md:block">
         {formatDate(updatedAt)}
       </div>
-      {withActions ? <div className="justify-self-end">{action}</div> : null}
-      {details ? <div className="col-span-full">{details}</div> : null}
+      {withActions ? (
+        <div className="relative z-10 justify-self-end">{action}</div>
+      ) : null}
+      {details ? (
+        <div className="relative z-10 col-span-full">{details}</div>
+      ) : null}
     </div>
   );
 }
@@ -115,10 +165,18 @@ function FolderLibraryRow({
   folder,
   withActions,
   action,
+  renaming,
+  onStartRename,
+  onCancelRename,
+  onSaveTitle,
 }: {
   folder: FolderSummary;
   withActions: boolean;
   action?: ReactNode;
+  renaming: boolean;
+  onStartRename: () => void;
+  onCancelRename: () => void;
+  onSaveTitle: (next: string) => Promise<void>;
 }) {
   return (
     <LibraryRowShell
@@ -143,6 +201,10 @@ function FolderLibraryRow({
           />
         </span>
       }
+      renaming={renaming}
+      onStartRename={onStartRename}
+      onCancelRename={onCancelRename}
+      onSaveTitle={onSaveTitle}
     />
   );
 }
@@ -164,12 +226,20 @@ function DocumentLibraryRow({
   action,
   subtitle,
   details,
+  renaming,
+  onStartRename,
+  onCancelRename,
+  onSaveTitle,
 }: {
   doc: DocumentSummary;
   withActions: boolean;
   action?: ReactNode;
   subtitle?: string;
   details?: ReactNode;
+  renaming: boolean;
+  onStartRename: () => void;
+  onCancelRename: () => void;
+  onSaveTitle: (next: string) => Promise<void>;
 }) {
   return (
     <LibraryRowShell
@@ -192,7 +262,129 @@ function DocumentLibraryRow({
       withActions={withActions}
       action={action}
       details={details}
+      renaming={renaming}
+      onStartRename={onStartRename}
+      onCancelRename={onCancelRename}
+      onSaveTitle={onSaveTitle}
     />
+  );
+}
+
+/** Hauteur unique icône Folder / feuille aperçu → titres alignés. */
+const GRID_MEDIA_H = 'h-14 w-full shrink-0';
+
+/**
+ * Tuile grille minimaliste : grosse icône Folder / feuille aperçu page 1, nom dessous.
+ * Pas de carte bordée. ⋮ au survol (toujours visible sans hover / tactile).
+ */
+function LibraryTile({
+  href,
+  variant,
+  title,
+  documentId,
+  updatedAt,
+  action,
+  details,
+  renaming,
+  onCancelRename,
+  onSaveTitle,
+}: {
+  href: string;
+  variant: 'folder' | 'document';
+  title: string;
+  documentId?: string;
+  updatedAt?: string;
+  action?: ReactNode;
+  details?: ReactNode;
+  renaming: boolean;
+  onCancelRename: () => void;
+  onSaveTitle: (next: string) => Promise<void>;
+}) {
+  /** 2 lignes de `text-xs` / `leading-tight` — hauteur fixe = écarts de grille stables. */
+  const titleClass =
+    'line-clamp-2 h-full w-full overflow-hidden break-words text-center text-xs font-medium leading-tight text-[var(--text-primary)]';
+
+  return (
+    <div className="flex w-full flex-col items-center">
+      <div
+        className={`group relative flex w-full max-w-[5.5rem] flex-col items-center gap-1.5 ${renaming ? '' : 'cursor-pointer'}`}
+      >
+        {!renaming ? (
+          <Link
+            href={href}
+            aria-label={title}
+            className="absolute inset-0 z-0 rounded-lg"
+          />
+        ) : null}
+        {action ? (
+          <div
+            className={
+              /* Hors survol : laisse passer le clic « ouvrir ». Compact, coin tuile. */
+              'absolute top-0 right-0 z-20 opacity-0 transition-opacity ' +
+              'pointer-events-none ' +
+              'group-hover:pointer-events-auto group-hover:opacity-100 ' +
+              'group-focus-within:pointer-events-auto group-focus-within:opacity-100 ' +
+              'has-[[aria-expanded=true]]:pointer-events-auto has-[[aria-expanded=true]]:opacity-100 ' +
+              '[@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100'
+            }
+          >
+            {action}
+          </div>
+        ) : null}
+        <div
+          className={`relative z-[1] flex w-full flex-col items-center gap-1.5 ${renaming ? 'pointer-events-auto' : 'pointer-events-none'}`}
+        >
+          <span
+            aria-hidden={variant === 'folder'}
+            className={`${GRID_MEDIA_H} flex items-center justify-center`}
+          >
+            {variant === 'folder' ? (
+              <Folder
+                fill="currentColor"
+                strokeWidth={0}
+                className="h-full w-auto text-[var(--action-primary)]"
+                aria-hidden
+              />
+            ) : (
+              <span className="aspect-[3/4] h-full overflow-hidden border border-[var(--border-default)] bg-[var(--background-elevated)] shadow-[0_1px_2px_rgba(60,50,40,0.06)]">
+                {documentId ? (
+                  <DocumentGridThumb
+                    documentId={documentId}
+                    title={title}
+                    updatedAt={updatedAt}
+                  />
+                ) : (
+                  <span className="flex h-full w-full items-center justify-center">
+                    <FileIcon
+                      size={20}
+                      strokeWidth={1.25}
+                      className="text-[var(--icon-brand)]"
+                    />
+                  </span>
+                )}
+              </span>
+            )}
+          </span>
+          <div
+            className="h-8 w-full min-w-0 shrink-0 overflow-hidden"
+            title={title}
+          >
+            <InlineRename
+              value={title}
+              editing={renaming}
+              onStart={() => {}}
+              onCancel={onCancelRename}
+              onSave={onSaveTitle}
+              displayClassName={titleClass}
+              showIcon={false}
+            />
+          </div>
+        </div>
+      </div>
+      {details ? (
+        <div className="mt-1 w-full max-w-[5.5rem] px-0.5">{details}</div>
+      ) : null}
+    </div>
   );
 }
 
@@ -202,14 +394,24 @@ type DocumentsTableProps = {
   emptyMessage: string;
   emptyAction?:
     { label: string; href: string } | { label: string; onClick: () => void };
-  /** Colonne ⋮ des lignes Document (déplacer, copier). */
-  renderDocumentActions?: (doc: DocumentSummary) => ReactNode;
-  /** Colonne ⋮ des lignes Folder (déplacer). */
-  renderFolderActions?: (folder: FolderSummary) => ReactNode;
-  /** Sous le titre, à la place du nom de fichier (emplacement sur Non lus / Récents). */
+  /** Colonne ⋮ des lignes Document. `helpers.startRename` pour le menu Renommer. */
+  renderDocumentActions?: (
+    doc: DocumentSummary,
+    helpers: RowRenameHelpers,
+  ) => ReactNode;
+  /** Colonne ⋮ des lignes Folder. */
+  renderFolderActions?: (
+    folder: FolderSummary,
+    helpers: RowRenameHelpers,
+  ) => ReactNode;
   documentSubtitle?: (doc: DocumentSummary) => string;
-  /** Sous la ligne Document (extraits de recherche). */
   renderDocumentDetails?: (doc: DocumentSummary) => ReactNode;
+  /** Après un rename réussi (recharger la liste). */
+  onRenamed?: () => void | Promise<void>;
+  /** Désactive l’édition inline (ex. résultats de recherche). */
+  allowRename?: boolean;
+  /** Liste (défaut) ou grille de tuiles. */
+  layout?: LibraryLayout;
 };
 
 export function DocumentsTable({
@@ -221,9 +423,79 @@ export function DocumentsTable({
   renderFolderActions,
   documentSubtitle,
   renderDocumentDetails,
+  onRenamed,
+  allowRename = true,
+  layout = 'list',
 }: DocumentsTableProps) {
   const showEmpty = documents.length === 0 && folders.length === 0;
   const withActions = Boolean(renderDocumentActions ?? renderFolderActions);
+  const [renaming, setRenaming] = useState<RenameTarget>(null);
+  const renameEnabled = allowRename && Boolean(onRenamed);
+  const ellipsis = layout === 'grid' ? 'horizontal' : 'vertical';
+
+  async function saveDocumentTitle(id: string, title: string) {
+    await updateDocument(id, { title });
+    tapHaptic();
+    setRenaming(null);
+    await onRenamed?.();
+  }
+
+  async function saveFolderName(id: string, name: string) {
+    await updateFolder(id, { name });
+    tapHaptic();
+    setRenaming(null);
+    await onRenamed?.();
+  }
+
+  if (showEmpty) {
+    return <EmptyState message={emptyMessage} action={emptyAction} />;
+  }
+
+  if (layout === 'grid') {
+    return (
+      <div className="ordo-list-stagger grid grid-cols-3 gap-x-3 gap-y-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-9">
+        {folders.map((f) => {
+          const startRename = () => {
+            if (!renameEnabled) return;
+            setRenaming({ kind: 'folder', id: f.id });
+          };
+          return (
+            <LibraryTile
+              key={`folder-${f.id}`}
+              href={`/folders/${f.id}`}
+              variant="folder"
+              title={f.name}
+              action={renderFolderActions?.(f, { startRename, ellipsis })}
+              renaming={renaming?.kind === 'folder' && renaming.id === f.id}
+              onCancelRename={() => setRenaming(null)}
+              onSaveTitle={(name) => saveFolderName(f.id, name)}
+            />
+          );
+        })}
+        {documents.map((d) => {
+          const startRename = () => {
+            if (!renameEnabled) return;
+            setRenaming({ kind: 'document', id: d.id });
+          };
+          return (
+            <LibraryTile
+              key={d.id}
+              href={`/documents/${d.id}`}
+              variant="document"
+              title={d.title}
+              documentId={d.id}
+              updatedAt={d.updatedAt}
+              action={renderDocumentActions?.(d, { startRename, ellipsis })}
+              details={renderDocumentDetails?.(d)}
+              renaming={renaming?.kind === 'document' && renaming.id === d.id}
+              onCancelRename={() => setRenaming(null)}
+              onSaveTitle={(title) => saveDocumentTitle(d.id, title)}
+            />
+          );
+        })}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-2">
@@ -236,30 +508,46 @@ export function DocumentsTable({
         <span>Modifié</span>
         {withActions ? <span className="sr-only">Actions</span> : null}
       </div>
-      {showEmpty ? (
-        <EmptyState message={emptyMessage} action={emptyAction} />
-      ) : (
-        <div className="ordo-list-stagger space-y-2">
-          {folders.map((f) => (
+      <div className="ordo-list-stagger space-y-2">
+        {folders.map((f) => {
+          const startRename = () => {
+            if (!renameEnabled) return;
+            setRenaming({ kind: 'folder', id: f.id });
+          };
+          return (
             <FolderLibraryRow
               key={`folder-${f.id}`}
               folder={f}
               withActions={withActions}
-              action={renderFolderActions?.(f)}
+              action={renderFolderActions?.(f, { startRename, ellipsis })}
+              renaming={renaming?.kind === 'folder' && renaming.id === f.id}
+              onStartRename={startRename}
+              onCancelRename={() => setRenaming(null)}
+              onSaveTitle={(name) => saveFolderName(f.id, name)}
             />
-          ))}
-          {documents.map((d) => (
+          );
+        })}
+        {documents.map((d) => {
+          const startRename = () => {
+            if (!renameEnabled) return;
+            setRenaming({ kind: 'document', id: d.id });
+          };
+          return (
             <DocumentLibraryRow
               key={d.id}
               doc={d}
               withActions={withActions}
-              action={renderDocumentActions?.(d)}
+              action={renderDocumentActions?.(d, { startRename, ellipsis })}
               subtitle={documentSubtitle?.(d)}
               details={renderDocumentDetails?.(d)}
+              renaming={renaming?.kind === 'document' && renaming.id === d.id}
+              onStartRename={startRename}
+              onCancelRename={() => setRenaming(null)}
+              onSaveTitle={(title) => saveDocumentTitle(d.id, title)}
             />
-          ))}
-        </div>
-      )}
+          );
+        })}
+      </div>
     </div>
   );
 }

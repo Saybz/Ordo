@@ -1,5 +1,11 @@
+import { buildDocumentPreviewJpeg } from './document-preview-image';
 import { DocumentReadingService } from './document-reading.service';
 import type { TextExtractor } from './text-extractor';
+
+jest.mock('./document-preview-image', () => ({
+  previewStorageKey: (key: string) => `${key}.apercu.jpg`,
+  buildDocumentPreviewJpeg: jest.fn(),
+}));
 
 describe('DocumentReadingService', () => {
   const prisma = {
@@ -17,6 +23,7 @@ describe('DocumentReadingService', () => {
   };
   const storage = {
     getObject: jest.fn(),
+    putObject: jest.fn(),
   };
   const extract = jest.fn();
   const extractor: TextExtractor = { extract };
@@ -43,6 +50,8 @@ describe('DocumentReadingService', () => {
     prisma.documentPage.deleteMany.mockResolvedValue({ count: 0 });
     prisma.documentPage.createMany.mockResolvedValue({ count: 0 });
     prisma.document.update.mockResolvedValue(doc);
+    storage.putObject.mockResolvedValue(undefined);
+    jest.mocked(buildDocumentPreviewJpeg).mockResolvedValue(Buffer.from('jpg'));
   });
 
   describe('process', () => {
@@ -60,6 +69,11 @@ describe('DocumentReadingService', () => {
       expect(extract).toHaveBeenCalledWith(
         Buffer.from('%PDF'),
         'application/pdf',
+      );
+      expect(storage.putObject).toHaveBeenCalledWith(
+        'users/u1/documents/d1.apercu.jpg',
+        Buffer.from('jpg'),
+        'image/jpeg',
       );
       expect(prisma.documentPage.deleteMany).toHaveBeenCalledWith({
         where: { documentId: 'd1' },

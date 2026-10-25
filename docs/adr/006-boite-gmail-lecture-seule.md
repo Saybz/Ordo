@@ -1,5 +1,11 @@
 # ADR 006 — Une Boîte Gmail se lit, elle ne s'écrit pas
 
-Un User peut connecter une boîte Gmail pour que les pièces jointes deviennent des Documents. L'accès est OAuth, portée `gmail.readonly`, sans mot de passe et sans SDK : l'API parle à Google par HTTP. Le jeton de rafraîchissement est chiffré (AES-256-GCM) avec une clé qui reste dans l'environnement de l'API. Le web ne reçoit que l'adresse. Déconnecter efface la ligne.
+Un User peut connecter une ou plusieurs boîtes Gmail pour que les pièces jointes deviennent des Documents. L'accès est OAuth, portée `gmail.readonly`, sans mot de passe et sans SDK : l'API parle à Google par HTTP. Le jeton de rafraîchissement est chiffré (AES-256-GCM) avec une clé qui reste dans l'environnement de l'API. Le web ne reçoit que l'adresse, le dossier cible et l'activité de relevé. Déconnecter efface la ligne Boîte (les Documents déjà importés restent).
 
-Écrire un libellé « Ordo » dans Gmail a été écarté : cela demande de modifier la boîte. Les messages déjà relevés seront mémorisés par leur identifiant Gmail, dans Ordo. Sans client Google ou sans clé de chiffrement, la connexion reste indisponible. Une application Google de test fait expirer le jeton au bout de sept jours : il faudra reconnecter.
+Chaque Boîte peut être liée à un Folder du propriétaire : le relevé y dépose les pièces. Sans lien (`folderId` null), le dépôt va à la racine « Mes documents ». Si le Folder est supprimé, le lien repasse à null (SetNull).
+
+Écrire un libellé « Ordo » dans Gmail a été écarté : cela demande de modifier la boîte. Les messages déjà relevés sont mémorisés par leur identifiant Gmail **par Boîte**. Sans client Google ou sans clé de chiffrement, la connexion reste indisponible. Une application Google de test fait expirer le jeton au bout de sept jours : il faudra reconnecter.
+
+## Décision (amendement 2026-10-25)
+
+Plusieurs Boîtes par User (unique `ownerId` + `email`). Une seule Boîte par adresse Gmail pour un même User.

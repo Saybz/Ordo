@@ -1,23 +1,22 @@
 'use client';
 
-import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useCallback, useState } from 'react';
+import { Suspense, useCallback, useMemo, useState } from 'react';
 import { Plus } from 'lucide-react';
 import type { DemarcheSummary } from '@ordo/shared-types';
 import { useAuth } from '@/components/auth-provider';
+import {
+  DemarcheCategoryTabs,
+  type DemarcheCategory,
+} from '@/components/demarches/demarche-category-tabs';
 import { CreateDemarcheDialog } from '@/components/demarches/demarche-dialogs';
-import { DemarcheDueDot } from '@/components/shell/demarche-due-dot';
+import { DemarcheListCard } from '@/components/demarches/demarche-list-card';
 import {
   useRegisterPageRefresh,
   useRefreshShellBadge,
 } from '@/components/shell/app-shell';
 import { createDemarche, listDemarches } from '@/lib/api/demarches';
-import {
-  demarcheDueDotLabel,
-  demarcheDuePageLabel,
-  demarcheDueUrgency,
-} from '@/lib/demarche-due';
+import { demarcheDueUrgency } from '@/lib/demarche-due';
 import { useWhen } from '@/lib/use-when';
 import { EmptyState } from '@/components/ui/empty-state';
 import { DemarchesListSkeleton } from '@/components/ui/skeleton';
@@ -39,7 +38,7 @@ function DemarchesPageFallback() {
       <h1 className="mb-2 hidden text-2xl font-semibold text-[var(--text-primary)] md:block md:text-3xl">
         Démarches
       </h1>
-      <p className="mb-8 max-w-2xl text-sm text-[var(--text-secondary)]">
+      <p className="mb-8 max-w-3xl text-sm text-[var(--text-secondary)]">
         Objectifs que vous menez. Elles rassemblent des documents sans les
         déplacer.
       </p>
@@ -57,6 +56,7 @@ function DemarchesContent() {
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [error, setError] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
+  const [category, setCategory] = useState<DemarcheCategory>('en_cours');
   const fromQuery = searchParams.get('nouvelle') === '1';
   const dialogOpen = createOpen || fromQuery;
 
@@ -81,8 +81,20 @@ function DemarchesContent() {
 
   useWhen(Boolean(user), load);
 
-  const enCours = items.filter((d) => d.state === 'en_cours');
-  const terminees = items.filter((d) => d.state === 'terminee');
+  const enCours = useMemo(
+    () => items.filter((d) => d.state === 'en_cours'),
+    [items],
+  );
+  const terminees = useMemo(
+    () => items.filter((d) => d.state === 'terminee'),
+    [items],
+  );
+  const overdueCount = useMemo(
+    () =>
+      enCours.filter((d) => demarcheDueUrgency(d.dueOn) === 'overdue').length,
+    [enCours],
+  );
+  const visible = category === 'en_cours' ? enCours : terminees;
 
   useRegisterPageRefresh(() => {
     void refreshQuiet();
@@ -91,6 +103,14 @@ function DemarchesContent() {
   function closeCreate() {
     setCreateOpen(false);
     if (fromQuery) router.replace('/demarches', { scroll: false });
+  }
+
+  function onItemChanged(id: string, next: DemarcheSummary | null) {
+    setItems((prev) => {
+      if (next === null) return prev.filter((d) => d.id !== id);
+      return prev.map((d) => (d.id === id ? next : d));
+    });
+    refreshShell();
   }
 
   return (
@@ -108,7 +128,7 @@ function DemarchesContent() {
           Nouvelle démarche
         </button>
       </div>
-      <p className="mb-8 max-w-2xl text-sm text-[var(--text-secondary)]">
+      <p className="mb-6 max-w-3xl text-sm text-[var(--text-secondary)]">
         Objectifs que vous menez. Elles rassemblent des documents sans les
         déplacer.
       </p>
@@ -135,15 +155,35 @@ function DemarchesContent() {
           }}
         />
       ) : (
-        <div className="flex max-w-2xl flex-col gap-8">
-          <DemarcheGroup
-            title="En cours"
-            items={enCours}
-            empty="Aucune démarche en cours."
+        <div className="flex max-w-3xl flex-col gap-4">
+          <DemarcheCategoryTabs
+            value={category}
+            enCoursCount={enCours.length}
+            termineesCount={terminees.length}
+            overdueCount={overdueCount}
+            onChange={setCategory}
           />
-          {terminees.length > 0 ? (
-            <DemarcheGroup title="Terminées" items={terminees} />
-          ) : null}
+
+          {visible.length === 0 ? (
+            <p className="text-sm text-[var(--text-tertiary)]">
+              {category === 'en_cours'
+                ? 'Aucune démarche en cours.'
+                : 'Aucune démarche terminée.'}
+            </p>
+          ) : (
+            <ul
+              role="tabpanel"
+              className="divide-y divide-[var(--border-default)] overflow-hidden rounded-2xl border border-[var(--border-default)] bg-[var(--background-elevated)]"
+            >
+              {visible.map((item) => (
+                <DemarcheListCard
+                  key={item.id}
+                  item={item}
+                  onChanged={(next) => onItemChanged(item.id, next)}
+                />
+              ))}
+            </ul>
+          )}
         </div>
       )}
 
@@ -157,65 +197,5 @@ function DemarchesContent() {
         }}
       />
     </>
-  );
-}
-
-function DemarcheGroup({
-  title,
-  items,
-  empty,
-}: {
-  title: string;
-  items: DemarcheSummary[];
-  empty?: string;
-}) {
-  return (
-    <section>
-      <h2 className="mb-3 text-sm font-medium tracking-wide text-[var(--text-tertiary)] uppercase">
-        {title}
-      </h2>
-      {items.length === 0 && empty ? (
-        <p className="text-sm text-[var(--text-tertiary)]">{empty}</p>
-      ) : (
-        <ul className="flex flex-col gap-2">
-          {items.map((item) => (
-            <DemarcheListRow key={item.id} item={item} />
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
-function DemarcheListRow({ item }: { item: DemarcheSummary }) {
-  const urgency = demarcheDueUrgency(item.dueOn);
-  const dotLabel = demarcheDueDotLabel(item.dueOn);
-  const pageLabel = demarcheDuePageLabel(item.dueOn);
-
-  return (
-    <li>
-      <Link
-        href={`/demarches/${item.id}`}
-        className="flex items-center gap-3 rounded-2xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-4 py-3 transition-colors hover:border-[var(--text-brand)]/40 md:px-5"
-      >
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium text-[var(--text-primary)]">
-            {item.name}
-          </p>
-          {pageLabel ? (
-            <p className="text-xs text-[var(--text-tertiary)]">
-              Date limite {pageLabel}
-            </p>
-          ) : (
-            <p className="text-xs text-[var(--text-tertiary)]">
-              Sans date limite
-            </p>
-          )}
-        </div>
-        {urgency && dotLabel ? (
-          <DemarcheDueDot urgency={urgency} label={dotLabel} announce={false} />
-        ) : null}
-      </Link>
-    </li>
   );
 }

@@ -15,8 +15,12 @@ import { DemarchesService } from '../demarches/demarches.service';
 import { DocumentSearchService } from '../documents/document-search.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AskActionStore } from './ask-action-store';
-import { AskService } from './ask.service';
-import { parseAskIntent } from './parse-ask-intent';
+import { AskService, ASK_NOTHING_FOUND } from './ask.service';
+import {
+  parseAskIntent,
+  refersToCurrentDocument,
+  suggestAskIntents,
+} from './parse-ask-intent';
 
 const MAX_CANDIDATES = 8;
 
@@ -37,7 +41,35 @@ export class AskActionsService {
   ): Promise<AskProposeResponse> {
     const intent = parseAskIntent(question);
     if (intent.type === 'answer') {
-      const answer = await this.ask.ask(ownerId, question);
+      if (refersToCurrentDocument(question) && !context?.documentId) {
+        return {
+          kind: 'clarify',
+          message:
+            'Ouvrez un document, puis redemandez — « ce document » désigne celui que vous consultez.',
+        };
+      }
+      // Sur une fiche : toujours lire ce Document (pas toute la bibliothèque).
+      const answer = await this.ask.ask(ownerId, question, {
+        documentId: context?.documentId,
+      });
+      const empty =
+        answer.sources.length === 0 ||
+        answer.answer === ASK_NOTHING_FOUND ||
+        (answer.answer != null &&
+          /ne (peux|puis) pas r[ée]pondre/i.test(answer.answer));
+      const suggestions = empty ? suggestAskIntents(question) : [];
+      if (empty && suggestions.length > 0) {
+        return {
+          kind: 'clarify',
+          message:
+            'Je n’ai pas trouvé ça dans vos documents. Vouliez-vous plutôt faire une de ces actions ?',
+          suggestions: suggestions.map((s) => ({
+            action: s.action,
+            label: s.label,
+            question: s.question,
+          })),
+        };
+      }
       return { kind: 'answer', ...answer };
     }
     if (intent.type === 'comparer') {

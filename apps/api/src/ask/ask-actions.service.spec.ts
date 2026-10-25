@@ -31,6 +31,36 @@ describe('AskActionsService', () => {
       answer: '3 mois',
       sources: [],
     });
+    expect(ask.ask).toHaveBeenCalledWith('u1', 'Quel préavis ?', {
+      documentId: undefined,
+    });
+  });
+
+  it('scopes every answer to the open document when on a fiche', async () => {
+    ask.ask.mockResolvedValue({
+      answer: 'En agence X [1].',
+      sources: [{ documentId: 'cv1', title: 'CV', page: 1, excerpt: '…' }],
+    });
+    await expect(
+      service().propose('u1', 'dans quelle agence a-t-il travaillé ?', {
+        documentId: 'cv1',
+      }),
+    ).resolves.toMatchObject({ kind: 'answer' });
+    expect(ask.ask).toHaveBeenCalledWith(
+      'u1',
+      'dans quelle agence a-t-il travaillé ?',
+      { documentId: 'cv1' },
+    );
+  });
+
+  it('clarifies « ce document » without page context', async () => {
+    await expect(
+      service().propose('u1', 'quel est ce document'),
+    ).resolves.toMatchObject({
+      kind: 'clarify',
+      message: expect.stringMatching(/Ouvrez un document/i) as string,
+    });
+    expect(ask.ask).not.toHaveBeenCalled();
   });
 
   it('clarifies comparer without page context for « ce document »', async () => {

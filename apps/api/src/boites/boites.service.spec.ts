@@ -15,14 +15,23 @@ const config = {
 describe('BoitesService', () => {
   const prisma = {
     boite: {
-      findUnique: jest.fn(),
+      findMany: jest.fn(),
+      findFirst: jest.fn(),
       upsert: jest.fn(),
-      deleteMany: jest.fn(),
+      update: jest.fn(),
+      delete: jest.fn(),
     },
     boiteMessage: {
       findMany: jest.fn(),
       create: jest.fn(),
       deleteMany: jest.fn(),
+    },
+    document: {
+      count: jest.fn(),
+      findMany: jest.fn(),
+    },
+    folder: {
+      findFirst: jest.fn(),
     },
     $transaction: jest.fn((ops: unknown[]) =>
       Promise.all(ops as Promise<unknown>[]),
@@ -53,15 +62,53 @@ describe('BoitesService', () => {
     jest.clearAllMocks();
   });
 
-  it('hides the token and reports the address', async () => {
-    prisma.boite.findUnique.mockResolvedValue({ email: 'ada@gmail.com' });
-    await expect(service.status('u1')).resolves.toEqual({
+  it('lists boîtes without the token', async () => {
+    const connectedAt = new Date('2026-10-01T10:00:00.000Z');
+    const lastReleveAt = new Date('2026-10-20T12:00:00.000Z');
+    prisma.boite.findMany.mockResolvedValue([
+      {
+        id: 'b1',
+        email: 'ada@gmail.com',
+        connectedAt,
+        lastReleveAt,
+        folderId: 'f1',
+        folder: { name: 'Travail' },
+      },
+    ]);
+    prisma.document.count.mockResolvedValue(2);
+    prisma.document.findMany.mockResolvedValue([
+      {
+        id: 'd1',
+        title: 'avis.pdf',
+        readingStatus: 'pret',
+        favori: false,
+        mimeType: 'application/pdf',
+        sizeBytes: 12,
+        originalFilename: 'avis.pdf',
+        folderId: 'f1',
+        openedAt: null,
+        source: 'gmail',
+        createdAt: lastReleveAt,
+        updatedAt: lastReleveAt,
+        rangement: null,
+      },
+    ]);
+    await expect(service.list('u1')).resolves.toEqual({
       disponible: true,
-      email: 'ada@gmail.com',
-    });
-    expect(prisma.boite.findUnique).toHaveBeenCalledWith({
-      where: { ownerId: 'u1' },
-      select: { email: true },
+      boites: [
+        {
+          id: 'b1',
+          email: 'ada@gmail.com',
+          connectedAt: connectedAt.toISOString(),
+          lastReleveAt: lastReleveAt.toISOString(),
+          folderId: 'f1',
+          folderName: 'Travail',
+          mailDocumentCount: 2,
+          recentMail: [
+            expect.objectContaining({ id: 'd1', title: 'avis.pdf' }),
+          ],
+        },
+      ],
     });
   });
 
@@ -125,16 +172,18 @@ describe('BoitesService', () => {
       documents as never,
       { config: null },
     );
-    await expect(disabled.status('u1')).resolves.toEqual({
+    await expect(disabled.list('u1')).resolves.toEqual({
       disponible: false,
-      email: null,
+      boites: [],
     });
     expect(() => disabled.authorize('u1')).toThrow(ServiceUnavailableException);
   });
 
-  it('imports allowed attachments once and remembers the message', async () => {
-    prisma.boite.findUnique.mockResolvedValue({
+  it('imports into the linked folder and remembers the message', async () => {
+    prisma.boite.findFirst.mockResolvedValue({
+      id: 'b1',
       ownerId: 'u1',
+      folderId: 'f1',
       refreshTokenCipher: sealToken('refresh-secret', key),
     });
     gmail.refreshAccessToken.mockResolvedValue('access');
@@ -157,37 +206,62 @@ describe('BoitesService', () => {
     gmail.downloadAttachment.mockResolvedValue(Buffer.from('%PDF'));
     documents.upload.mockResolvedValue({ id: 'd1' });
 
-    await expect(service.relever('u1')).resolves.toEqual({
+    await expect(service.relever('u1', 'b1')).resolves.toEqual({
       imported: 1,
       messages: 1,
     });
 
-    expect(gmail.messageAttachments).toHaveBeenCalledTimes(1);
-    expect(gmail.messageAttachments).toHaveBeenCalledWith('access', 'm1');
-    expect(documents.upload).toHaveBeenCalledTimes(1);
-    const uploadCall = (
-      documents.upload.mock.calls as unknown as [
-        string,
-        { originalname: string; mimetype: string },
-        unknown,
-        unknown,
-        string,
-      ][]
-    )[0];
-    expect(uploadCall[1]).toMatchObject({
-      originalname: 'avis.pdf',
-      mimetype: 'application/pdf',
-    });
-    expect(uploadCall[4]).toBe('gmail');
+    expect(documents.upload).toHaveBeenCalledWith(
+      'u1',
+      expect.objectContaining({
+        originalname: 'avis.pdf',
+        mimetype: 'application/pdf',
+      }),
+      undefined,
+      'f1',
+      'gmail',
+      'b1',
+    );
     expect(prisma.boiteMessage.create).toHaveBeenCalledWith({
-      data: { ownerId: 'u1', gmailMessageId: 'm1' },
+      data: { ownerId: 'u1', boiteId: 'b1', gmailMessageId: 'm1' },
+    });
+    expect(prisma.boite.update).toHaveBeenCalledWith({
+      where: { id: 'b1' },
+      data: { lastReleveAt: expect.any(Date) as Date },
     });
   });
 
-  it('refuses a relevé without a connected boîte', async () => {
-    prisma.boite.findUnique.mockResolvedValue(null);
-    await expect(service.relever('u1')).rejects.toBeInstanceOf(
+  it('refuses a relevé for an unknown boîte', async () => {
+    prisma.boite.findFirst.mockResolvedValue(null);
+    await expect(service.relever('u1', 'missing')).rejects.toBeInstanceOf(
       NotFoundException,
     );
+  });
+
+  it('links a folder owned by the user', async () => {
+    prisma.boite.findFirst.mockResolvedValue({
+      id: 'b1',
+      ownerId: 'u1',
+    });
+    prisma.folder.findFirst.mockResolvedValue({ id: 'f1' });
+    const connectedAt = new Date('2026-10-01T10:00:00.000Z');
+    prisma.boite.update.mockResolvedValue({
+      id: 'b1',
+      email: 'ada@gmail.com',
+      connectedAt,
+      lastReleveAt: null,
+      folderId: 'f1',
+      folder: { name: 'Travail' },
+    });
+    prisma.document.count.mockResolvedValue(0);
+    prisma.document.findMany.mockResolvedValue([]);
+
+    await expect(
+      service.updateFolder('u1', 'b1', { folderId: 'f1' }),
+    ).resolves.toMatchObject({
+      id: 'b1',
+      folderId: 'f1',
+      folderName: 'Travail',
+    });
   });
 });

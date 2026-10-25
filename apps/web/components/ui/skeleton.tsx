@@ -177,20 +177,32 @@ export function SimpleListSkeleton({ rows = 4 }: { rows?: number }) {
   );
 }
 
-/** Liste /demarches : titre de section réel « En cours » + lignes. */
+/** Liste /demarches : onglets catégorie + liste groupée (colonnes légères dès md). */
 export function DemarchesListSkeleton({ rows = 3 }: { rows?: number }) {
   return (
     <div
-      className="flex max-w-2xl flex-col gap-8"
+      className="flex max-w-3xl flex-col gap-4"
       aria-busy
       aria-label="Chargement…"
     >
-      <section>
-        <h2 className="mb-3 text-sm font-medium tracking-wide text-[var(--text-tertiary)] uppercase">
-          En cours
-        </h2>
-        <SimpleListSkeleton rows={rows} />
-      </section>
+      <SkeletonBone className="h-11 w-full max-w-sm rounded-xl" />
+      <ul className="divide-y divide-[var(--border-default)] overflow-hidden rounded-2xl border border-[var(--border-default)] bg-[var(--background-elevated)]">
+        {Array.from({ length: rows }, (_, i) => (
+          <li
+            key={i}
+            className="flex items-center gap-3 px-4 py-3 md:gap-4 md:px-5 md:py-3.5"
+          >
+            <SkeletonBone className="h-9 w-9 shrink-0 rounded-lg" />
+            <div className="min-w-0 flex-1 space-y-2">
+              <SkeletonBone className="h-4 w-[55%] rounded" />
+              <SkeletonBone className="h-3 w-[40%] rounded md:hidden" />
+            </div>
+            <SkeletonBone className="hidden h-3 w-28 shrink-0 rounded md:block" />
+            <SkeletonBone className="hidden h-3 w-44 shrink-0 rounded md:block" />
+            <SkeletonBone className="h-8 w-8 shrink-0 rounded-lg" />
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -221,27 +233,33 @@ export function DemarcheDetailSkeleton() {
   );
 }
 
-/** /boite : carte statut (email + actions). Titre et intro restent hors skeleton. */
+/** /boite : carte compte + carte pointillée « ajouter ». */
 export function BoiteSkeleton() {
   return (
     <div
-      className="mt-6 rounded-2xl border border-[var(--border-default)] bg-[var(--background-elevated)] p-4"
+      className="grid max-w-2xl grid-cols-1 gap-3 sm:grid-cols-2"
       aria-busy
       aria-label="Chargement…"
     >
-      <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-2">
-            <SkeletonBone className="h-4 w-4 shrink-0 rounded" />
-            <SkeletonBone className="h-4 w-44 max-w-full rounded" />
+      <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--background-elevated)] p-4">
+        <div className="space-y-4">
+          <div className="flex items-start gap-3">
+            <SkeletonBone className="h-10 w-10 shrink-0 rounded-xl" />
+            <div className="min-w-0 flex-1 space-y-2">
+              <SkeletonBone className="h-4 w-40 max-w-full rounded" />
+              <SkeletonBone className="h-3 w-24 max-w-full rounded" />
+            </div>
           </div>
-          <SkeletonBone className="h-10 w-28 rounded-xl" />
+          <SkeletonBone className="h-10 w-full rounded-xl" />
+          <div className="border-t border-[var(--border-default)] pt-3">
+            <SkeletonBone className="h-4 w-24 rounded" />
+          </div>
         </div>
-        <div className="space-y-2">
-          <SkeletonBone className="h-4 w-full rounded" />
-          <SkeletonBone className="h-4 w-3/4 rounded" />
-        </div>
-        <SkeletonBone className="h-10 w-52 max-w-full rounded-xl" />
+      </div>
+      <div className="flex min-h-[11.5rem] flex-col items-center justify-center gap-2.5 rounded-2xl border border-dashed border-[var(--border-default)] p-4">
+        <SkeletonBone className="h-10 w-10 rounded-xl" />
+        <SkeletonBone className="h-4 w-32 rounded" />
+        <SkeletonBone className="h-3 w-24 rounded" />
       </div>
     </div>
   );

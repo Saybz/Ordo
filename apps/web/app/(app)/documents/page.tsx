@@ -8,6 +8,8 @@ import { useAuth } from '@/components/auth-provider';
 import { OrdoMark } from '@/components/brand/ordo-mark';
 import { DocumentRowActions } from '@/components/documents/document-row-actions';
 import { DocumentsTable } from '@/components/documents/documents-table';
+import { LibraryLayoutToggle } from '@/components/documents/library-layout-toggle';
+import { LibraryViewControls } from '@/components/documents/library-view-controls';
 import { FolderRowActions } from '@/components/folders/folder-row-actions';
 import { FolderNameDialog } from '@/components/folders/folder-dialogs';
 import { useRegisterPageRefresh } from '@/components/shell/app-shell';
@@ -22,6 +24,15 @@ import {
 import { createFolder, listFolders } from '@/lib/api/folders';
 import { foldersMatching } from '@/lib/document-search';
 import { documentLocationLabel } from '@/lib/folders-tree';
+import { useLibraryLayout } from '@/lib/library-layout';
+import {
+  filterLibraryDocuments,
+  foldersVisibleForFilter,
+  sortLibraryDocuments,
+  sortLibraryFolders,
+  type LibraryDocFilter,
+  type LibrarySort,
+} from '@/lib/library-view';
 import { useDocumentSearch } from '@/lib/use-document-search';
 import { usePollWhile } from '@/lib/use-poll-while';
 import { useWhen } from '@/lib/use-when';
@@ -45,6 +56,9 @@ function DocumentsContent() {
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [error, setError] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
+  const [docFilter, setDocFilter] = useState<LibraryDocFilter>('all');
+  const [sort, setSort] = useState<LibrarySort>('updated_desc');
+  const [layout, setLayout] = useLibraryLayout();
   const [sansNoticeCount, setSansNoticeCount] = useState(0);
   const [describeAllPending, setDescribeAllPending] = useState(false);
   const [describeAllError, setDescribeAllError] = useState<string | null>(null);
@@ -200,28 +214,44 @@ function DocumentsContent() {
   }
 
   const filteredFolders = useMemo(() => {
+    if (!foldersVisibleForFilter(docFilter)) return [];
     const rootFolders = allFolders.filter((f) => f.parentId == null);
     const q = query.trim().toLowerCase();
-    if (!q) return rootFolders;
-    return rootFolders.filter((f) => f.name.toLowerCase().includes(q));
-  }, [allFolders, query]);
+    const matched = !q
+      ? rootFolders
+      : rootFolders.filter((f) => f.name.toLowerCase().includes(q));
+    return sortLibraryFolders(matched, sort);
+  }, [allFolders, query, docFilter, sort]);
 
   const filteredDocs = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return docs;
-    return docs.filter(
-      (d) =>
-        d.title.toLowerCase().includes(q) ||
-        d.originalFilename.toLowerCase().includes(q),
+    const matched = !q
+      ? docs
+      : docs.filter(
+          (d) =>
+            d.title.toLowerCase().includes(q) ||
+            d.originalFilename.toLowerCase().includes(q),
+        );
+    return sortLibraryDocuments(
+      filterLibraryDocuments(matched, docFilter),
+      sort,
     );
-  }, [docs, query]);
+  }, [docs, query, docFilter, sort]);
 
   const { search, refresh: refreshSearch } = useDocumentSearch(query);
-  const searchFolders = useMemo(
-    () =>
-      search.status === 'idle' ? [] : foldersMatching(allFolders, search.term),
-    [allFolders, search],
-  );
+  const searchFolders = useMemo(() => {
+    if (search.status === 'idle' || !foldersVisibleForFilter(docFilter)) {
+      return [];
+    }
+    return sortLibraryFolders(foldersMatching(allFolders, search.term), sort);
+  }, [allFolders, search, docFilter, sort]);
+  const searchDocs = useMemo(() => {
+    if (search.status !== 'ready') return [];
+    return sortLibraryDocuments(
+      filterLibraryDocuments(search.results, docFilter),
+      sort,
+    );
+  }, [search, docFilter, sort]);
   const pagesById = useMemo(
     () =>
       new Map(
@@ -241,11 +271,11 @@ function DocumentsContent() {
   });
   return (
     <>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3 lg:mb-6 lg:gap-4">
         <h1 className="hidden text-2xl font-semibold text-[var(--text-primary)] md:block md:text-3xl">
           Mes documents
         </h1>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 md:w-auto">
           {sansNoticeCount > 0 ? (
             <button
               type="button"
@@ -298,6 +328,9 @@ function DocumentsContent() {
             <FolderPlus className="h-4 w-4" strokeWidth={1.75} aria-hidden />
             Créer un dossier
           </button>
+          <div className="ml-auto shrink-0">
+            <LibraryLayoutToggle layout={layout} onChange={setLayout} />
+          </div>
         </div>
       </div>
       {describeAllError ? (
@@ -311,20 +344,28 @@ function DocumentsContent() {
         </p>
       ) : null}
 
-      <div className="mb-6 flex flex-wrap gap-3">
-        <label className="flex min-w-[240px] flex-1 items-center gap-2 rounded-full border border-[var(--border-default)] bg-[var(--background-elevated)] px-4 py-2.5 text-sm">
-          <Search
-            aria-hidden
-            className="h-4 w-4 shrink-0 text-[var(--icon-default)]"
-            strokeWidth={1.75}
+      <div className="mb-4 flex flex-col gap-2 lg:mb-6 lg:flex-row lg:items-center lg:gap-3">
+        <div className="flex min-w-0 items-center gap-2 lg:contents">
+          <label className="flex min-w-0 flex-1 items-center gap-2 rounded-full border border-[var(--border-default)] bg-[var(--background-elevated)] px-4 py-2.5 text-sm lg:w-80 lg:max-w-sm lg:flex-none lg:shrink-0">
+            <Search
+              aria-hidden
+              className="h-4 w-4 shrink-0 text-[var(--icon-default)]"
+              strokeWidth={1.75}
+            />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Rechercher dans mes documents…"
+              className="w-full min-w-0 bg-transparent outline-none focus:outline-none"
+            />
+          </label>
+          <LibraryViewControls
+            filter={docFilter}
+            sort={sort}
+            onFilterChange={setDocFilter}
+            onSortChange={setSort}
           />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Rechercher dans mes documents…"
-            className="w-full bg-transparent outline-none focus:outline-none"
-          />
-        </label>
+        </div>
       </div>
 
       {search.status !== 'idle' ? (
@@ -343,9 +384,14 @@ function DocumentsContent() {
             </p>
           ) : (
             <DocumentsTable
+              layout={layout}
               folders={searchFolders}
-              documents={search.results}
-              emptyMessage={`Aucun résultat pour « ${search.term} ».`}
+              documents={searchDocs}
+              emptyMessage={
+                docFilter === 'all'
+                  ? `Aucun résultat pour « ${search.term} ».`
+                  : `Aucun résultat pour « ${search.term} » avec ce filtre.`
+              }
               documentSubtitle={(d) =>
                 documentLocationLabel(allFolders, d.folderId)
               }
@@ -355,18 +401,23 @@ function DocumentsContent() {
                   pages={pagesById.get(d.id) ?? []}
                 />
               )}
-              renderFolderActions={(f) => (
+              onRenamed={afterChange}
+              renderFolderActions={(f, { startRename, ellipsis }) => (
                 <FolderRowActions
                   folder={f}
                   allFolders={allFolders}
                   onChanged={afterChange}
+                  onRename={startRename}
+                  ellipsis={ellipsis}
                 />
               )}
-              renderDocumentActions={(doc) => (
+              renderDocumentActions={(doc, { startRename, ellipsis }) => (
                 <DocumentRowActions
                   doc={doc}
                   folders={allFolders}
                   onChanged={afterChange}
+                  onRename={startRename}
+                  ellipsis={ellipsis}
                 />
               )}
             />
@@ -380,21 +431,31 @@ function DocumentsContent() {
         </p>
       ) : (
         <DocumentsTable
+          layout={layout}
           folders={filteredFolders}
           documents={filteredDocs}
-          emptyMessage="Aucun document. Importez-en un depuis la barre du haut."
-          renderFolderActions={(f) => (
+          emptyMessage={
+            docFilter === 'all'
+              ? 'Aucun document. Importez-en un depuis la barre du haut.'
+              : 'Aucun document pour ce filtre.'
+          }
+          onRenamed={load}
+          renderFolderActions={(f, { startRename, ellipsis }) => (
             <FolderRowActions
               folder={f}
               allFolders={allFolders}
               onChanged={load}
+              onRename={startRename}
+              ellipsis={ellipsis}
             />
           )}
-          renderDocumentActions={(doc) => (
+          renderDocumentActions={(doc, { startRename, ellipsis }) => (
             <DocumentRowActions
               doc={doc}
               folders={allFolders}
               onChanged={load}
+              onRename={startRename}
+              ellipsis={ellipsis}
             />
           )}
         />

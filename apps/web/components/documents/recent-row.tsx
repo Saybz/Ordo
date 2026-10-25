@@ -13,12 +13,18 @@ function formatRelative(iso: string): string {
   });
 }
 
-/** Ligne compacte accueil — titre + pastilles, sans icône fichier (icône sur le titre de bloc). */
-export function RecentRow({ document }: { document: DocumentSummary }) {
+/** Ligne compacte — titre + pastilles. Padding horizontal géré ici pour un survol bord à bord. */
+export function RecentRow({
+  document,
+  className = '',
+}: {
+  document: DocumentSummary;
+  className?: string;
+}) {
   return (
     <Link
       href={`/documents/${document.id}`}
-      className="-mx-2 flex items-center gap-3 rounded-xl px-2 py-2 text-sm hover:bg-[var(--background-subtle)]"
+      className={`flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-[var(--background-subtle)] ${className}`.trim()}
     >
       <span className="min-w-0 flex-1 truncate font-medium text-[var(--text-primary)]">
         {document.title}

@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { EllipsisVertical } from 'lucide-react';
+import { Ellipsis, EllipsisVertical } from 'lucide-react';
 import { useIsClient } from '@/lib/use-is-client';
 
 export type RowMenuItem = {
@@ -26,10 +26,16 @@ type RowMenuProps = {
   className?: string;
   /** Remplace l'icône ⋮ (ex. avatar de la barre du haut). */
   trigger?: { content: ReactNode; className: string };
+  /** Grille : points horizontaux · Liste : verticaux (défaut). */
+  ellipsis?: 'vertical' | 'horizontal';
 };
 
 const defaultTriggerClass =
   'flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg md:h-8 md:w-8 text-[var(--icon-default)] hover:bg-[var(--background-subtle)] hover:text-[var(--text-primary)] aria-expanded:bg-[var(--background-subtle)]';
+
+/** Grille : cible compacte pour ne pas manger le clic ouvrir. */
+const gridTriggerClass =
+  'flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-[var(--icon-default)] hover:bg-[var(--background-subtle)] hover:text-[var(--text-primary)] aria-expanded:bg-[var(--background-subtle)]';
 
 const MENU_MS = 200;
 const GAP = 4;
@@ -43,6 +49,7 @@ export function RowMenu({
   items,
   className = '',
   trigger,
+  ellipsis = 'vertical',
 }: RowMenuProps) {
   const [open, setOpen] = useState(false);
   const [present, setPresent] = useState(false);
@@ -204,15 +211,21 @@ export function RowMenu({
         aria-expanded={open}
         aria-controls={present ? menuId : undefined}
         onClick={() => (open ? closeMenu() : openMenu())}
-        className={trigger?.className ?? defaultTriggerClass}
+        className={
+          trigger?.className ??
+          (ellipsis === 'horizontal' ? gridTriggerClass : defaultTriggerClass)
+        }
       >
-        {trigger?.content ?? (
-          <EllipsisVertical
-            className="h-4 w-4"
-            strokeWidth={1.75}
-            aria-hidden
-          />
-        )}
+        {trigger?.content ??
+          (ellipsis === 'horizontal' ? (
+            <Ellipsis className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
+          ) : (
+            <EllipsisVertical
+              className="h-4 w-4"
+              strokeWidth={1.75}
+              aria-hidden
+            />
+          ))}
       </button>
       {menu}
     </div>

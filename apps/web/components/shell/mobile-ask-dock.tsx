@@ -1,12 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
 import { Search, X } from 'lucide-react';
+import { useAskSubmit } from '@/components/ask/ask-inline-dock';
 import { AskHistoryField } from '@/components/ask/ask-history-field';
-import { askContextFromPathname } from '@/lib/ask-context';
-import { askHref } from '@/lib/ask-sources';
-import { tapHaptic } from '@/lib/haptic';
 
 type MobileAskDockProps = {
   open: boolean;
@@ -15,12 +12,10 @@ type MobileAskDockProps = {
 
 /**
  * Barre « Demander » au-dessus des onglets : glisse depuis le bas.
- * Historique ouvert vers le haut (au-dessus du champ), dans la page.
+ * Soumettre ouvre le panneau inline (réponse sur place).
  */
 export function MobileAskDock({ open, onClose }: MobileAskDockProps) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const askContext = askContextFromPathname(pathname);
+  const ask = useAskSubmit();
   const [question, setQuestion] = useState('');
   const inputHostRef = useRef<HTMLDivElement>(null);
 
@@ -44,14 +39,16 @@ export function MobileAskDock({ open, onClose }: MobileAskDockProps) {
     return () => document.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
-  function onAsk(event: FormEvent) {
-    event.preventDefault();
-    const href = askHref(question, askContext);
-    if (!href) return;
-    tapHaptic();
+  function submit(next: string) {
+    if (next.trim().length < 2) return;
     setQuestion('');
     onClose();
-    router.push(href);
+    ask(next);
+  }
+
+  function onAsk(event: FormEvent) {
+    event.preventDefault();
+    submit(question);
   }
 
   function closeDock() {
@@ -92,14 +89,7 @@ export function MobileAskDock({ open, onClose }: MobileAskDockProps) {
             <AskHistoryField
               value={question}
               onChange={setQuestion}
-              onPick={(picked) => {
-                const href = askHref(picked, askContext);
-                if (!href) return;
-                tapHaptic();
-                setQuestion('');
-                onClose();
-                router.push(href);
-              }}
+              onPick={(picked) => submit(picked)}
               placeholder="Demander à Ordo…"
               label="Demander à Ordo"
               listPlacement="above"

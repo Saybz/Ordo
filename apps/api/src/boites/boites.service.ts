@@ -7,9 +7,15 @@ import {
 } from '@nestjs/common';
 import type {
   BoiteAutorisation,
+  BoiteList,
   BoiteReleve,
-  BoiteStatus,
+  BoiteSummary,
+  UpdateBoiteRequest,
 } from '@ordo/shared-types';
+import {
+  rangementMark,
+  toDocumentSummary,
+} from '../documents/document-summary';
 import { DocumentsService } from '../documents/documents.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { BOITE_CONFIG, type BoiteSettings } from './boite.tokens';
@@ -27,6 +33,7 @@ export type BoiteRetour =
 
 const MESSAGE_BATCH = 50;
 const MAX_BYTES = 20 * 1024 * 1024;
+const RECENT_MAIL = 5;
 
 @Injectable()
 export class BoitesService {
@@ -43,13 +50,24 @@ export class BoitesService {
     return this.settings.config;
   }
 
-  async status(ownerId: string): Promise<BoiteStatus> {
-    if (!this.config) return { disponible: false, email: null };
-    const boite = await this.prisma.boite.findUnique({
+  async list(ownerId: string): Promise<BoiteList> {
+    if (!this.config) return { disponible: false, boites: [] };
+    const rows = await this.prisma.boite.findMany({
       where: { ownerId },
-      select: { email: true },
+      orderBy: { connectedAt: 'asc' },
+      select: {
+        id: true,
+        email: true,
+        connectedAt: true,
+        lastReleveAt: true,
+        folderId: true,
+        folder: { select: { name: true } },
+      },
     });
-    return { disponible: true, email: boite?.email ?? null };
+    const boites = await Promise.all(
+      rows.map((row) => this.toSummary(ownerId, row)),
+    );
+    return { disponible: true, boites };
   }
 
   authorize(ownerId: string): BoiteAutorisation {
@@ -62,7 +80,7 @@ export class BoitesService {
 
   /**
    * Termine le retour Google. Le jeton n'est pas renvoyé.
-   * `userId` vient de la session, et doit être celui signé dans `state`.
+   * Même adresse → met à jour le jeton ; nouvelle adresse → nouvelle Boîte.
    */
   async complete(
     userId: string | null,
@@ -77,16 +95,18 @@ export class BoitesService {
     try {
       const tokens = await this.gmail.exchange(this.config, query.code);
       const email = await this.gmail.profileEmail(tokens.accessToken);
+      const cipher = sealToken(tokens.refreshToken, this.config.key);
       await this.prisma.boite.upsert({
-        where: { ownerId: userId },
+        where: {
+          ownerId_email: { ownerId: userId, email },
+        },
         create: {
           ownerId: userId,
           email,
-          refreshTokenCipher: sealToken(tokens.refreshToken, this.config.key),
+          refreshTokenCipher: cipher,
         },
         update: {
-          email,
-          refreshTokenCipher: sealToken(tokens.refreshToken, this.config.key),
+          refreshTokenCipher: cipher,
         },
       });
       return { ok: true };
@@ -98,15 +118,14 @@ export class BoitesService {
   }
 
   /**
-   * Lit les messages avec pièce jointe. Dépose les PDF/images à la racine.
-   * Ne modifie pas Gmail. Les messages déjà vus sont ignorés.
+   * Lit les messages avec pièce jointe. Dépose PDF/images dans le Folder
+   * lié (ou à la racine). Ne modifie pas Gmail.
    */
-  async relever(ownerId: string): Promise<BoiteReleve> {
+  async relever(ownerId: string, boiteId: string): Promise<BoiteReleve> {
     if (!this.config) {
       throw new ServiceUnavailableException('Gmail is not configured');
     }
-    const boite = await this.prisma.boite.findUnique({ where: { ownerId } });
-    if (!boite) throw new NotFoundException('Boite not connected');
+    const boite = await this.requireOwnedBoite(ownerId, boiteId);
 
     const refreshToken = openToken(boite.refreshTokenCipher, this.config.key);
     let accessToken: string;
@@ -117,33 +136,134 @@ export class BoitesService {
       );
     } catch (error: unknown) {
       if (error instanceof GmailOAuthError) {
-        throw new ServiceUnavailableException('Gmail token expired');
+        throw new ServiceUnavailableException(
+          'Session Gmail expirée — reconnectez cette adresse.',
+        );
       }
       throw error;
     }
 
     const ids = await this.gmail.listMessageIds(accessToken, MESSAGE_BATCH);
     const seen = await this.prisma.boiteMessage.findMany({
-      where: { ownerId, gmailMessageId: { in: ids } },
+      where: { boiteId, gmailMessageId: { in: ids } },
       select: { gmailMessageId: true },
     });
     const seenSet = new Set(seen.map((s) => s.gmailMessageId));
     const fresh = ids.filter((id) => !seenSet.has(id));
 
+    const targetFolderId = boite.folderId;
     let imported = 0;
     for (const messageId of fresh) {
-      imported += await this.importMessage(ownerId, accessToken, messageId);
+      imported += await this.importMessage(
+        ownerId,
+        boiteId,
+        accessToken,
+        messageId,
+        targetFolderId,
+      );
       await this.prisma.boiteMessage.create({
-        data: { ownerId, gmailMessageId: messageId },
+        data: { ownerId, boiteId, gmailMessageId: messageId },
       });
     }
+    await this.prisma.boite.update({
+      where: { id: boiteId },
+      data: { lastReleveAt: new Date() },
+    });
     return { imported, messages: fresh.length };
+  }
+
+  async updateFolder(
+    ownerId: string,
+    boiteId: string,
+    dto: UpdateBoiteRequest,
+  ): Promise<BoiteSummary> {
+    await this.requireOwnedBoite(ownerId, boiteId);
+    const folderId =
+      dto.folderId === null || dto.folderId === undefined
+        ? null
+        : dto.folderId.trim() || null;
+    if (folderId) {
+      const folder = await this.prisma.folder.findFirst({
+        where: { id: folderId, ownerId },
+        select: { id: true },
+      });
+      if (!folder) throw new NotFoundException('Folder not found');
+    }
+    const updated = await this.prisma.boite.update({
+      where: { id: boiteId },
+      data: { folderId },
+      select: {
+        id: true,
+        email: true,
+        connectedAt: true,
+        lastReleveAt: true,
+        folderId: true,
+        folder: { select: { name: true } },
+      },
+    });
+    return this.toSummary(ownerId, updated);
+  }
+
+  async disconnect(ownerId: string, boiteId: string): Promise<void> {
+    await this.requireOwnedBoite(ownerId, boiteId);
+    await this.prisma.$transaction([
+      this.prisma.boiteMessage.deleteMany({ where: { boiteId } }),
+      this.prisma.boite.delete({ where: { id: boiteId } }),
+    ]);
+  }
+
+  private async requireOwnedBoite(ownerId: string, boiteId: string) {
+    const boite = await this.prisma.boite.findFirst({
+      where: { id: boiteId, ownerId },
+    });
+    if (!boite) throw new NotFoundException('Boite not found');
+    return boite;
+  }
+
+  private async toSummary(
+    ownerId: string,
+    row: {
+      id: string;
+      email: string;
+      connectedAt: Date;
+      lastReleveAt: Date | null;
+      folderId: string | null;
+      folder: { name: string } | null;
+    },
+  ): Promise<BoiteSummary> {
+    const mailWhere = {
+      ownerId,
+      boiteId: row.id,
+      source: 'gmail' as const,
+      deletedAt: null,
+    };
+    const [mailDocumentCount, recentRows] = await Promise.all([
+      this.prisma.document.count({ where: mailWhere }),
+      this.prisma.document.findMany({
+        where: mailWhere,
+        orderBy: { createdAt: 'desc' },
+        take: RECENT_MAIL,
+        include: rangementMark,
+      }),
+    ]);
+    return {
+      id: row.id,
+      email: row.email,
+      connectedAt: row.connectedAt.toISOString(),
+      lastReleveAt: row.lastReleveAt ? row.lastReleveAt.toISOString() : null,
+      folderId: row.folderId,
+      folderName: row.folder?.name ?? null,
+      mailDocumentCount,
+      recentMail: recentRows.map(toDocumentSummary),
+    };
   }
 
   private async importMessage(
     ownerId: string,
+    boiteId: string,
     accessToken: string,
     messageId: string,
+    folderId: string | null,
   ): Promise<number> {
     let count = 0;
     let attachments;
@@ -174,8 +294,9 @@ export class BoitesService {
             buffer,
           },
           undefined,
-          undefined,
+          folderId ?? undefined,
           'gmail',
+          boiteId,
         );
         count += 1;
       } catch (error: unknown) {
@@ -185,12 +306,5 @@ export class BoitesService {
       }
     }
     return count;
-  }
-
-  async disconnect(ownerId: string): Promise<void> {
-    await this.prisma.$transaction([
-      this.prisma.boiteMessage.deleteMany({ where: { ownerId } }),
-      this.prisma.boite.deleteMany({ where: { ownerId } }),
-    ]);
   }
 }

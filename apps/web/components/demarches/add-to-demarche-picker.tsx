@@ -70,6 +70,7 @@ export function AddToDemarchePicker({
           dueOn: d.dueOn,
           state: d.state,
           updatedAt: d.updatedAt,
+          documentCount: d.documentCount,
           linked: d.documents.some((doc) => doc.id === documentId),
         })),
       );
