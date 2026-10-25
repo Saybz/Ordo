@@ -2,14 +2,7 @@
 
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import {
-  Suspense,
-  useCallback,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react';
+import { Suspense, useCallback, useRef, useState, type ReactNode } from 'react';
 import {
   Download,
   Flag,
@@ -161,12 +154,14 @@ export default function DocumentDetailPage() {
   }, [id, refreshBadge]);
 
   /** Chemin du Folder courant (racine → parent), pour le fil d’Ariane. */
-  const folderTrail = useMemo(() => {
-    if (!doc?.folderId) return [];
-    const current = folders.find((f) => f.id === doc.folderId);
-    if (!current) return [];
-    return [...buildFolderAncestors(folders, doc.folderId), current];
-  }, [doc?.folderId, folders]);
+  const folderId = doc?.folderId ?? null;
+  const currentFolder = folderId
+    ? folders.find((f) => f.id === folderId)
+    : undefined;
+  const folderTrail =
+    folderId && currentFolder
+      ? [...buildFolderAncestors(folders, folderId), currentFolder]
+      : [];
 
   const refreshQuiet = useCallback(async () => {
     if (!id) return;
