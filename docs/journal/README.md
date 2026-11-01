@@ -118,6 +118,10 @@ Les phases sont définies dans [`phases.mjs`](./phases.mjs) (miroir Notion : une
 | [055-shell-home-boite-polish.md](./055-shell-home-boite-polish.md) | Sidebar scroll Démarches, survols accueil, erreur Boîte adoucie              | polish hors ticket                                   |
 | [056-titre-propose-notice.md](./056-titre-propose-notice.md)       | Titre proposé après Notice + en-tête fiche truncaté                          | polish hors ticket                                   |
 | [057-fiche-fil-ariane.md](./057-fiche-fil-ariane.md)               | Fil d’Ariane Folders sur la fiche Document                                   | polish hors ticket                                   |
+| [058-en-bref-decrire-prompt.md](./058-en-bref-decrire-prompt.md)   | En bref avant Notice : prompt Décrire aligné sur la colonne                  | polish hors ticket                                   |
+| [059-import-rangement-attente.md](./059-import-rangement-attente.md) | Fenêtre import : Ordo lit + OrdoLoader, hiérarchie rassurante              | polish hors ticket                                   |
+| [060-import-fermeture-toast.md](./060-import-fermeture-toast.md)     | Fermeture anticipée import : toast ajouté + Ouvrir                         | polish hors ticket                                   |
+| [061-en-bref-en-analyse.md](./061-en-bref-en-analyse.md)             | En bref pendant En analyse : colonne + OrdoLoader                          | polish hors ticket                                   |
 
 ## Template
 

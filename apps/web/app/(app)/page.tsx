@@ -31,22 +31,35 @@ import { useWhen } from '@/lib/use-when';
 const RECENTS_HOME = 3;
 const ALERTES_HOME = 3;
 
-function SectionTitle({
+/** Icône + titre + « Voir tout » sur une seule ligne (même axe vertical). */
+function SectionHeading({
   icon: Icon,
+  href,
   children,
 }: {
   icon: LucideIcon;
+  href?: string;
   children: ReactNode;
 }) {
   return (
-    <h2 className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-[var(--text-secondary)] uppercase">
-      <Icon
-        aria-hidden
-        className="block size-3 shrink-0 text-[var(--text-tertiary)]"
-        strokeWidth={2}
-      />
-      <span className="leading-none">{children}</span>
-    </h2>
+    <div className="flex min-h-5 items-center gap-3">
+      <h2 className="flex min-w-0 flex-1 items-center gap-1.5 text-xs font-semibold tracking-wide text-[var(--text-secondary)] uppercase">
+        <Icon
+          aria-hidden
+          className="size-3.5 shrink-0 text-[var(--text-tertiary)]"
+          strokeWidth={2}
+        />
+        <span className="truncate leading-none">{children}</span>
+      </h2>
+      {href ? (
+        <Link
+          href={href}
+          className="shrink-0 text-xs leading-none font-medium text-[var(--text-brand)]"
+        >
+          Voir tout
+        </Link>
+      ) : null}
+    </div>
   );
 }
 
@@ -159,17 +172,9 @@ export default function HomePage() {
           <div className="flex min-w-0 flex-col gap-10">
             <section className="min-w-0">
               <div className="mb-4">
-                <div className="flex items-center justify-between gap-3">
-                  <SectionTitle icon={TriangleAlert}>
-                    À votre attention
-                  </SectionTitle>
-                  <Link
-                    href="/a-verifier"
-                    className="shrink-0 text-sm leading-none text-[var(--text-brand)]"
-                  >
-                    Voir tout
-                  </Link>
-                </div>
+                <SectionHeading icon={TriangleAlert} href="/a-verifier">
+                  À votre attention
+                </SectionHeading>
                 {alertes.length > 0 ? (
                   <p className="mt-1.5 text-xs text-[var(--text-tertiary)]">
                     {attentionSummary(alertes)}
@@ -205,14 +210,10 @@ export default function HomePage() {
 
             {aRanger.length > 0 ? (
               <section className="min-w-0">
-                <div className="mb-4 flex items-center justify-between gap-3">
-                  <SectionTitle icon={FolderInput}>À ranger</SectionTitle>
-                  <Link
-                    href="/a-ranger"
-                    className="text-sm text-[var(--text-brand)]"
-                  >
-                    Voir tout
-                  </Link>
+                <div className="mb-4">
+                  <SectionHeading icon={FolderInput} href="/a-ranger">
+                    À ranger
+                  </SectionHeading>
                 </div>
                 <ul className="ordo-list-stagger divide-y divide-[var(--border-default)] overflow-hidden rounded-2xl border border-[var(--border-default)]">
                   {aRanger.slice(0, 3).map((document) => (
@@ -237,14 +238,10 @@ export default function HomePage() {
           </div>
 
           <section className="min-w-0 lg:sticky lg:top-8 lg:self-start">
-            <div className="mb-4 flex items-center justify-between gap-3">
-              <SectionTitle icon={Clock}>Récemment ajoutés</SectionTitle>
-              <Link
-                href="/recents"
-                className="text-sm text-[var(--text-brand)]"
-              >
-                Voir tout
-              </Link>
+            <div className="mb-4">
+              <SectionHeading icon={Clock} href="/recents">
+                Récemment ajoutés
+              </SectionHeading>
             </div>
             {recents.length === 0 ? (
               <EmptyState

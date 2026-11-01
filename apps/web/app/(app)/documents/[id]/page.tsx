@@ -20,14 +20,15 @@ import {
   type FolderSummary,
 } from '@ordo/shared-types';
 import { useAuth } from '@/components/auth-provider';
-import { OrdoMark } from '@/components/brand/ordo-mark';
 import { AddToDemarchePicker } from '@/components/demarches/add-to-demarche-picker';
 import { ComparePicker } from '@/components/documents/compare-picker';
 import { DeleteDocumentDialog } from '@/components/documents/delete-document-dialog';
+import { DocumentDescribePrompt } from '@/components/documents/document-describe-prompt';
 import { DocumentLocationDialog } from '@/components/documents/document-row-actions';
 import { RangementBand } from '@/components/documents/rangement-band';
 import { DocumentNoticeBand } from '@/components/documents/document-notice-band';
 import { DocumentPreview } from '@/components/documents/document-preview';
+import { DocumentReadingPrompt } from '@/components/documents/document-reading-prompt';
 import {
   useRegisterPageRefresh,
   useRefreshShellBadge,
@@ -389,12 +390,21 @@ export default function DocumentDetailPage() {
   useRegisterPageRefresh(() => {
     void refreshQuiet();
   });
+
+  const showEnBrefColumn =
+    Boolean(doc?.notice) ||
+    doc?.readingStatus === 'pret' ||
+    doc?.readingStatus === 'en_analyse';
+  const needsDescribe =
+    doc?.readingStatus === 'pret' && doc.notice == null;
+  const isReading = doc?.readingStatus === 'en_analyse';
+
   return (
     <>
       {state === 'ready' && doc ? (
         <div className="sticky -top-[calc(1.5rem+1px)] z-20 -mx-4 -mt-6 mb-4 border-b border-[var(--border-default)] bg-[var(--background-default)] px-4 py-3 md:-top-8 md:-mx-6 md:-mt-8 md:px-6 lg:-top-10 lg:-mx-10 lg:-mt-10 lg:px-10">
           <div
-            className={`mx-auto w-full max-w-3xl ${doc.notice ? 'xl:max-w-6xl' : ''}`}
+            className={`mx-auto w-full max-w-3xl ${showEnBrefColumn ? 'xl:max-w-6xl' : ''}`}
           >
             <nav
               aria-label="Fil d'Ariane"
@@ -580,7 +590,7 @@ export default function DocumentDetailPage() {
       >
         {doc ? (
           <div
-            className={`mx-auto flex w-full max-w-3xl flex-col gap-4 ${doc.notice ? 'xl:max-w-6xl' : ''}`}
+            className={`mx-auto flex w-full max-w-3xl flex-col gap-4 ${showEnBrefColumn ? 'xl:max-w-6xl' : ''}`}
           >
             <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-[var(--text-tertiary)]">
               {doc.title.trim() === doc.originalFilename.trim() ? (
@@ -628,34 +638,6 @@ export default function DocumentDetailPage() {
                 ) : null}
               </div>
             ) : null}
-            {doc.readingStatus === 'pret' && !doc.notice ? (
-              <div>
-                <button
-                  type="button"
-                  onClick={() => void onDescribe()}
-                  disabled={describePending}
-                  className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  <OrdoMark
-                    size={16}
-                    className={
-                      describePending
-                        ? 'animate-pulse text-[var(--action-primary)]'
-                        : undefined
-                    }
-                  />
-                  {describePending ? 'Description en cours…' : 'Décrire'}
-                </button>
-                {describeError ? (
-                  <p
-                    className="mt-1 text-xs text-[var(--status-error)]"
-                    role="alert"
-                  >
-                    {describeError}
-                  </p>
-                ) : null}
-              </div>
-            ) : null}
             {doc.rangement ? (
               <RangementBand
                 rangement={doc.rangement}
@@ -679,6 +661,18 @@ export default function DocumentDetailPage() {
                   onRedescribe={() => void onRedescribe()}
                   redescribePending={redescribePending}
                   redescribeError={redescribeError}
+                />
+              </aside>
+            ) : isReading ? (
+              <aside className="xl:hidden">
+                <DocumentReadingPrompt />
+              </aside>
+            ) : needsDescribe ? (
+              <aside className="xl:hidden">
+                <DocumentDescribePrompt
+                  onDescribe={() => void onDescribe()}
+                  pending={describePending}
+                  error={describeError}
                 />
               </aside>
             ) : null}
@@ -718,7 +712,7 @@ export default function DocumentDetailPage() {
 
             <div
               className={
-                doc.notice
+                showEnBrefColumn
                   ? 'grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]'
                   : undefined
               }
@@ -742,6 +736,18 @@ export default function DocumentDetailPage() {
                     onRedescribe={() => void onRedescribe()}
                     redescribePending={redescribePending}
                     redescribeError={redescribeError}
+                  />
+                </aside>
+              ) : isReading ? (
+                <aside className="hidden xl:sticky xl:top-16 xl:block xl:self-start">
+                  <DocumentReadingPrompt />
+                </aside>
+              ) : needsDescribe ? (
+                <aside className="hidden xl:sticky xl:top-16 xl:block xl:self-start">
+                  <DocumentDescribePrompt
+                    onDescribe={() => void onDescribe()}
+                    pending={describePending}
+                    error={describeError}
                   />
                 </aside>
               ) : null}
