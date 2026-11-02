@@ -122,6 +122,7 @@ Les phases sont définies dans [`phases.mjs`](./phases.mjs) (miroir Notion : une
 | [059-import-rangement-attente.md](./059-import-rangement-attente.md) | Fenêtre import : Ordo lit + OrdoLoader, hiérarchie rassurante              | polish hors ticket                                   |
 | [060-import-fermeture-toast.md](./060-import-fermeture-toast.md)     | Fermeture anticipée import : toast ajouté + Ouvrir                         | polish hors ticket                                   |
 | [061-en-bref-en-analyse.md](./061-en-bref-en-analyse.md)             | En bref pendant En analyse : colonne + OrdoLoader                          | polish hors ticket                                   |
+| [062-vps-hardening.md](./062-vps-hardening.md)                       | VPS Ubuntu : SSH clé, ufw, Docker (préparation #95)                        | [#95](https://github.com/Saybz/Ordo/issues/95)       |
 
 ## Template
 
