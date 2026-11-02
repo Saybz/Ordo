@@ -24,10 +24,7 @@ const POLL_MS = 2_000;
 const btnSecondary =
   'inline-flex h-10 cursor-pointer items-center justify-center rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]';
 
-function shouldKeepPolling(
-  fresh: DocumentDetail,
-  timedOut: boolean,
-): boolean {
+function shouldKeepPolling(fresh: DocumentDetail, timedOut: boolean): boolean {
   if (fresh.rangement) return false;
   if (fresh.readingStatus === 'illisible') return false;
   if (fresh.readingStatus === 'en_analyse') return true;
@@ -214,8 +211,7 @@ export function ImportRangementDialog({
                 La lecture prend plus de temps
               </h3>
               <p className="mt-2 max-w-[22rem] text-sm leading-relaxed text-[var(--text-secondary)]">
-                La proposition apparaîtra sur le document quand elle sera
-                prête.
+                La proposition apparaîtra sur le document quand elle sera prête.
               </p>
               {doc?.title ? (
                 <p

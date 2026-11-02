@@ -5,19 +5,19 @@ Stack app (Compose prod, Caddy, secrets) : issue [#95](https://github.com/Saybz/
 
 ## Architecture (rappel hybride)
 
-| | Phase 1 (maintenant) | Plus tard |
-|---|---|---|
-| App | Une stack Docker (web, api, postgres, redis, minio) | + stack démo isolée |
-| LLM | Ollama sur le VPS (0 €/requête) | Démo : Groq + quota possible |
-| Entrée | Caddy : 80/443 → web | `ordo.` + `demo.` |
+|        | Phase 1 (maintenant)                                | Plus tard                    |
+| ------ | --------------------------------------------------- | ---------------------------- |
+| App    | Une stack Docker (web, api, postgres, redis, minio) | + stack démo isolée          |
+| LLM    | Ollama sur le VPS (0 €/requête)                     | Démo : Groq + quota possible |
+| Entrée | Caddy : 80/443 → web                                | `ordo.` + `demo.`            |
 
 ## Interface
 
-| Où | Pour quoi |
-|---|---|
-| Manager OVH | IP, reboot, console VNC d’urgence |
+| Où                           | Pour quoi                          |
+| ---------------------------- | ---------------------------------- |
+| Manager OVH                  | IP, reboot, console VNC d’urgence  |
 | Terminal Mac → `ssh user@IP` | Toute la config (apt, ufw, Docker) |
-| Mot de passe compte OVH | **≠** mot de passe VPS |
+| Mot de passe compte OVH      | **≠** mot de passe VPS             |
 
 User SSH typique : `ubuntu` (sinon `debian` / mail de livraison).
 
@@ -115,17 +115,63 @@ sudo systemctl enable --now fail2ban
 sudo fail2ban-client status sshd
 ```
 
-## Suite (#95)
+## Premier déploiement (#95)
 
-Quand les Dockerfiles + `docker-compose.prod.yml` + Caddy + `.env.production.example` sont dans le repo :
+Fichiers dans le repo : `apps/*/Dockerfile`, `docker-compose.prod.yml`, `deploy/Caddyfile`, `.env.production.example`.
 
-1. Merger la promo `dev` → `main` (CI verte)
-2. Sur le VPS : cloner / pull `main`, `.env` prod, `docker compose -f docker-compose.prod.yml up -d`
-3. DNS `A` vers l’IP, HTTPS Let’s Encrypt via Caddy
-4. Ollama (chat + `nomic-embed-text`) pour le mode hybride sans facture API
+### DNS
+
+Enregistrement **A** : `ORDO_DOMAIN` (ex. `ordo.tondomaine.fr`) → IPv4 du VPS.  
+Vérifier : `dig +short ordo.tondomaine.fr A`
+
+### Sur le VPS
+
+```bash
+# Prérequis : git (sudo apt install -y git)
+sudo mkdir -p /opt/ordo && sudo chown "$USER:$USER" /opt/ordo
+cd /opt/ordo
+git clone https://github.com/Saybz/Ordo.git .
+git checkout main   # ou dev tant que la promo n’est pas mergée
+git pull --ff-only
+
+cp .env.production.example .env
+nano .env   # ORDO_DOMAIN, WEB_ORIGIN=https://…, mots de passe longs, PURGE_SECRET
+
+docker compose -f docker-compose.prod.yml up -d --build
+docker compose -f docker-compose.prod.yml ps
+docker compose -f docker-compose.prod.yml logs -f api   # migrate + listen
+```
+
+Attendu : Caddy obtient un certificat Let’s Encrypt ; https://ORDO_DOMAIN répond ; `/ordo-api/health` via le site → `{"status":"ok"}`.
+
+### Mises à jour suivantes
+
+```bash
+cd /opt/ordo
+git pull --ff-only
+docker compose -f docker-compose.prod.yml up -d --build
+```
+
+### Ollama (hybride, après le premier up)
+
+Sur l’hôte (pas dans Compose pour l’instant) :
+
+```bash
+curl -fsSL https://ollama.com/install.sh | sh
+ollama pull qwen2.5:7b
+ollama pull nomic-embed-text
+# Faire écouter Ollama sur le bridge Docker si besoin (ORDO_LLM_BASE_URL=http://172.17.0.1:11434/v1)
+```
+
+Renseigner `ORDO_LLM_*` / `ORDO_EMBEDDING_*` dans `.env`, puis `docker compose -f docker-compose.prod.yml up -d api`.
+
+### Backup (minimal)
+
+Volumes Docker : `postgres_data`, `minio_data`, `redis_data`, `caddy_data`.  
+Snapshot VPS OVH + éventuellement `docker compose … exec postgres pg_dump`.
 
 ## Ne pas faire
 
-- Installer Node / Postgres / Redis / MinIO sur l’hôte
+- Installer Node / Postgres / Redis / MinIO sur l’hôte (hors Ollama optionnel)
 - Exposer les ports data sur Internet
 - Committer des secrets (`.env` reste local / sur le serveur seulement)

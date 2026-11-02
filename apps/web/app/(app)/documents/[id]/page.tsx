@@ -395,8 +395,7 @@ export default function DocumentDetailPage() {
     Boolean(doc?.notice) ||
     doc?.readingStatus === 'pret' ||
     doc?.readingStatus === 'en_analyse';
-  const needsDescribe =
-    doc?.readingStatus === 'pret' && doc.notice == null;
+  const needsDescribe = doc?.readingStatus === 'pret' && doc.notice == null;
   const isReading = doc?.readingStatus === 'en_analyse';
 
   return (
