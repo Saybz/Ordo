@@ -36,6 +36,36 @@ describe('AskService', () => {
     expect(model.answer).not.toHaveBeenCalled();
   });
 
+  it('reads long pages of the open document for content questions', async () => {
+    prisma.$queryRaw.mockResolvedValueOnce([
+      {
+        documentId: 'cv1',
+        title: 'CV',
+        location: null,
+        page: 1,
+        excerpt:
+          'PROFIL … EXPÉRIENCE Agence Web 2022-2024 développeur front-end',
+      },
+    ]);
+    model.answer.mockResolvedValue('Agence Web [1].');
+
+    const result = await service.ask('u1', 'dans quelle agence ?', {
+      documentId: 'cv1',
+    });
+
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(result.answer).toBe('Agence Web [1].');
+    expect(result.sources[0]?.documentId).toBe('cv1');
+    expect(model.answer).toHaveBeenCalledWith(
+      'dans quelle agence ?',
+      expect.arrayContaining([
+        expect.objectContaining({
+          excerpt: expect.stringContaining('Agence Web') as string,
+        }),
+      ]),
+    );
+  });
+
   it('does not embed when a word already matches', async () => {
     const embeddings = {
       embedMissing: jest.fn(),

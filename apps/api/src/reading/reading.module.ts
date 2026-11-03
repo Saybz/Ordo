@@ -3,6 +3,7 @@ import { AlertesModule } from '../alertes/alertes.module';
 import { loadLlmConfig } from '../ask/llm-config';
 import { EmbeddingsModule } from '../embeddings/embeddings.module';
 import { NoticesModule } from '../notices/notices.module';
+import { RangementsModule } from '../rangements/rangements.module';
 import { DocumentReadingService } from './document-reading.service';
 import { CompositeTextExtractor } from './composite-text.extractor';
 import { HttpReadingAlerteModel } from './http-reading-alerte.model';
@@ -14,7 +15,7 @@ import { ReadingNoticesService } from './reading-notices.service';
 import { TEXT_EXTRACTOR } from './text-extractor';
 
 @Module({
-  imports: [EmbeddingsModule, AlertesModule, NoticesModule],
+  imports: [EmbeddingsModule, AlertesModule, NoticesModule, RangementsModule],
   providers: [
     {
       provide: TEXT_EXTRACTOR,

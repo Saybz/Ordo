@@ -1,5 +1,6 @@
 import {
   documentPaths,
+  type DocumentARanger,
   type Comparison,
   type CompareDocumentsRequest,
   type CopyDocumentRequest,
@@ -9,9 +10,11 @@ import {
   type DocumentSearchResult,
   type DocumentSummary,
   type NoticeRattrapageResponse,
+  type RangementRattrapageResponse,
   type UpdateDocumentRequest,
 } from '@ordo/shared-types';
-import { apiFetch } from './client';
+import { apiFetch, ApiError } from './client';
+import { getApiBaseUrl } from './config';
 
 /** Sans `location` : tous les Documents (Favoris, Accueil). `root` : racine « Mes documents ». */
 export function listDocuments(options?: {
@@ -120,6 +123,37 @@ export function rattraperNotices(): Promise<NoticeRattrapageResponse> {
   });
 }
 
+/** Prêts à la racine qui n'ont pas encore de proposition. */
+export function listSansRangement(): Promise<DocumentSummary[]> {
+  return apiFetch<DocumentSummary[]>(documentPaths.sansRangement, {
+    method: 'GET',
+  });
+}
+
+/** Lance une proposition pour chaque Document éligible. */
+export function rattraperRangements(): Promise<RangementRattrapageResponse> {
+  return apiFetch<RangementRattrapageResponse>(
+    documentPaths.rangementsRattraper,
+    { method: 'POST' },
+  );
+}
+
+export function listARanger(): Promise<DocumentARanger[]> {
+  return apiFetch<DocumentARanger[]>(documentPaths.aRanger, { method: 'GET' });
+}
+
+/** Accepte le rangement proposé : crée les Folders manquants et déplace. */
+export function rangerDocument(id: string): Promise<DocumentDetail> {
+  return apiFetch<DocumentDetail>(documentPaths.ranger(id), { method: 'POST' });
+}
+
+/** Écarte le rangement proposé. Le Document reste où il est. */
+export function ecarterRangement(id: string): Promise<DocumentDetail> {
+  return apiFetch<DocumentDetail>(documentPaths.ecarterRangement(id), {
+    method: 'POST',
+  });
+}
+
 export function listAVerifier(): Promise<DocumentSummary[]> {
   return apiFetch<DocumentSummary[]>(documentPaths.aVerifier, {
     method: 'GET',
@@ -151,6 +185,25 @@ export function downloadDocument(
   return apiFetch<DocumentDownloadResponse>(documentPaths.download(id), {
     method: 'GET',
   });
+}
+
+/** URL same-origin du fichier (proxy `/ordo-api` + cookie session). Toujours absolue. */
+export function resolveDocumentFileUrl(downloadPath: string): string {
+  const base = getApiBaseUrl().replace(/\/$/, '');
+  const path = downloadPath.replace(/^\//, '');
+  const joined = `${base}/${path}`.replace(/\/{2,}/g, '/');
+  return joined.startsWith('/') ? joined : `/${joined}`;
+}
+
+/** Octets du Document pour aperçu — passe par l’API, pas MinIO. */
+export async function fetchDocumentBytes(id: string): Promise<Uint8Array> {
+  const res = await fetch(resolveDocumentFileUrl(documentPaths.fichier(id)), {
+    credentials: 'include',
+  });
+  if (!res.ok) {
+    throw new ApiError(res.status, 'Aperçu indisponible.');
+  }
+  return new Uint8Array(await res.arrayBuffer());
 }
 
 export function uploadDocument(

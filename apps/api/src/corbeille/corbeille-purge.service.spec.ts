@@ -47,6 +47,9 @@ describe('CorbeillePurgeService', () => {
     expect(storage.deleteObject).toHaveBeenCalledWith(
       'users/u1/documents/d-old',
     );
+    expect(storage.deleteObject).toHaveBeenCalledWith(
+      'users/u1/documents/d-old.apercu.jpg',
+    );
     expect(prisma.document.delete).toHaveBeenCalledWith({
       where: { id: 'd-old' },
     });

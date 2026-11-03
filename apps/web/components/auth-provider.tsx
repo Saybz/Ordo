@@ -34,7 +34,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     try {
-      const me = await authApi.me();
+      // Timeout : sur mobile LAN, un fetch vers une mauvaise API (ex. localhost)
+      // peut rester pendu et laisser « Chargement… » indéfiniment.
+      const me = await Promise.race([
+        authApi.me(),
+        new Promise<never>((_, reject) => {
+          window.setTimeout(() => reject(new Error('auth timeout')), 10_000);
+        }),
+      ]);
       setUser(me);
     } catch (err) {
       setUser(null);

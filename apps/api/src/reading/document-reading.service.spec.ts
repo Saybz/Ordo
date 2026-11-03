@@ -1,5 +1,11 @@
+import { buildDocumentPreviewJpeg } from './document-preview-image';
 import { DocumentReadingService } from './document-reading.service';
 import type { TextExtractor } from './text-extractor';
+
+jest.mock('./document-preview-image', () => ({
+  previewStorageKey: (key: string) => `${key}.apercu.jpg`,
+  buildDocumentPreviewJpeg: jest.fn(),
+}));
 
 describe('DocumentReadingService', () => {
   const prisma = {
@@ -17,6 +23,7 @@ describe('DocumentReadingService', () => {
   };
   const storage = {
     getObject: jest.fn(),
+    putObject: jest.fn(),
   };
   const extract = jest.fn();
   const extractor: TextExtractor = { extract };
@@ -43,6 +50,8 @@ describe('DocumentReadingService', () => {
     prisma.documentPage.deleteMany.mockResolvedValue({ count: 0 });
     prisma.documentPage.createMany.mockResolvedValue({ count: 0 });
     prisma.document.update.mockResolvedValue(doc);
+    storage.putObject.mockResolvedValue(undefined);
+    jest.mocked(buildDocumentPreviewJpeg).mockResolvedValue(Buffer.from('jpg'));
   });
 
   describe('process', () => {
@@ -60,6 +69,11 @@ describe('DocumentReadingService', () => {
       expect(extract).toHaveBeenCalledWith(
         Buffer.from('%PDF'),
         'application/pdf',
+      );
+      expect(storage.putObject).toHaveBeenCalledWith(
+        'users/u1/documents/d1.apercu.jpg',
+        Buffer.from('jpg'),
+        'image/jpeg',
       );
       expect(prisma.documentPage.deleteMany).toHaveBeenCalledWith({
         where: { documentId: 'd1' },
@@ -217,6 +231,43 @@ describe('DocumentReadingService', () => {
       await withNotice.process('d1');
       expect(readingNotices.clear).toHaveBeenCalledWith('d1');
       expect(readingNotices.raise).toHaveBeenCalledTimes(1);
+    });
+
+    it('proposes a Rangement after the Notice, and still finishes if that fails', async () => {
+      const order: string[] = [];
+      const readingNotices = {
+        raise: jest.fn(() => {
+          order.push('notice');
+          return Promise.resolve();
+        }),
+        clear: jest.fn(),
+      };
+      const rangements = {
+        propose: jest.fn(() => {
+          order.push('rangement');
+          return Promise.reject(new Error('down'));
+        }),
+      };
+      const withRangement = new DocumentReadingService(
+        prisma as never,
+        storage as never,
+        extractor,
+        null,
+        null,
+        readingNotices as never,
+        rangements as never,
+      );
+      prisma.document.findFirst.mockResolvedValue(doc);
+      storage.getObject.mockResolvedValue(Buffer.from('%PDF'));
+      extract.mockResolvedValue([{ page: 1, text: 'Avis d’impôt' }]);
+
+      await withRangement.process('d1');
+
+      expect(order).toEqual(['notice', 'rangement']);
+      expect(prisma.document.update).toHaveBeenLastCalledWith({
+        where: { id: 'd1' },
+        data: { readingStatus: 'pret' },
+      });
     });
 
     it('does nothing when the Document is missing or in Corbeille', async () => {

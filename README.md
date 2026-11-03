@@ -27,10 +27,12 @@ corepack pnpm --filter @ordo/api prisma:migrate:deploy
 corepack pnpm dev
 ```
 
-Prisma lit `apps/api/.env` (d’où le lien vers le `.env` racine, gitignored).
+Prisma lit `apps/api/.env` (d’où le lien vers le `.env` racine, gitignored).  
+Next lit `apps/web/.env.local` pour `NEXT_PUBLIC_*` : `ln -sf ../../.env apps/web/.env.local` (même fichier racine).
 
 - Web : http://localhost:3000
 - API : http://localhost:3001/health répond `{ "status": "ok" }`
+- Test Mac + téléphone (même Wi‑Fi) : `WEB_ORIGIN=http://localhost:3000,http://<ip>:3000` (IP LAN actuelle), `NEXT_PUBLIC_API_URL=http://127.0.0.1:3001` (cible locale du proxy Next → Nest), lien `apps/web/.env.local` → `.env` racine, redémarrer `pnpm dev`. Mac : `http://localhost:3000` ; téléphone : `http://<ip>:3000`. Le navigateur appelle `/ordo-api` same-origin (cookie valide sur les deux).
 - Auth : `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` (cookie HTTP-only Redis)
 - Console MinIO : http://localhost:9001
 

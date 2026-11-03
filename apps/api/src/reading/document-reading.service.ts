@@ -7,7 +7,12 @@ import {
 } from '@nestjs/common';
 import { PageEmbeddingsService } from '../embeddings/page-embeddings.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { RangementsService } from '../rangements/rangements.service';
 import { StorageService } from '../storage/storage.service';
+import {
+  buildDocumentPreviewJpeg,
+  previewStorageKey,
+} from './document-preview-image';
 import { ReadingAlertesService } from './reading-alertes.service';
 import { ReadingNoticesService } from './reading-notices.service';
 import {
@@ -33,6 +38,9 @@ export class DocumentReadingService implements OnModuleInit {
     @Optional()
     @Inject(ReadingNoticesService)
     private readonly readingNotices: ReadingNoticesService | null = null,
+    @Optional()
+    @Inject(RangementsService)
+    private readonly rangements: RangementsService | null = null,
   ) {}
 
   onModuleInit(): void {
@@ -64,8 +72,9 @@ export class DocumentReadingService implements OnModuleInit {
     }
 
     let pages: ExtractedPage[];
+    let bytes: Buffer;
     try {
-      const bytes = await this.storage.getObject(document.storageKey);
+      bytes = await this.storage.getObject(document.storageKey);
       pages = await this.extractor.extract(bytes, document.mimeType);
     } catch (error: unknown) {
       this.logger.warn(
@@ -85,6 +94,13 @@ export class DocumentReadingService implements OnModuleInit {
       await this.clearNotice(documentId);
       return;
     }
+
+    await this.storePreview(
+      document.storageKey,
+      document.mimeType,
+      bytes,
+      documentId,
+    );
 
     const useful = hasUsefulText(pages);
     const deferReady =
@@ -111,6 +127,7 @@ export class DocumentReadingService implements OnModuleInit {
     if (!deferReady) return;
     await this.raiseAlertes(documentId);
     await this.raiseNotice(documentId);
+    await this.proposeRangement(documentId);
     await this.prisma.document.update({
       where: { id: documentId },
       data: { readingStatus: 'pret' },
@@ -158,6 +175,20 @@ export class DocumentReadingService implements OnModuleInit {
     }
   }
 
+  /** Une proposition ratée ne rend pas le Document illisible. */
+  private async proposeRangement(documentId: string): Promise<void> {
+    if (!this.rangements) return;
+    try {
+      await this.rangements.propose(documentId);
+    } catch (error: unknown) {
+      this.logger.warn(
+        `Rangement ignoré pour ${documentId}: ${
+          error instanceof Error ? error.constructor.name : 'Error'
+        }`,
+      );
+    }
+  }
+
   /** Un Document illisible ne garde pas une Notice de l'ancienne lecture. */
   private async clearNotice(documentId: string): Promise<void> {
     if (!this.readingNotices) return;
@@ -195,6 +226,32 @@ export class DocumentReadingService implements OnModuleInit {
       this.logger.warn(
         `Vectorisation ignorée pour ${documentId}: ${
           error instanceof Error ? error.constructor.name : 'Error'
+        }`,
+      );
+    }
+  }
+
+  /**
+   * Miniature page 1 (JPEG) à côté du fichier. Une erreur n’empêche pas la lecture.
+   */
+  private async storePreview(
+    storageKey: string,
+    mimeType: string,
+    bytes: Buffer,
+    documentId: string,
+  ): Promise<void> {
+    try {
+      const jpeg = await buildDocumentPreviewJpeg(bytes, mimeType);
+      if (!jpeg) return;
+      await this.storage.putObject(
+        previewStorageKey(storageKey),
+        jpeg,
+        'image/jpeg',
+      );
+    } catch (error: unknown) {
+      this.logger.warn(
+        `Aperçu ignoré pour ${documentId}: ${
+          error instanceof Error ? error.message : String(error)
         }`,
       );
     }

@@ -18,6 +18,11 @@ describe('DocumentsController', () => {
     redecrire: jest.fn(),
     ignorerFait: jest.fn(),
     rattraperNotices: jest.fn(),
+    listARanger: jest.fn(),
+    listSansRangement: jest.fn(),
+    ranger: jest.fn(),
+    ecarterRangement: jest.fn(),
+    rattraperRangements: jest.fn(),
   };
   const documentSearch = { search: jest.fn() };
   const comparisons = { compare: jest.fn() };
@@ -135,6 +140,26 @@ describe('DocumentsController', () => {
     expect(documents.ignorerFait).toHaveBeenCalledWith('u1', 'd1', 'f1');
   });
 
+  it('lists, accepts and dismisses a proposed Rangement for the current user', async () => {
+    documents.listARanger.mockResolvedValue([{ id: 'd1' }]);
+    documents.listSansRangement.mockResolvedValue([{ id: 'd3' }]);
+    documents.ranger.mockResolvedValue({ id: 'd1', rangement: null });
+    documents.ecarterRangement.mockResolvedValue({ id: 'd2', rangement: null });
+    documents.rattraperRangements.mockResolvedValue({ started: 1 });
+
+    await controller.listARanger(user);
+    await controller.listSansRangement(user);
+    await controller.ranger(user, 'd1');
+    await controller.ecarterRangement(user, 'd2');
+    await controller.rattraperRangements(user);
+
+    expect(documents.listARanger).toHaveBeenCalledWith('u1');
+    expect(documents.listSansRangement).toHaveBeenCalledWith('u1');
+    expect(documents.ranger).toHaveBeenCalledWith('u1', 'd1');
+    expect(documents.ecarterRangement).toHaveBeenCalledWith('u1', 'd2');
+    expect(documents.rattraperRangements).toHaveBeenCalledWith('u1');
+  });
+
   it('updates favori for the current user', async () => {
     documents.update.mockResolvedValue({ id: 'd1', favori: true });
     await controller.update(user, 'd1', { favori: true });
@@ -154,9 +179,9 @@ describe('DocumentsController', () => {
     expect(documents.copy).toHaveBeenCalledWith('u1', 'd1', { folderId: 'f1' });
   });
 
-  it('issues a download URL for the current user', async () => {
+  it('issues a session-gated file path for the current user', async () => {
     documents.download.mockResolvedValue({
-      url: 'http://example/presigned',
+      url: 'documents/d1/fichier',
       expiresAt: '2026-10-09T10:01:00.000Z',
     });
     await controller.download(user, 'd1');

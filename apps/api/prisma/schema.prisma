@@ -15,6 +15,12 @@ enum ReadingStatus {
   illisible
 }
 
+/// D'où vient le Document. `gmail` = relevé depuis la Boîte (ADR 006).
+enum DocumentSource {
+  manuel
+  gmail
+}
+
 /// `a_noter` puis `urgente` : un ORDER BY DESC place les urgentes en premier.
 enum AlertePriority {
   a_noter
@@ -35,11 +41,14 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  documents Document[]
-  folders   Folder[]
-  demarches Demarche[]
-  alertes   Alerte[]
-  notices   Notice[]
+  documents     Document[]
+  folders       Folder[]
+  demarches     Demarche[]
+  alertes       Alerte[]
+  notices       Notice[]
+  rangements    Rangement[]
+  boites        Boite[]
+  boiteMessages BoiteMessage[]
 }
 
 model Document {
@@ -59,20 +68,27 @@ model Document {
   deletedAt        DateTime?
   /// Fiche ouverte par l'utilisateur. Null = Non lu (pastille « Nouveau »).
   openedAt         DateTime?
+  /// Import manuel ou relevé Gmail. Une Copie est toujours `manuel`.
+  source           DocumentSource @default(manuel)
+  /// Boîte d'origine si `source: gmail`. SetNull si la Boîte est déconnectée.
+  boiteId          String?
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
 
   owner     User               @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   /// SetNull : un Document en Corbeille dont le Folder est supprimé revient à la racine à la restauration.
   folder    Folder?            @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  boite     Boite?             @relation(fields: [boiteId], references: [id], onDelete: SetNull)
   alertes   Alerte[]
   pages     DocumentPage[]
   notice    Notice?
+  rangement Rangement?
   demarches DemarcheDocument[]
 
   @@unique([storageKey])
   @@index([ownerId])
   @@index([folderId])
+  @@index([boiteId])
   @@index([deletedAt])
 }
 
@@ -88,6 +104,7 @@ model Folder {
   parent    Folder?    @relation("FolderTree", fields: [parentId], references: [id], onDelete: Restrict)
   children  Folder[]   @relation("FolderTree")
   documents Document[]
+  boites    Boite[]
 
   @@index([ownerId])
   @@index([parentId])
@@ -129,7 +146,7 @@ model DocumentPage {
   page         Int
   text         String
   /// Calculé par Postgres (`ordo_fr` + `ordo_simple`, sans accents) pour la recherche plein texte. Jamais écrit par l'API.
-  searchVector Unsupported("tsvector")? @default(dbgenerated("(to_tsvector('ordo_fr'::regconfig, text) || to_tsvector('ordo_simple'::regconfig, text))"))
+  searchVector Unsupported("tsvector")?    @default(dbgenerated("(to_tsvector('ordo_fr'::regconfig, text) || to_tsvector('ordo_simple'::regconfig, text))"))
   /// Sens de la page (pgvector, 768). Écrit par l'API. Null tant que la page n'est pas vectorisée.
   embedding    Unsupported("vector(768)")?
 
@@ -141,7 +158,7 @@ model DocumentPage {
 
 /// Signal lié à un Document + page. Ouverte = dismissedAt null → Document dans « À vérifier ».
 model Alerte {
-  id          String    @id @default(cuid())
+  id          String         @id @default(cuid())
   documentId  String
   ownerId     String
   page        Int
@@ -150,8 +167,8 @@ model Alerte {
   /// Date limite d'une Alerte urgente. Null pour « à noter » ou si la date est illisible.
   dueOn       DateTime?      @db.Date
   dismissedAt DateTime?
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
 
   document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
   owner    User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
@@ -174,6 +191,23 @@ model Notice {
   facts    NoticeFact[]
 }
 
+/// Rangement proposé après la lecture d'un Document à la racine. Jamais appliqué sans l'utilisateur.
+model Rangement {
+  documentId  String    @id
+  ownerId     String
+  /// Noms des Folders depuis la racine (« Impôts », « 2026 »). Retrouvés dans l'arbre à l'acceptation.
+  path        String[]
+  /// Écarté ou refusé par un déplacement manuel : ne revient pas, même après une nouvelle lecture.
+  dismissedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  owner    User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId, dismissedAt])
+}
+
 /// Un fait de la Notice, cité sur une page. `position` garde l'ordre proposé.
 model NoticeFact {
   id         String @id @default(cuid())
@@ -186,4 +220,43 @@ model NoticeFact {
   notice Notice @relation(fields: [documentId], references: [documentId], onDelete: Cascade)
 
   @@index([documentId])
+}
+
+/// Connexion Gmail en lecture seule (ADR 006). Plusieurs par User. Le jeton n'est jamais en clair.
+model Boite {
+  id                 String    @id @default(cuid())
+  ownerId            String
+  email              String
+  refreshTokenCipher String
+  connectedAt        DateTime  @default(now())
+  /// Dernier relevé lancé (même si 0 import). Null = jamais relevée.
+  lastReleveAt       DateTime?
+  /// Dossier cible du relevé. Null = racine « Mes documents ».
+  folderId           String?
+  updatedAt          DateTime  @updatedAt
+
+  owner    User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  folder   Folder?        @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  messages BoiteMessage[]
+  documents Document[]
+
+  @@unique([ownerId, email])
+  @@index([ownerId])
+  @@index([folderId])
+}
+
+/// Message Gmail déjà vu pour une Boîte. Ordo ne le relit pas (ADR 006).
+model BoiteMessage {
+  id             String   @id @default(cuid())
+  ownerId        String
+  boiteId        String
+  gmailMessageId String
+  seenAt         DateTime @default(now())
+
+  owner User  @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  boite Boite @relation(fields: [boiteId], references: [id], onDelete: Cascade)
+
+  @@unique([boiteId, gmailMessageId])
+  @@index([ownerId])
+  @@index([boiteId])
 }

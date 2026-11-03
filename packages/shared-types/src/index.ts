@@ -2,11 +2,43 @@ export const healthPath = 'health';
 
 export const askPath = 'ask';
 
+/** Proposition d'action puis confirmation (catalogue fermé). */
+export const askActionPaths = {
+  propose: 'ask/actions/propose',
+  confirm: 'ask/actions/confirm',
+} as const;
+
 /** Bornes de `question` pour `POST /ask`, après `trim`. */
 export const askQuestionLength = { min: 2, max: 500 } as const;
 
 export type AskRequest = {
   question: string;
+};
+
+/**
+ * Où l'utilisateur se trouve dans l'app. Sert à résoudre « ce document ».
+ * Jamais de contenu de fichier : seulement des ids déjà connus du web.
+ */
+export type AskContext = {
+  documentId?: string;
+  folderId?: string;
+  demarcheId?: string;
+};
+
+/** Actions qu'Ordo peut proposer depuis Demander (catalogue fermé). */
+export type AskActionKind = 'comparer' | 'creer_demarche';
+
+/** Document affiché dans une proposition / un picker — pas le fichier. */
+export type AskActionCandidate = {
+  documentId: string;
+  title: string;
+  /** Chemin du Folder, `null` à la racine. */
+  location: string | null;
+};
+
+export type AskProposeRequest = {
+  question: string;
+  context?: AskContext;
 };
 
 /**
@@ -30,6 +62,69 @@ export type AskResponse = {
   /** `null` quand le modèle n'a pas pu répondre : les passages restent affichés. */
   answer: string | null;
   sources: AskSource[];
+};
+
+/** Réponse citée (même forme que `POST /ask`). */
+export type AskProposeAnswer = {
+  kind: 'answer';
+} & AskResponse;
+
+/**
+ * Action prête à confirmer, ou en attente d'un choix parmi des candidats.
+ * `proposalId` est one-shot (Redis) : la confirmation l'consume.
+ */
+export type AskProposeAction = {
+  kind: 'action';
+  proposalId: string;
+  action: AskActionKind;
+  /** Phrase courte pour la carte (« Comparer A avec B »). */
+  summary: string;
+  /** `ready` = Confirmer ; `needs_pick` = choisir d'abord dans `candidates`. */
+  status: 'ready' | 'needs_pick';
+  anchor?: AskActionCandidate;
+  target?: AskActionCandidate;
+  candidates?: AskActionCandidate[];
+  /** Nom proposé pour `creer_demarche` (éditable avant confirm). */
+  demarcheName?: string;
+  /** Documents déjà retenus pour la démarche (ex. document de la fiche). */
+  documents?: AskActionCandidate[];
+};
+
+/** Piste d’action proche du sens de la question (pas encore confirmée). */
+export type AskProposeSuggestion = {
+  action: AskActionKind;
+  /** Libellé du bouton. */
+  label: string;
+  /** Reformulation à renvoyer à `propose`. */
+  question: string;
+};
+
+/** Pas assez d'info pour agir : message clair, pas d'effet de bord. */
+export type AskProposeClarify = {
+  kind: 'clarify';
+  message: string;
+  action?: AskActionKind;
+  /** Alternatives proches si la question n’a pas matché net. */
+  suggestions?: AskProposeSuggestion[];
+};
+
+export type AskProposeResponse =
+  AskProposeAnswer | AskProposeAction | AskProposeClarify;
+
+export type AskConfirmRequest = {
+  proposalId: string;
+  /** Obligatoire si la proposition était `needs_pick`. */
+  chosenDocumentId?: string;
+  /** Remplace le nom proposé pour `creer_demarche`. */
+  demarcheName?: string;
+};
+
+/** Après confirm : le web navigue vers `href` (comparaison ou fiche démarche). */
+export type AskConfirmResponse = {
+  kind: 'done';
+  action: AskActionKind;
+  href: string;
+  message: string;
 };
 
 export type HealthResponse = {
@@ -107,6 +202,10 @@ export const documentPaths = {
   root: 'documents',
   byId: (id: string) => `documents/${id}`,
   download: (id: string) => `documents/${id}/download`,
+  /** Octets du fichier via session (pas d’URL MinIO côté navigateur). */
+  fichier: (id: string) => `documents/${id}/fichier`,
+  /** Miniature JPEG page 1 / image — session, pas MinIO. */
+  apercu: (id: string) => `documents/${id}/apercu`,
   copy: (id: string) => `documents/${id}/copy`,
   aVerifier: 'documents/a-verifier',
   nonLus: 'documents/non-lus',
@@ -117,6 +216,11 @@ export const documentPaths = {
   comparer: (id: string) => `documents/${id}/comparer`,
   ignorerFait: (id: string, factId: string) =>
     `documents/${id}/faits/${factId}/ignorer`,
+  ranger: (id: string) => `documents/${id}/ranger`,
+  ecarterRangement: (id: string) => `documents/${id}/rangement/ecarter`,
+  aRanger: 'documents/a-ranger',
+  sansRangement: 'documents/sans-rangement',
+  rangementsRattraper: 'documents/rangements/rattraper',
   sansNotice: 'documents/sans-notice',
   avecNotice: 'documents/avec-notice',
   noticesRattraper: 'documents/notices/rattraper',
@@ -125,6 +229,11 @@ export const documentPaths = {
 
 /** Combien de Notices absentes le rattrapage a lancé. */
 export type NoticeRattrapageResponse = {
+  started: number;
+};
+
+/** Combien de rangements le rattrapage a lancés. */
+export type RangementRattrapageResponse = {
   started: number;
 };
 
@@ -152,6 +261,9 @@ export type DocumentListLocation = 'root';
 
 export type ReadingStatus = 'en_analyse' | 'pret' | 'illisible';
 
+/** D'où vient le Document. Une Copie est toujours `manuel`. */
+export type DocumentSource = 'manuel' | 'gmail';
+
 /** Document exposé au client — jamais storageKey ni credentials MinIO. */
 export type DocumentSummary = {
   id: string;
@@ -165,6 +277,10 @@ export type DocumentSummary = {
   folderId: string | null;
   /** Null tant que la fiche n'a pas été ouverte : pastille « Nouveau », vue Non lus. */
   openedAt: string | null;
+  /** Vrai quand une proposition de rangement est ouverte. Absent si la liste ne la calcule pas. */
+  aRanger?: boolean;
+  /** `gmail` : relevé depuis la Boîte. Pastille « Mail ». */
+  source: DocumentSource;
   createdAt: string;
   updatedAt: string;
 };
@@ -190,9 +306,28 @@ export type DocumentNotice = {
   facts: NoticeFact[];
 };
 
+/**
+ * Folder proposé pour un Document à la racine. Jamais appliqué sans l'utilisateur.
+ * `path` va de la racine au Folder visé, avec les noms existants quand ils sont trouvés.
+ */
+export type DocumentRangement = {
+  path: string[];
+  /** Vrai quand au moins un Folder du chemin sera créé à l'acceptation. */
+  nouveau: boolean;
+  /** Dossiers en fin de chemin qui seront créés. 0 si le Folder existe déjà. */
+  aCreer: number;
+};
+
+/** Document à la racine dont le rangement proposé est encore ouvert. */
+export type DocumentARanger = DocumentSummary & {
+  rangement: DocumentRangement;
+};
+
 /** Fiche : le résumé du Document plus sa Notice. Les listes restent un `DocumentSummary`. */
 export type DocumentDetail = DocumentSummary & {
   notice: DocumentNotice | null;
+  /** Proposition ouverte. `null` s'il n'y en a pas, ou si elle a été écartée. */
+  rangement: DocumentRangement | null;
 };
 
 /** Un côté d'un écart. `null` : rien de cité pour ce Document, sans dire qu'il ne l'a pas. */
@@ -240,6 +375,8 @@ export type DocumentDownloadResponse = {
 export type UpdateDocumentRequest = {
   favori?: boolean;
   folderId?: string | null;
+  /** Titre affiché (pas le nom de fichier d’origine). */
+  title?: string;
 };
 
 /** Crée un Document distinct (octets dupliqués) à l'emplacement cible. */
@@ -314,6 +451,8 @@ export type DemarcheSummary = {
   dueOn: string | null;
   state: DemarcheState;
   updatedAt: string;
+  /** Documents liés hors Corbeille. */
+  documentCount: number;
 };
 
 /** Document lié à une Démarche, avec la date d'ajout (ordre d'affichage). */
@@ -345,4 +484,53 @@ export type UpdateDemarcheRequest = {
 
 export type AddDemarcheDocumentRequest = {
   documentId: string;
+};
+
+export const boitePaths = {
+  root: 'boites',
+  byId: (id: string) => `boites/${id}`,
+  gmailAutoriser: 'boites/gmail/autoriser',
+  gmailRetour: 'boites/gmail/retour',
+  relever: (id: string) => `boites/${id}/relever`,
+} as const;
+
+/**
+ * Une Boîte Gmail exposée au web. Jamais le jeton.
+ * `folderId` null = dépôt à la racine « Mes documents ».
+ */
+export type BoiteSummary = {
+  id: string;
+  email: string;
+  connectedAt: string;
+  lastReleveAt: string | null;
+  folderId: string | null;
+  /** Nom du Folder cible, si lié. */
+  folderName: string | null;
+  mailDocumentCount: number;
+  recentMail: DocumentSummary[];
+};
+
+/**
+ * Liste des Boîtes du User.
+ * `disponible` est faux tant que le serveur n'a pas de clé ni de client Google.
+ */
+export type BoiteList = {
+  disponible: boolean;
+  boites: BoiteSummary[];
+};
+
+/** Lier / détacher le Folder cible d'une Boîte. `folderId: null` = racine. */
+export type UpdateBoiteRequest = {
+  folderId: string | null;
+};
+
+/** URL Google vers laquelle le navigateur doit aller. */
+export type BoiteAutorisation = {
+  url: string;
+};
+
+/** Résultat d'un relevé manuel. Lecture seule ; rien n'est écrit dans Gmail. */
+export type BoiteReleve = {
+  imported: number;
+  messages: number;
 };

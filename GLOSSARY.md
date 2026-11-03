@@ -16,6 +16,14 @@ _Avoid_: Favoris, À vérifier, Non lus, Récents, Démarche (ce ne sont pas des
 Endroit unique où un Document est rangé : la racine de la bibliothèque (« Mes documents ») ou un seul Folder. Déplacer un Document change son Emplacement ; il quitte l'ancien. Importer depuis un Folder range le Document dans ce Folder uniquement. Favoris, À vérifier, Non lus et Récents montrent des Documents quel que soit leur Emplacement.
 _Avoid_: lien, attacher, « dans plusieurs dossiers »
 
+**Rangement proposé**:
+Folder qu'Ordo suggère pour un Document importé dans « Mes documents », une fois lu et décrit par une Notice. Il vise un Folder existant ou un chemin nouveau (« Impôts / 2026 »), signalé comme nouveau. Il n'est jamais appliqué sans l'utilisateur : accepter crée les Folders manquants puis déplace le Document ; écarter, ou choisir soi-même un autre Emplacement, le retire pour de bon. Un Document importé dans un Folder, illisible ou sans Notice n'en reçoit pas. Une Copie ne le reprend pas.
+_Avoid_: classement automatique, rangement automatique, tri
+
+**Action proposée**:
+Intention d'agir depuis « Demander à Ordo » (comparer deux Documents, créer une Démarche, …), tirée d'un catalogue fermé. Ordo résume l'action, résout les Documents via le contexte de page et la recherche, et n'exécute qu'après confirmation explicite. Ce n'est pas une réponse citée, ni un agent libre.
+_Avoid_: outil automatique, agent, commande
+
 **Copie**:
 Nouveau Document créé à partir d'un autre, avec son propre contenu et son propre Emplacement. Il garde le titre, le Statut de lecture et la Notice, mais ni le Favori, ni les Alertes, ni les Démarches, ni l'ouverture : la Copie est Non lue. Modifier ou supprimer l'un ne touche pas l'autre. C'est la seule façon d'avoir « le même papier » dans deux Folders.
 _Avoid_: raccourci, alias, lien
@@ -37,8 +45,8 @@ Vue de tous les Documents, du plus récent au plus ancien, tous Emplacements con
 _Avoid_: dossier Récents, entrée de menu
 
 **Demander à Ordo**:
-Question posée depuis la barre du haut. L'API cherche d'abord des extraits par les mots, dans les Documents actifs du User. Si aucun mot ne correspond, elle prend les pages les plus proches par le sens. Un modèle rédige ensuite une réponse à partir de ces extraits seulement. La réponse cite le Document et la page. Les passages affichés sont ceux que le modèle a retenus parmi les extraits trouvés. Sans passage, le modèle n'est pas appelé ; si le modèle ne répond pas, ou ne dit pas lesquels garder, les passages restent affichés. Ce n'est pas un jugement juridique.
-_Avoid_: Recherche (liste de Documents), « cette clause est illégale »
+Question posée depuis la barre du haut, le dock mobile ou la page `/demander`. L'API classe d'abord : réponse citée, ou Action proposée (catalogue fermé). Pour une question, elle cherche des extraits par les mots (puis par le sens), et un modèle rédige une réponse qui cite le Document et la page. Pour une action, elle propose un résumé et n'exécute qu'après confirmation. Le contexte de page (fiche Document) permet de résoudre « ce document ». Ce n'est pas un jugement juridique.
+_Avoid_: Recherche (liste de Documents), « cette clause est illégale », agent libre
 
 **Recherche**:
 Depuis « Mes documents », trouve les Documents actifs du User, tous Emplacements confondus, par leur titre, leur nom de fichier ou le texte lu. Elle ignore les accents. Si aucun mot ne correspond, elle montre les Documents les plus proches par le sens, sans réponse rédigée. Chaque page trouvée est citée avec son numéro et un court extrait ; le texte complet reste dans l'API. Les Documents en Corbeille n'en font pas partie. Les autres barres (Folder, Favoris, Non lus) restent des filtres de la liste affichée.
@@ -63,6 +71,14 @@ _Avoid_: Folder, dossier, Emplacement, tâche, projet
 **Alerte**:
 Signal lié à un Document et à une page, posé à la lecture ou à la main. Priorité `urgente` quand la page donne une date limite ou une somme encore due, `a_noter` quand elle demande un geste précis sans montant ni date. Une clause générale n'est pas une Alerte. Tant qu'elle est ouverte, le Document apparaît dans « À vérifier ». L'accueil montre d'abord les urgentes, de la date limite la plus proche à la plus lointaine. Elle se ferme par dismiss manuel. Une nouvelle lecture du Document remplace ses Alertes ouvertes quand le modèle a répondu clairement. Elle ne dit pas qu'une clause est illégale.
 _Avoid_: notification générique, warning UI sans source, score de priorité
+
+**Boîte**:
+Connexion en lecture seule à une messagerie Gmail d'un User. Plusieurs par User (une ligne par adresse). Le jeton de rafraîchissement est chiffré dans l'API ; le web voit l'adresse, le Folder cible (ou racine), et l'activité de relevé — jamais le jeton. Déconnecter efface la Boîte ; les Documents déjà importés restent. Ordo ne modifie pas Gmail : les messages déjà relevés sont mémorisés par identifiant Gmail **par Boîte**. Un relevé manuel dépose les pièces jointes acceptées (PDF, PNG, JPEG, WebP, 20 Mo) comme Documents Non lus, pastille « Mail », dans le Folder lié ou à la racine.
+_Avoid_: mot de passe mail, IMAP, transfert, libellé « Ordo »
+
+**Scanner**:
+Option d’**Importer** (à côté de **Fichier**) : une ou plusieurs photos, chacune recadrée à la main, assemblées en un seul PDF puis déposées comme un Document (`source: manuel`), Non lu, à la racine ou dans le Folder courant. Ce n'est pas une entité distincte ; la PWA installable facilite l'accès caméra. Pas de détection automatique des bords dans cette version.
+_Avoid_: Outils PDF, source `scan`, CamScanner, bouton Scanner séparé de Importer
 
 **Isolation**:
 Chaque User ne voit et ne modifie que ses propres Documents, Folders, Démarches, Alertes et Notices. Pas de partage en MVP.

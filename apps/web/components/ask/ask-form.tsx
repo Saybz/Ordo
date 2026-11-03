@@ -2,19 +2,32 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
-import { ArrowRight, Sparkles } from 'lucide-react';
+import { Search } from 'lucide-react';
+import type { AskContext } from '@ordo/shared-types';
 import { AskHistoryField } from '@/components/ask/ask-history-field';
 import { askHref } from '@/lib/ask-sources';
+import { tapHaptic } from '@/lib/haptic';
 
-/** Champ de la page Demander : reformuler sans remonter, y compris en mobile. */
-export function AskForm({ initialQuestion }: { initialQuestion: string }) {
+/**
+ * Champ de la page Demander : même chrome que le dock mobile / la top bar
+ * (pill brand, loupe à gauche, pas de CTA flèche violet).
+ */
+export function AskForm({
+  initialQuestion,
+  context,
+}: {
+  initialQuestion: string;
+  context?: AskContext;
+}) {
   const router = useRouter();
   const [question, setQuestion] = useState(initialQuestion);
-  const href = askHref(question);
+  const href = askHref(question, context);
 
   function go(next: string) {
-    const target = askHref(next);
-    if (target) router.push(target);
+    const target = askHref(next, context);
+    if (!target) return;
+    tapHaptic();
+    router.push(target);
   }
 
   function onSubmit(event: FormEvent) {
@@ -24,15 +37,19 @@ export function AskForm({ initialQuestion }: { initialQuestion: string }) {
 
   return (
     <form
+      id="demander-ask"
       onSubmit={onSubmit}
       role="search"
-      className="relative flex items-center gap-3 rounded-2xl border border-[var(--ai-border)] bg-[var(--background-elevated)] py-2 pr-2 pl-4 focus-within:ring-2 focus-within:ring-[var(--ai-border)]/30"
+      className="flex h-12 items-center gap-1 rounded-full border border-[var(--action-primary)] bg-[var(--background-elevated)] pr-1.5 pl-1.5"
     >
-      <Sparkles
-        aria-hidden
-        className="h-4 w-4 shrink-0 text-[var(--ai-default)]"
-        strokeWidth={1.75}
-      />
+      <button
+        type="submit"
+        aria-label="Demander"
+        disabled={!href}
+        className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--action-primary)] transition-opacity disabled:cursor-default disabled:opacity-40"
+      >
+        <Search className="h-5 w-5" strokeWidth={1.75} aria-hidden />
+      </button>
       <AskHistoryField
         value={question}
         onChange={setQuestion}
@@ -40,18 +57,10 @@ export function AskForm({ initialQuestion }: { initialQuestion: string }) {
           setQuestion(picked);
           go(picked);
         }}
-        placeholder="Posez une question sur vos documents…"
-        label="Question pour Ordo"
-        inputClassName="w-full bg-transparent py-1.5 text-base text-[var(--text-primary)] outline-none placeholder:text-[var(--text-tertiary)]"
+        placeholder="Demander à Ordo…"
+        label="Demander à Ordo"
+        inputClassName="h-9 w-full min-w-0 bg-transparent text-base leading-9 text-[var(--text-primary)] outline-none placeholder:text-[var(--text-tertiary)] md:text-sm"
       />
-      <button
-        type="submit"
-        aria-label="Demander"
-        disabled={!href}
-        className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-[var(--ai-default)] text-[var(--text-on-brand)] transition-opacity disabled:cursor-default disabled:opacity-40"
-      >
-        <ArrowRight aria-hidden className="h-4 w-4" strokeWidth={2} />
-      </button>
     </form>
   );
 }

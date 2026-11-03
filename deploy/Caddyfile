@@ -1,0 +1,7 @@
+# Domaine public → Next (qui reverse-proxifie /ordo-api vers Nest).
+# ORDO_DOMAIN est injecté par Compose (ex. ordo.example.com).
+
+{$ORDO_DOMAIN} {
+	encode gzip
+	reverse_proxy web:3000
+}

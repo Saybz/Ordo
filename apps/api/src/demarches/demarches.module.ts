@@ -8,5 +8,6 @@ import { DemarchesService } from './demarches.service';
   imports: [AuthModule, AlertesModule],
   controllers: [DemarchesController],
   providers: [DemarchesService],
+  exports: [DemarchesService],
 })
 export class DemarchesModule {}

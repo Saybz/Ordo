@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { DemarcheSummary } from '@ordo/shared-types';
 import { CreateDemarcheSidebarButton } from '@/components/demarches/create-demarche-sidebar-button';
+import { AccountNavHeader } from '@/components/shell/account-drawer-section';
 import { DemarcheDueDot } from '@/components/shell/demarche-due-dot';
 import {
   CORBEILLE_ITEM,
@@ -15,6 +16,7 @@ import {
   type NavCounts,
   type NavItem,
 } from '@/components/shell/nav-items';
+import { SignOutNavButton } from '@/components/shell/sign-out-nav-button';
 import {
   demarcheDueDotLabel,
   demarcheDueUrgency,
@@ -27,6 +29,11 @@ type SidebarNavProps = {
   demarches: DemarcheSummary[];
   /** `rail` : icônes seules en tablette, libellés dès `lg`. `full` : libellés toujours (tiroir mobile). */
   variant: 'rail' | 'full';
+  /**
+   * Tiroir mobile : masque Accueil / Documents / Non lus / À vérifier
+   * (déjà dans la bottom nav).
+   */
+  hideTabItems?: boolean;
   onNavigate?: () => void;
 };
 
@@ -35,32 +42,47 @@ export function SidebarNav({
   counts,
   demarches,
   variant,
+  hideTabItems = false,
   onNavigate,
 }: SidebarNavProps) {
   const pathname = usePathname();
+  const items = hideTabItems
+    ? NAV_ITEMS.filter((item) => !item.tab)
+    : NAV_ITEMS;
 
   return (
     <nav
       aria-label="Navigation principale"
-      className="flex flex-1 flex-col gap-1"
+      className="flex min-h-0 flex-1 flex-col"
     >
-      {NAV_ITEMS.map((item) => (
-        <SidebarLink
-          key={item.href}
-          item={item}
-          variant={variant}
-          active={isNavItemActive(item.href, pathname)}
-          count={navItemCount(item, counts)}
-          onNavigate={onNavigate}
-        />
-      ))}
+      <div className="flex shrink-0 flex-col gap-1">
+        {items.map((item) => (
+          <SidebarLink
+            key={item.href}
+            item={item}
+            variant={variant}
+            active={isNavItemActive(item.href, pathname)}
+            count={navItemCount(item, counts)}
+            onNavigate={onNavigate}
+          />
+        ))}
+      </div>
       <DemarchesSection
         demarches={demarches}
         variant={variant}
         pathname={pathname}
         onNavigate={onNavigate}
       />
-      <div className="mt-auto">
+      <div className="mt-2 flex shrink-0 flex-col gap-1 border-t border-[var(--border-default)] pt-3">
+        {variant === 'rail' ? (
+          <>
+            <AccountNavHeader variant="rail" />
+            <div
+              aria-hidden
+              className="mx-3 my-1 hidden h-px bg-[var(--border-default)] lg:block"
+            />
+          </>
+        ) : null}
         <SidebarLink
           item={CORBEILLE_ITEM}
           variant={variant}
@@ -68,6 +90,7 @@ export function SidebarNav({
           count={0}
           onNavigate={onNavigate}
         />
+        <SignOutNavButton variant={variant} onNavigate={onNavigate} />
       </div>
     </nav>
   );
@@ -82,7 +105,7 @@ export function Sidebar({
   demarches: DemarcheSummary[];
 }) {
   return (
-    <aside className="hidden h-full min-h-0 w-16 shrink-0 flex-col self-stretch bg-[var(--background-subtle)] px-2 py-4 md:flex lg:w-60 lg:px-3">
+    <aside className="hidden h-full min-h-0 w-16 shrink-0 flex-col self-stretch overflow-hidden bg-[var(--background-subtle)] px-2 py-4 md:flex lg:w-60 lg:px-3">
       <SidebarNav counts={counts} demarches={demarches} variant="rail" />
     </aside>
   );
@@ -111,14 +134,16 @@ function DemarchesSection({
   const RailIcon = DEMARCHE_ITEM.icon;
 
   return (
-    <div className="mt-2 flex flex-col gap-1">
+    <div
+      className={`flex min-h-0 flex-1 flex-col gap-1 ${rail ? 'mt-2' : 'mt-5'}`}
+    >
       {rail ? (
         <Link
           href={DEMARCHE_ITEM.href}
           title={DEMARCHE_ITEM.label}
           aria-current={railActive ? 'page' : undefined}
           onClick={onNavigate}
-          className={`relative flex items-center justify-center rounded-xl px-3 py-2.5 text-sm lg:hidden ${
+          className={`relative flex shrink-0 items-center justify-center rounded-xl px-3 py-2.5 text-sm lg:hidden ${
             railActive
               ? 'bg-[var(--background-selected)] font-medium text-[var(--text-brand)]'
               : 'text-[var(--text-secondary)] hover:bg-[var(--background-selected)]/60'
@@ -146,10 +171,12 @@ function DemarchesSection({
 
       <div
         className={
-          rail ? 'hidden flex-col gap-1 lg:flex' : 'flex flex-col gap-1'
+          rail
+            ? 'hidden min-h-0 flex-1 flex-col gap-1 lg:flex'
+            : 'flex min-h-0 flex-1 flex-col gap-1'
         }
       >
-        <div className="group flex items-center gap-1 px-2 pt-1 pb-0.5">
+        <div className="group flex shrink-0 items-center gap-1 px-2 pt-1 pb-0.5">
           <p className="min-w-0 flex-1 px-1 text-[10px] font-medium tracking-wide text-[var(--text-tertiary)] uppercase">
             Démarches
           </p>
@@ -158,35 +185,37 @@ function DemarchesSection({
             onNavigate={onNavigate}
           />
         </div>
-        {demarches.map((demarche) => {
-          const href = `/demarches/${demarche.id}`;
-          const active = pathname === href;
-          const urgency = demarcheDueUrgency(demarche.dueOn);
-          const label = demarcheDueDotLabel(demarche.dueOn);
-          return (
-            <Link
-              key={demarche.id}
-              href={href}
-              aria-current={active ? 'page' : undefined}
-              onClick={onNavigate}
-              className={`flex items-center gap-2 rounded-xl px-3 py-2 text-sm ${
-                active
-                  ? 'bg-[var(--background-selected)] font-medium text-[var(--text-brand)]'
-                  : 'text-[var(--text-secondary)] hover:bg-[var(--background-selected)]/60'
-              }`}
-            >
-              <span className="min-w-0 flex-1 truncate">{demarche.name}</span>
-              {urgency && label ? (
-                <DemarcheDueDot urgency={urgency} label={label} />
-              ) : null}
-            </Link>
-          );
-        })}
+        <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain">
+          {demarches.map((demarche) => {
+            const href = `/demarches/${demarche.id}`;
+            const active = pathname === href;
+            const urgency = demarcheDueUrgency(demarche.dueOn);
+            const label = demarcheDueDotLabel(demarche.dueOn);
+            return (
+              <Link
+                key={demarche.id}
+                href={href}
+                aria-current={active ? 'page' : undefined}
+                onClick={onNavigate}
+                className={`flex items-center gap-2 rounded-xl px-3 py-2 text-sm ${
+                  active
+                    ? 'bg-[var(--background-selected)] font-medium text-[var(--text-brand)]'
+                    : 'text-[var(--text-secondary)] hover:bg-[var(--background-selected)]/60'
+                }`}
+              >
+                <span className="min-w-0 flex-1 truncate">{demarche.name}</span>
+                {urgency && label ? (
+                  <DemarcheDueDot urgency={urgency} label={label} />
+                ) : null}
+              </Link>
+            );
+          })}
+        </div>
         <Link
           href="/demarches"
           aria-current={pathname === '/demarches' ? 'page' : undefined}
           onClick={onNavigate}
-          className={`rounded-xl px-3 py-2 text-sm ${
+          className={`shrink-0 rounded-xl px-3 py-2 text-sm ${
             pathname === '/demarches'
               ? 'bg-[var(--background-selected)] font-medium text-[var(--text-brand)]'
               : 'text-[var(--text-tertiary)] hover:bg-[var(--background-selected)]/60 hover:text-[var(--text-secondary)]'

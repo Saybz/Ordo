@@ -36,6 +36,15 @@ describe('DocumentsService', () => {
   const readingNotices = {
     schedule: jest.fn(),
   };
+  const rangements = {
+    findForDocument: jest.fn().mockResolvedValue(null),
+    accept: jest.fn().mockResolvedValue(undefined),
+    dismiss: jest.fn().mockResolvedValue(undefined),
+    dismissOnMove: jest.fn().mockResolvedValue(undefined),
+    listOpen: jest.fn().mockResolvedValue([]),
+    eligibleIds: jest.fn().mockResolvedValue([]),
+    catchUp: jest.fn().mockResolvedValue(0),
+  };
 
   const service = new DocumentsService(
     prisma as never,
@@ -43,6 +52,7 @@ describe('DocumentsService', () => {
     reading as never,
     notices as never,
     readingNotices as never,
+    rangements as never,
   );
 
   function lastCreatedData(): Record<string, unknown> {
@@ -69,6 +79,7 @@ describe('DocumentsService', () => {
     originalFilename: 'bail.pdf',
     folderId: null,
     openedAt: null,
+    source: 'manuel' as const,
     storageKey: 'users/u1/documents/d1',
     createdAt: new Date('2026-10-09T10:00:00.000Z'),
     updatedAt: new Date('2026-10-09T10:00:00.000Z'),
@@ -149,6 +160,7 @@ describe('DocumentsService', () => {
       await service.list('u1');
       expect(prisma.document.findMany).toHaveBeenCalledWith({
         where: { ownerId: 'u1', deletedAt: null },
+        include: { rangement: { select: { dismissedAt: true } } },
         orderBy: { createdAt: 'desc' },
       });
     });
@@ -158,6 +170,7 @@ describe('DocumentsService', () => {
       await service.list('u1', 'root');
       expect(prisma.document.findMany).toHaveBeenCalledWith({
         where: { ownerId: 'u1', deletedAt: null, folderId: null },
+        include: { rangement: { select: { dismissedAt: true } } },
         orderBy: { createdAt: 'desc' },
       });
     });
@@ -177,6 +190,7 @@ describe('DocumentsService', () => {
           deletedAt: null,
           alertes: { some: { dismissedAt: null } },
         },
+        include: { rangement: { select: { dismissedAt: true } } },
         orderBy: { createdAt: 'desc' },
       });
     });
@@ -186,6 +200,7 @@ describe('DocumentsService', () => {
       await service.listNonLus('u1');
       expect(prisma.document.findMany).toHaveBeenCalledWith({
         where: { ownerId: 'u1', deletedAt: null, openedAt: null },
+        include: { rangement: { select: { dismissedAt: true } } },
         orderBy: { createdAt: 'desc' },
       });
     });
@@ -224,19 +239,14 @@ describe('DocumentsService', () => {
     });
   });
 
-  it('download checks ownership then returns a short URL', async () => {
+  it('download checks ownership then returns a session-gated file path', async () => {
     prisma.document.findFirst.mockResolvedValue(storedDoc);
-    storage.presignGetObject.mockReturnValue({
-      url: 'http://127.0.0.1:9000/ordo/users/u1/documents/d1?X-Amz-Signature=abc',
-      expiresAt: new Date('2026-10-09T10:01:00.000Z'),
-    });
 
     const result = await service.download('u1', 'd1');
-    expect(result).toEqual({
-      url: 'http://127.0.0.1:9000/ordo/users/u1/documents/d1?X-Amz-Signature=abc',
-      expiresAt: '2026-10-09T10:01:00.000Z',
-    });
+    expect(result.url).toBe('documents/d1/fichier');
+    expect(result.expiresAt).toEqual(expect.any(String));
     expect(result).not.toHaveProperty('storageKey');
+    expect(storage.presignGetObject).not.toHaveBeenCalled();
   });
 
   it('returns 404 when the Document is missing or not owned', async () => {
@@ -263,6 +273,99 @@ describe('DocumentsService', () => {
       facts: [{ label: 'Émetteur', value: 'EDF', page: 1 }],
     });
     expect(result).not.toHaveProperty('storageKey');
+  });
+
+  describe('rangement', () => {
+    const proposed = { path: ['Impôts', '2026'], nouveau: true, aCreer: 1 };
+
+    it('returns the open proposal with the fiche', async () => {
+      prisma.document.findFirst.mockResolvedValue(storedDoc);
+      rangements.findForDocument.mockResolvedValueOnce(proposed);
+
+      const result = await service.get('u1', 'd1');
+
+      expect(rangements.findForDocument).toHaveBeenCalledWith('u1', 'd1');
+      expect(result.rangement).toEqual(proposed);
+    });
+
+    it('accepts after the ownership check', async () => {
+      prisma.document.findFirst.mockResolvedValue(storedDoc);
+
+      await service.ranger('u1', 'd1');
+
+      expect(rangements.accept).toHaveBeenCalledWith('u1', 'd1');
+    });
+
+    it('dismisses after the ownership check', async () => {
+      prisma.document.findFirst.mockResolvedValue(storedDoc);
+
+      await service.ecarterRangement('u1', 'd1');
+
+      expect(rangements.dismiss).toHaveBeenCalledWith('u1', 'd1');
+    });
+
+    it('does not touch the proposal of another User', async () => {
+      prisma.document.findFirst.mockResolvedValue(null);
+
+      await expect(service.ranger('u2', 'd1')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      await expect(service.ecarterRangement('u2', 'd1')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(rangements.accept).not.toHaveBeenCalled();
+      expect(rangements.dismiss).not.toHaveBeenCalled();
+    });
+
+    it('lists active Documents at the root with an open proposal', async () => {
+      prisma.document.findMany.mockResolvedValue([storedDoc]);
+      rangements.listOpen.mockResolvedValue([
+        {
+          documentId: 'd1',
+          rangement: { path: ['Impôts', '2026'], nouveau: true, aCreer: 1 },
+        },
+      ]);
+
+      const result = await service.listARanger('u1');
+
+      expect(prisma.document.findMany).toHaveBeenCalledWith({
+        where: {
+          ownerId: 'u1',
+          deletedAt: null,
+          folderId: null,
+          rangement: { is: { dismissedAt: null } },
+        },
+        include: { rangement: { select: { dismissedAt: true } } },
+        orderBy: { createdAt: 'desc' },
+      });
+      expect(result).toEqual([
+        expect.objectContaining({
+          id: 'd1',
+          rangement: { path: ['Impôts', '2026'], nouveau: true, aCreer: 1 },
+        }),
+      ]);
+    });
+  });
+
+  describe('rattraperRangements', () => {
+    it('starts a proposal for each eligible Document and returns the count', async () => {
+      rangements.catchUp.mockResolvedValue(2);
+
+      await expect(service.rattraperRangements('u1')).resolves.toEqual({
+        started: 2,
+      });
+      expect(rangements.catchUp).toHaveBeenCalledWith('u1');
+    });
+
+    it('lists eligible Documents for the button count', async () => {
+      rangements.eligibleIds.mockResolvedValue(['d1']);
+      prisma.document.findMany.mockResolvedValue([storedDoc]);
+
+      const result = await service.listSansRangement('u1');
+
+      expect(rangements.eligibleIds).toHaveBeenCalledWith('u1');
+      expect(result.map((document) => document.id)).toEqual(['d1']);
+    });
   });
 
   describe('decrire', () => {
@@ -397,6 +500,18 @@ describe('DocumentsService', () => {
       expect(result.favori).toBe(false);
     });
 
+    it('renames the Document title', async () => {
+      const result = await service.update('u1', 'd1', {
+        title: '  Bail 2026  ',
+      });
+
+      expect(prisma.document.update).toHaveBeenCalledWith({
+        where: { id: 'd1' },
+        data: { title: 'Bail 2026' },
+      });
+      expect(result.title).toBe('Bail 2026');
+    });
+
     it('moves the Document into a Folder the user owns', async () => {
       prisma.folder.findFirst.mockResolvedValue({ id: 'f1' });
       const result = await service.update('u1', 'd1', { folderId: 'f1' });
@@ -406,9 +521,14 @@ describe('DocumentsService', () => {
         data: { folderId: 'f1' },
       });
       expect(result.folderId).toBe('f1');
+      expect(rangements.dismissOnMove).toHaveBeenCalledWith('d1');
     });
 
     it('moves the Document back to the root with folderId null', async () => {
+      prisma.document.findFirst.mockResolvedValue({
+        ...storedDoc,
+        folderId: 'f1',
+      });
       await service.update('u1', 'd1', { folderId: null });
 
       expect(prisma.folder.findFirst).not.toHaveBeenCalled();
@@ -416,6 +536,13 @@ describe('DocumentsService', () => {
         where: { id: 'd1' },
         data: { folderId: null },
       });
+    });
+
+    it('keeps the proposal when the Emplacement does not change', async () => {
+      await service.update('u1', 'd1', { folderId: null });
+      await service.update('u1', 'd1', { favori: false });
+
+      expect(rangements.dismissOnMove).not.toHaveBeenCalled();
     });
 
     it('refuses to move into a Folder the user does not own', async () => {

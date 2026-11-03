@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { CorbeillePurgeResponse } from '@ordo/shared-types';
 import { PrismaService } from '../prisma/prisma.service';
+import { previewStorageKey } from '../reading/document-preview-image';
 import { StorageService } from '../storage/storage.service';
 import type { CorbeilleConfig } from './corbeille-config';
 import { CORBEILLE_CONFIG } from './corbeille.tokens';
@@ -33,6 +34,7 @@ export class CorbeillePurgeService {
     for (const doc of candidates) {
       try {
         await this.storage.deleteObject(doc.storageKey);
+        await this.storage.deleteObject(previewStorageKey(doc.storageKey));
         await this.prisma.document.delete({ where: { id: doc.id } });
         purged += 1;
       } catch (error) {

@@ -41,9 +41,41 @@ export const JOURNAL_PHASES = [
     id: 'phase-4-lecture',
     title: 'Phase 4 — Lecture et assistant',
     from: 15,
+    to: 35,
+    blurb:
+      'Extraction de texte, OCR, recherche, Demander à Ordo, Alertes et Notice, Comparaison, Démarche (#35–#68).',
+  },
+  {
+    id: 'phase-5-rangement',
+    title: 'Phase 5 — Rangement proposé à l’import',
+    from: 36,
+    to: 38,
+    blurb:
+      'Ordo propose un Folder après la lecture ; l’utilisateur accepte, choisit ailleurs ou écarte (#72).',
+  },
+  {
+    id: 'phase-6-boite',
+    title: 'Phase 6 — Boîte Gmail',
+    from: 39,
+    to: 40,
+    blurb:
+      'Connexion Gmail en lecture seule, jeton chiffré, puis relevé des pièces jointes.',
+  },
+  {
+    id: 'phase-7-scan-pwa',
+    title: 'Phase 7 — Scan mobile (PWA)',
+    from: 41,
+    to: 41,
+    blurb:
+      'PWA installable, session photo multipage avec recadrage, PDF → Document (#85).',
+  },
+  {
+    id: 'phase-8-shell-mobile',
+    title: 'Phase 8 — Shell mobile (chrome et actions)',
+    from: 42,
     to: 99,
     blurb:
-      'Extraction de texte, statut de lecture, puis OCR scans / IA (#35…).',
+      'Alléger la top bar, Demander au centre des onglets, compte et Boîte dans le tiroir, motion UI.',
   },
 ];
 

@@ -3,6 +3,7 @@ import { AuthModule } from '../auth/auth.module';
 import { ComparisonsModule } from '../comparisons/comparisons.module';
 import { EmbeddingsModule } from '../embeddings/embeddings.module';
 import { NoticesModule } from '../notices/notices.module';
+import { RangementsModule } from '../rangements/rangements.module';
 import { ReadingModule } from '../reading/reading.module';
 import { DocumentSearchService } from './document-search.service';
 import { DocumentsController } from './documents.controller';
@@ -14,9 +15,11 @@ import { DocumentsService } from './documents.service';
     ReadingModule,
     EmbeddingsModule,
     NoticesModule,
+    RangementsModule,
     ComparisonsModule,
   ],
   controllers: [DocumentsController],
   providers: [DocumentsService, DocumentSearchService],
+  exports: [DocumentsService, DocumentSearchService],
 })
 export class DocumentsModule {}

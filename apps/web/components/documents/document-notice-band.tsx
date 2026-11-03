@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import { Sparkles } from 'lucide-react';
 import type { DocumentNotice } from '@ordo/shared-types';
+import { OrdoMark } from '@/components/brand/ordo-mark';
 import { documentPageHref } from '@/lib/document-preview';
 
 /** Notice à droite du papier dès xl, au-dessus des pages en dessous. */
@@ -97,12 +97,15 @@ export function DocumentNoticeBand({
             type="button"
             onClick={onRedescribe}
             disabled={redescribePending}
-            className="mt-2 inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] disabled:cursor-not-allowed disabled:opacity-60"
+            className="mt-2 inline-flex cursor-pointer items-center gap-1.5 text-sm font-medium text-[var(--text-brand)] hover:underline disabled:cursor-not-allowed disabled:opacity-60 disabled:no-underline"
           >
-            <Sparkles
-              aria-hidden
-              className={`h-4 w-4 ${redescribePending ? 'animate-pulse' : ''}`}
-              strokeWidth={1.75}
+            <OrdoMark
+              size={14}
+              className={
+                redescribePending
+                  ? 'animate-pulse text-[var(--action-primary)]'
+                  : 'text-[var(--text-brand)]'
+              }
             />
             {redescribePending ? 'Description en cours…' : 'Décrire à nouveau'}
           </button>

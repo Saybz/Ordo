@@ -5,6 +5,7 @@ import type { DocumentSummary } from '@ordo/shared-types';
 import { Modal } from '@/components/ui/modal';
 import { listAvecNotice } from '@/lib/api/documents';
 import { useWhen } from '@/lib/use-when';
+import { OrdoLoader } from '@/components/ui/ordo-loader';
 
 type ComparePickerProps = {
   open: boolean;
@@ -62,7 +63,9 @@ export function ComparePicker({
             {error}
           </p>
         ) : documents === null ? (
-          <p className="text-sm text-[var(--text-tertiary)]">Chargement…</p>
+          <div className="flex justify-center py-4">
+            <OrdoLoader size="sm" />
+          </div>
         ) : choices.length === 0 ? (
           <p className="text-sm text-[var(--text-tertiary)]">
             {documents.some((document) => document.id !== excludeId)

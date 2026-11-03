@@ -9,16 +9,28 @@ import type {
   CopyDocumentRequest,
   DocumentDetail,
   DocumentDownloadResponse,
+  DocumentARanger,
+  DocumentSource,
   DocumentSummary,
   NoticeRattrapageResponse,
+  RangementRattrapageResponse,
   UpdateDocumentRequest,
 } from '@ordo/shared-types';
 import { PrismaService } from '../prisma/prisma.service';
 import { NoticesService } from '../notices/notices.service';
+import { RangementsService } from '../rangements/rangements.service';
+import {
+  buildDocumentPreviewJpeg,
+  previewStorageKey,
+} from '../reading/document-preview-image';
 import { DocumentReadingService } from '../reading/document-reading.service';
 import { ReadingNoticesService } from '../reading/reading-notices.service';
 import { StorageService } from '../storage/storage.service';
-import { toDocumentSummary, type DocumentRow } from './document-summary';
+import {
+  rangementMark,
+  toDocumentSummary,
+  type DocumentRow,
+} from './document-summary';
 
 const MAX_BYTES = 20 * 1024 * 1024;
 const ALLOWED_MIME = new Set([
@@ -43,6 +55,7 @@ export class DocumentsService {
     private readonly reading: DocumentReadingService,
     private readonly notices: NoticesService,
     private readonly readingNotices: ReadingNoticesService,
+    private readonly rangements: RangementsService,
   ) {}
 
   async upload(
@@ -50,6 +63,8 @@ export class DocumentsService {
     file: UploadFile | undefined,
     title?: string,
     folderId?: string,
+    source: DocumentSource = 'manuel',
+    boiteId?: string,
   ): Promise<DocumentSummary> {
     if (!file || !file.buffer?.length) {
       throw new BadRequestException('file is required');
@@ -87,6 +102,9 @@ export class DocumentsService {
           sizeBytes: file.size,
           originalFilename: safeName,
           folderId: targetFolderId,
+          source,
+          ...(boiteId ? { boiteId } : {}),
+          // Non lu : openedAt reste null → pastille Nouveau et vue Non lus.
         },
       }),
     );
@@ -104,6 +122,7 @@ export class DocumentsService {
         deletedAt: null,
         ...(location === 'root' ? { folderId: null } : {}),
       },
+      include: rangementMark,
       orderBy: { createdAt: 'desc' },
     });
     return documents.map((d) => toDocumentSummary(d));
@@ -117,6 +136,7 @@ export class DocumentsService {
         deletedAt: null,
         alertes: { some: { dismissedAt: null } },
       },
+      include: rangementMark,
       orderBy: { createdAt: 'desc' },
     });
     return documents.map((d) => toDocumentSummary(d));
@@ -126,6 +146,7 @@ export class DocumentsService {
   async listNonLus(ownerId: string): Promise<DocumentSummary[]> {
     const documents = await this.prisma.document.findMany({
       where: { ownerId, deletedAt: null, openedAt: null },
+      include: rangementMark,
       orderBy: { createdAt: 'desc' },
     });
     return documents.map((d) => toDocumentSummary(d));
@@ -144,10 +165,55 @@ export class DocumentsService {
     return this.get(ownerId, documentId);
   }
 
+  /** Documents à la racine avec un rangement proposé, ni accepté ni écarté. */
+  async listARanger(ownerId: string): Promise<DocumentARanger[]> {
+    const documents = await this.prisma.document.findMany({
+      where: {
+        ownerId,
+        deletedAt: null,
+        folderId: null,
+        rangement: { is: { dismissedAt: null } },
+      },
+      include: rangementMark,
+      orderBy: { createdAt: 'desc' },
+    });
+    const proposed = new Map(
+      (await this.rangements.listOpen(ownerId)).map((row) => [
+        row.documentId,
+        row.rangement,
+      ]),
+    );
+    return documents.flatMap((document) => {
+      const rangement = proposed.get(document.id);
+      if (!rangement) return [];
+      return [{ ...toDocumentSummary(document), rangement }];
+    });
+  }
+
   async get(ownerId: string, documentId: string): Promise<DocumentDetail> {
     const document = await this.requireOwnedActive(ownerId, documentId);
-    const notice = await this.notices.findForDocument(ownerId, documentId);
-    return { ...toDocumentSummary(document), notice };
+    const [notice, rangement] = await Promise.all([
+      this.notices.findForDocument(ownerId, documentId),
+      this.rangements.findForDocument(ownerId, documentId),
+    ]);
+    return { ...toDocumentSummary(document), notice, rangement };
+  }
+
+  /** Accepte le rangement proposé : crée les Folders manquants et déplace le Document. */
+  async ranger(ownerId: string, documentId: string): Promise<DocumentDetail> {
+    await this.requireOwnedActive(ownerId, documentId);
+    await this.rangements.accept(ownerId, documentId);
+    return this.get(ownerId, documentId);
+  }
+
+  /** Écarte le rangement proposé. Le Document reste à la racine. */
+  async ecarterRangement(
+    ownerId: string,
+    documentId: string,
+  ): Promise<DocumentDetail> {
+    await this.requireOwnedActive(ownerId, documentId);
+    await this.rangements.dismiss(ownerId, documentId);
+    return this.get(ownerId, documentId);
   }
 
   async update(
@@ -155,12 +221,20 @@ export class DocumentsService {
     documentId: string,
     dto: UpdateDocumentRequest,
   ): Promise<DocumentSummary> {
-    if (dto.favori === undefined && dto.folderId === undefined) {
-      throw new BadRequestException('favori or folderId is required');
+    if (
+      dto.favori === undefined &&
+      dto.folderId === undefined &&
+      dto.title === undefined
+    ) {
+      throw new BadRequestException('favori, folderId or title is required');
     }
-    await this.requireOwnedActive(ownerId, documentId);
+    const current = await this.requireOwnedActive(ownerId, documentId);
     if (dto.folderId) {
       await this.requireOwnedFolder(ownerId, dto.folderId);
+    }
+    const title = dto.title !== undefined ? dto.title.trim() : undefined;
+    if (dto.title !== undefined && !title) {
+      throw new BadRequestException('title is required');
     }
 
     const document = await this.prisma.document.update({
@@ -168,8 +242,12 @@ export class DocumentsService {
       data: {
         ...(dto.favori !== undefined ? { favori: dto.favori } : {}),
         ...(dto.folderId !== undefined ? { folderId: dto.folderId } : {}),
+        ...(title !== undefined ? { title } : {}),
       },
     });
+    if (dto.folderId !== undefined && dto.folderId !== current.folderId) {
+      await this.rangements.dismissOnMove(documentId);
+    }
     return toDocumentSummary(document);
   }
 
@@ -190,6 +268,14 @@ export class DocumentsService {
     const id = randomUUID();
     const storageKey = `users/${ownerId}/documents/${id}`;
     await this.storage.copyObject(source.storageKey, storageKey);
+    try {
+      await this.storage.copyObject(
+        previewStorageKey(source.storageKey),
+        previewStorageKey(storageKey),
+      );
+    } catch {
+      /* aperçu absent : la grille le posera à la demande */
+    }
 
     const document = await this.createOrCleanup(storageKey, () =>
       this.prisma.document.create({
@@ -203,6 +289,7 @@ export class DocumentsService {
           sizeBytes: source.sizeBytes,
           originalFilename: source.originalFilename,
           folderId: dto.folderId,
+          source: 'manuel',
         },
       }),
     );
@@ -290,6 +377,24 @@ export class DocumentsService {
     return this.get(ownerId, documentId);
   }
 
+  /** Prêts à la racine, avec Notice, sans proposition (écartée ou non). */
+  async listSansRangement(ownerId: string): Promise<DocumentSummary[]> {
+    const ids = await this.rangements.eligibleIds(ownerId);
+    if (ids.length === 0) return [];
+    const documents = await this.prisma.document.findMany({
+      where: { ownerId, id: { in: ids }, deletedAt: null },
+      orderBy: { updatedAt: 'desc' },
+    });
+    return documents.map((document) => toDocumentSummary(document));
+  }
+
+  /** Lance une proposition pour chaque Document éligible. Répond tout de suite. */
+  async rattraperRangements(
+    ownerId: string,
+  ): Promise<RangementRattrapageResponse> {
+    return { started: await this.rangements.catchUp(ownerId) };
+  }
+
   /** Lance une Notice pour chaque Document prêt qui n'en a pas encore. */
   async rattraperNotices(ownerId: string): Promise<NoticeRattrapageResponse> {
     const pending = await this.listSansNotice(ownerId);
@@ -330,18 +435,63 @@ export class DocumentsService {
     });
   }
 
+  /**
+   * Métadonnées de téléchargement : chemin API sessionné (via proxy web `/ordo-api`),
+   * pas d’URL MinIO — sinon le téléphone ne peut pas joindre 127.0.0.1:9000.
+   */
   async download(
     ownerId: string,
     documentId: string,
   ): Promise<DocumentDownloadResponse> {
-    const document = await this.requireOwnedActive(ownerId, documentId);
-    const { url, expiresAt } = this.storage.presignGetObject(
-      document.storageKey,
-    );
+    await this.requireOwnedActive(ownerId, documentId);
+    const expiresAt = new Date(Date.now() + 60_000);
     return {
-      url,
+      url: `documents/${documentId}/fichier`,
       expiresAt: expiresAt.toISOString(),
     };
+  }
+
+  /** Octets pour aperçu / téléchargement — propriétaire vérifié. */
+  async readFile(
+    ownerId: string,
+    documentId: string,
+  ): Promise<{
+    buffer: Buffer;
+    mimeType: string;
+    originalFilename: string;
+  }> {
+    const document = await this.requireOwnedActive(ownerId, documentId);
+    const buffer = await this.storage.getObject(document.storageKey);
+    return {
+      buffer,
+      mimeType: document.mimeType,
+      originalFilename: document.originalFilename,
+    };
+  }
+
+  /**
+   * Miniature JPEG (page 1 / image). Propriétaire vérifié.
+   * Si absente (docs anciens), la génère une fois puis la stocke.
+   */
+  async readPreview(
+    ownerId: string,
+    documentId: string,
+  ): Promise<{ buffer: Buffer; mimeType: string }> {
+    const document = await this.requireOwnedActive(ownerId, documentId);
+    const key = previewStorageKey(document.storageKey);
+    try {
+      const buffer = await this.storage.getObject(key);
+      return { buffer, mimeType: 'image/jpeg' };
+    } catch {
+      /* génère à la demande */
+    }
+    const source = await this.storage.getObject(document.storageKey);
+    const jpeg = await buildDocumentPreviewJpeg(source, document.mimeType);
+    if (!jpeg) {
+      throw new NotFoundException('Preview not available');
+    }
+    await this.storage.putObject(key, jpeg, 'image/jpeg');
+    return { buffer: jpeg, mimeType: 'image/jpeg' };
   }
 
   private async requireOwnedActive(
@@ -380,6 +530,7 @@ export class DocumentsService {
     } catch (error) {
       try {
         await this.storage.deleteObject(storageKey);
+        await this.storage.deleteObject(previewStorageKey(storageKey));
       } catch {
         // best-effort
       }

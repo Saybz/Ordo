@@ -8,20 +8,25 @@ import {
   Patch,
   Post,
   Query,
+  Res,
+  StreamableFile,
   UploadedFile,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
 import {
   documentPaths,
   type AuthUser,
   type Comparison,
+  type DocumentARanger,
   type DocumentDetail,
   type DocumentDownloadResponse,
   type DocumentSearchResult,
   type DocumentSummary,
   type NoticeRattrapageResponse,
+  type RangementRattrapageResponse,
 } from '@ordo/shared-types';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { SessionGuard } from '../auth/session.guard';
@@ -96,12 +101,32 @@ export class DocumentsController {
     return this.documents.listAvecNotice(user.id);
   }
 
+  /** Avant `:id` : Documents à la racine avec un rangement proposé. */
+  @Get(documentPaths.aRanger)
+  listARanger(@CurrentUser() user: AuthUser): Promise<DocumentARanger[]> {
+    return this.documents.listARanger(user.id);
+  }
+
+  /** Avant `:id` : prêts à la racine qui peuvent encore recevoir une proposition. */
+  @Get(documentPaths.sansRangement)
+  listSansRangement(@CurrentUser() user: AuthUser): Promise<DocumentSummary[]> {
+    return this.documents.listSansRangement(user.id);
+  }
+
   @Post(documentPaths.noticesRattraper)
   @HttpCode(200)
   rattraperNotices(
     @CurrentUser() user: AuthUser,
   ): Promise<NoticeRattrapageResponse> {
     return this.documents.rattraperNotices(user.id);
+  }
+
+  @Post(documentPaths.rangementsRattraper)
+  @HttpCode(200)
+  rattraperRangements(
+    @CurrentUser() user: AuthUser,
+  ): Promise<RangementRattrapageResponse> {
+    return this.documents.rattraperRangements(user.id);
   }
 
   @Get(`${documentPaths.root}/:id`)
@@ -195,11 +220,63 @@ export class DocumentsController {
     return this.documents.ignorerFait(user.id, id, factId);
   }
 
+  @Post(documentPaths.ranger(':id'))
+  @HttpCode(200)
+  ranger(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+  ): Promise<DocumentDetail> {
+    return this.documents.ranger(user.id, id);
+  }
+
+  @Post(documentPaths.ecarterRangement(':id'))
+  @HttpCode(200)
+  ecarterRangement(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+  ): Promise<DocumentDetail> {
+    return this.documents.ecarterRangement(user.id, id);
+  }
+
   @Get(`${documentPaths.root}/:id/download`)
   download(
     @CurrentUser() user: AuthUser,
     @Param('id') id: string,
   ): Promise<DocumentDownloadResponse> {
     return this.documents.download(user.id, id);
+  }
+
+  /** Fichier binaire (aperçu / téléchargement) — cookie de session, pas MinIO. */
+  @Get(documentPaths.fichier(':id'))
+  async fichier(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const file = await this.documents.readFile(user.id, id);
+    res.set({
+      'Content-Type': file.mimeType,
+      'Content-Length': String(file.buffer.length),
+      'Content-Disposition': `inline; filename="${encodeURIComponent(file.originalFilename)}"`,
+      'Cache-Control': 'private, max-age=60',
+    });
+    return new StreamableFile(file.buffer);
+  }
+
+  /** Miniature grille (JPEG) — cookie de session, pas MinIO. */
+  @Get(documentPaths.apercu(':id'))
+  async apercu(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const file = await this.documents.readPreview(user.id, id);
+    res.set({
+      'Content-Type': file.mimeType,
+      'Content-Length': String(file.buffer.length),
+      'Content-Disposition': 'inline',
+      'Cache-Control': 'private, max-age=86400',
+    });
+    return new StreamableFile(file.buffer);
   }
 }
