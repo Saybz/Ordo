@@ -63,7 +63,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const isPublic = PUBLIC_PATHS.has(pathname);
     if (!user && !isPublic) {
       router.replace('/');
-    } else if (user && pathname === '/login-perso') {
+    } else if (user?.role === 'perso' && pathname === '/login-perso') {
+      // Déjà en perso → accueil. Une session démo doit pouvoir ouvrir
+      // /login-perso pour basculer (sinon on croit que « login perso = démo »).
       router.replace('/');
     }
   }, [loading, user, pathname, router]);

@@ -27,7 +27,9 @@ export default function LoginPersoPage() {
     );
   }
 
-  if (user) {
+  // Session perso déjà ouverte → le provider redirige. Session démo : on
+  // laisse le formulaire pour basculer.
+  if (user?.role === 'perso') {
     return null;
   }
 
@@ -62,6 +64,9 @@ export default function LoginPersoPage() {
 
         <p className="mb-6 text-sm text-[var(--text-secondary)]">
           Espace personnel
+          {user?.role === 'demo' ? (
+            <> · vous quittez la démo en vous connectant</>
+          ) : null}
         </p>
 
         <form
