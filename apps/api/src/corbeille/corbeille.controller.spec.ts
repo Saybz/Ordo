@@ -13,6 +13,7 @@ describe('CorbeilleController', () => {
   };
   const purge = {
     purgeExpired: jest.fn().mockResolvedValue({ purged: 2, failed: 0 }),
+    emptyForOwner: jest.fn().mockResolvedValue({ purged: 3, failed: 0 }),
   };
   const controller = new CorbeilleController(
     corbeille as never,
@@ -29,6 +30,14 @@ describe('CorbeilleController', () => {
 
     expect(corbeille.list).toHaveBeenCalledWith('u1');
     expect(corbeille.restore).toHaveBeenCalledWith('u1', 'd1');
+  });
+
+  it('delegates empty to purge for the session user', async () => {
+    await expect(controller.empty(user)).resolves.toEqual({
+      purged: 3,
+      failed: 0,
+    });
+    expect(purge.emptyForOwner).toHaveBeenCalledWith('u1');
   });
 
   it('delegates purge to the service', async () => {

@@ -21,10 +21,25 @@ export class CorbeillePurgeService {
       now.getTime() - this.config.retentionDays * 24 * 60 * 60 * 1000,
     );
 
+    return this.destroyMany({
+      deletedAt: { not: null, lte: cutoff },
+    });
+  }
+
+  /** Vide la Corbeille d’un User : destruction immédiate des octets + lignes. */
+  async emptyForOwner(ownerId: string): Promise<CorbeillePurgeResponse> {
+    return this.destroyMany({
+      ownerId,
+      deletedAt: { not: null },
+    });
+  }
+
+  private async destroyMany(where: {
+    ownerId?: string;
+    deletedAt: { not: null; lte?: Date };
+  }): Promise<CorbeillePurgeResponse> {
     const candidates = await this.prisma.document.findMany({
-      where: {
-        deletedAt: { not: null, lte: cutoff },
-      },
+      where,
       select: { id: true, storageKey: true },
     });
 

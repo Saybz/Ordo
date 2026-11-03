@@ -399,6 +399,8 @@ export type CopyDocumentRequest = {
 export const corbeillePaths = {
   root: 'corbeille',
   restore: (id: string) => `corbeille/${id}/restore`,
+  /** Destruction définitive de toute la Corbeille du User (session). */
+  vider: 'corbeille/vider',
   purge: 'internal/corbeille/purge',
 } as const;
 

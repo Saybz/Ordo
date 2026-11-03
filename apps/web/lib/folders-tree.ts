@@ -1,5 +1,24 @@
 import type { FolderSummary } from '@ordo/shared-types';
 
+/** Document ou Folder glissé depuis la bibliothèque. */
+export type LibraryDragData =
+  | {
+      kind: 'document';
+      id: string;
+      title: string;
+      folderId: string | null;
+    }
+  | {
+      kind: 'folder';
+      id: string;
+      name: string;
+      parentId: string | null;
+    };
+
+/** Cible de dépôt : un Folder ou la racine « Mes documents ». */
+export type LibraryDropData =
+  { kind: 'folder'; folderId: string } | { kind: 'root' };
+
 /** Ids du dossier et de tous ses descendants (pour exclure les cibles de déplacement). */
 export function collectDescendantIds(
   folders: FolderSummary[],
@@ -25,6 +44,27 @@ export function collectDescendantIds(
     }
   }
   return blocked;
+}
+
+/**
+ * True si le dépôt déplacerait réellement l’élément sans cycle.
+ * Même emplacement → false (no-op). Folder sous soi / descendant → false.
+ */
+export function isValidLibraryDrop(
+  drag: LibraryDragData,
+  drop: LibraryDropData,
+  allFolders: FolderSummary[],
+): boolean {
+  const targetId = drop.kind === 'root' ? null : drop.folderId;
+
+  if (drag.kind === 'document') {
+    return drag.folderId !== targetId;
+  }
+
+  if (drag.parentId === targetId) return false;
+  if (targetId == null) return true;
+  if (targetId === drag.id) return false;
+  return !collectDescendantIds(allFolders, drag.id).has(targetId);
 }
 
 /** Ancêtres du dossier, de la racine vers le parent immédiat (sans le dossier courant). */

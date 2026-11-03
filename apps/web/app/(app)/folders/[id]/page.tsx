@@ -8,6 +8,10 @@ import type { FolderDetail, FolderSummary } from '@ordo/shared-types';
 import { useAuth } from '@/components/auth-provider';
 import { DocumentRowActions } from '@/components/documents/document-row-actions';
 import { DocumentsTable } from '@/components/documents/documents-table';
+import {
+  LibraryDndProvider,
+  LibraryDropTarget,
+} from '@/components/documents/library-dnd';
 import { LibraryLayoutToggle } from '@/components/documents/library-layout-toggle';
 import { LibraryViewControls } from '@/components/documents/library-view-controls';
 import { FolderRowActions } from '@/components/folders/folder-row-actions';
@@ -149,204 +153,218 @@ function FolderDetailContent({ id }: { id: string }) {
 
   return (
     <>
-      {/* Fil : « Documents » toujours réel ; le reste skeleton tant que les noms manquent. */}
-      <nav
-        aria-label="Fil d'Ariane"
-        className="mb-3 text-sm text-[var(--text-tertiary)]"
-      >
-        <Link href="/documents" className="hover:text-[var(--text-brand)]">
-          Documents
-        </Link>
-        {ready ? (
-          <>
-            {ancestors.map((a) => (
-              <span key={a.id}>
-                {' '}
-                /{' '}
-                <Link
-                  href={`/folders/${a.id}`}
-                  className="hover:text-[var(--text-brand)]"
-                >
-                  {a.name}
-                </Link>
-              </span>
-            ))}
-            <span>
-              {' '}
-              /{' '}
-              <span className="text-[var(--text-secondary)]">
-                {folder.name}
-              </span>
-            </span>
-          </>
-        ) : state === 'error' ? null : (
-          <span className="ml-1.5 inline-flex items-center gap-1.5" aria-hidden>
-            <span>/</span>
-            <SkeletonBone className="h-3.5 w-20 rounded" />
-            <span>/</span>
-            <SkeletonBone className="h-3.5 w-16 rounded" />
-          </span>
-        )}
-      </nav>
-
-      {/* Titre + actions stables toujours montés (pas de gate loading). */}
-      <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4 lg:mb-6">
-        {ready ? (
-          <h1 className="min-w-0 text-2xl font-semibold text-[var(--text-primary)] md:text-3xl">
-            {folder.name}
-          </h1>
-        ) : state === 'error' ? (
-          <h1 className="text-2xl font-semibold text-[var(--text-primary)] md:text-3xl">
-            Dossier
-          </h1>
-        ) : (
-          <FolderTitleSkeleton />
-        )}
-
-        <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto">
-          {id && user?.role !== 'demo' ? (
-            <ImportButton
-              folderId={id}
-              variant="secondary"
-              onUploaded={() => void refreshQuiet()}
-            />
-          ) : null}
-          <button
-            type="button"
-            onClick={() => setCreateChildOpen(true)}
-            disabled={!id}
-            className={btnSecondary}
-          >
-            <FolderPlus className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-            Créer un dossier
-          </button>
-          <div className="ml-auto shrink-0 sm:ml-0">
-            <LibraryLayoutToggle layout={layout} onChange={setLayout} />
-          </div>
+      <LibraryDndProvider allFolders={allFolders} onMoved={refreshQuiet}>
+        {/* Fil : « Documents » toujours réel ; le reste skeleton tant que les noms manquent. */}
+        <nav
+          aria-label="Fil d'Ariane"
+          className="mb-3 text-sm text-[var(--text-tertiary)]"
+        >
+          <LibraryDropTarget data={{ kind: 'root' }}>
+            <Link
+              href="/documents"
+              className="hover:text-[var(--text-brand)]"
+              draggable={false}
+            >
+              Documents
+            </Link>
+          </LibraryDropTarget>
           {ready ? (
             <>
-              <div className="hidden gap-2 md:flex">
-                <button
-                  type="button"
-                  onClick={() => setRenameOpen(true)}
-                  className="rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 py-2.5 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]"
-                >
-                  Renommer
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMoveOpen(true)}
-                  className="rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 py-2.5 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]"
-                >
-                  Déplacer
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDeleteOpen(true)}
-                  className="rounded-xl border border-[var(--status-error)] px-3 py-2.5 text-sm font-medium text-[var(--status-error)] hover:bg-[var(--status-error-subtle)]"
-                >
-                  Supprimer
-                </button>
-              </div>
-              <RowMenu
-                label={`Actions du dossier ${folder.name}`}
-                items={[
-                  {
-                    label: 'Renommer',
-                    icon: <Pencil className="h-4 w-4 shrink-0" aria-hidden />,
-                    onSelect: () => setRenameOpen(true),
-                  },
-                  {
-                    label: 'Déplacer vers…',
-                    icon: (
-                      <FolderInput className="h-4 w-4 shrink-0" aria-hidden />
-                    ),
-                    onSelect: () => setMoveOpen(true),
-                  },
-                  {
-                    label: 'Supprimer',
-                    icon: <Trash2 className="h-4 w-4 shrink-0" aria-hidden />,
-                    onSelect: () => setDeleteOpen(true),
-                    tone: 'danger',
-                  },
-                ]}
-                className="md:hidden"
-              />
+              {ancestors.map((a) => (
+                <span key={a.id}>
+                  {' '}
+                  /{' '}
+                  <LibraryDropTarget data={{ kind: 'folder', folderId: a.id }}>
+                    <Link
+                      href={`/folders/${a.id}`}
+                      className="hover:text-[var(--text-brand)]"
+                      draggable={false}
+                    >
+                      {a.name}
+                    </Link>
+                  </LibraryDropTarget>
+                </span>
+              ))}
+              <span>
+                {' '}
+                /{' '}
+                <span className="text-[var(--text-secondary)]">
+                  {folder.name}
+                </span>
+              </span>
             </>
-          ) : null}
-        </div>
-      </div>
-
-      <div className="mb-4 flex flex-col gap-2 lg:mb-6 lg:flex-row lg:items-center lg:gap-3">
-        <div className="flex min-w-0 items-center gap-2 lg:contents">
-          <label className="flex min-w-0 flex-1 items-center gap-2 rounded-full border border-[var(--border-default)] bg-[var(--background-elevated)] px-4 py-2.5 text-sm lg:w-80 lg:max-w-sm lg:flex-none lg:shrink-0">
-            <Search
+          ) : state === 'error' ? null : (
+            <span
+              className="ml-1.5 inline-flex items-center gap-1.5"
               aria-hidden
-              className="h-4 w-4 shrink-0 text-[var(--icon-default)]"
-              strokeWidth={1.75}
-            />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Rechercher dans ce dossier…"
-              className="w-full min-w-0 bg-transparent outline-none focus:outline-none"
-            />
-          </label>
-          <LibraryViewControls
-            filter={docFilter}
-            sort={sort}
-            onFilterChange={setDocFilter}
-            onSortChange={setSort}
-          />
-        </div>
-      </div>
+            >
+              <span>/</span>
+              <SkeletonBone className="h-3.5 w-20 rounded" />
+              <span>/</span>
+              <SkeletonBone className="h-3.5 w-16 rounded" />
+            </span>
+          )}
+        </nav>
 
-      {state === 'loading' ? (
-        <DocumentsTableSkeleton />
-      ) : state === 'error' || !folder ? (
-        <p className="text-[var(--status-error)]" role="alert">
-          {error ?? 'Dossier introuvable'}{' '}
-          <button
-            type="button"
-            className="underline"
-            onClick={() => void load()}
-          >
-            Réessayer
-          </button>
-        </p>
-      ) : (
-        <DocumentsTable
-          layout={layout}
-          folders={filteredChildren}
-          documents={filteredDocs}
-          emptyMessage={
-            folder.children.length === 0 && folder.documents.length === 0
-              ? 'Ce dossier est vide. Importez un fichier ou déplacez-y un document.'
-              : docFilter !== 'all'
-                ? 'Aucun document pour ce filtre.'
-                : 'Aucun résultat pour cette recherche.'
-          }
-          onRenamed={load}
-          renderFolderActions={(f, { startRename, ellipsis }) => (
-            <FolderRowActions
-              folder={f}
-              allFolders={allFolders}
-              onChanged={load}
-              onRename={startRename}
-              ellipsis={ellipsis}
-            />
+        {/* Titre + actions stables toujours montés (pas de gate loading). */}
+        <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4 lg:mb-6">
+          {ready ? (
+            <h1 className="min-w-0 text-2xl font-semibold text-[var(--text-primary)] md:text-3xl">
+              {folder.name}
+            </h1>
+          ) : state === 'error' ? (
+            <h1 className="text-2xl font-semibold text-[var(--text-primary)] md:text-3xl">
+              Dossier
+            </h1>
+          ) : (
+            <FolderTitleSkeleton />
           )}
-          renderDocumentActions={(doc, { startRename, ellipsis }) => (
-            <DocumentRowActions
-              doc={doc}
-              folders={allFolders}
-              onChanged={load}
-              onRename={startRename}
-              ellipsis={ellipsis}
+
+          <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto">
+            {id && user?.role !== 'demo' ? (
+              <ImportButton
+                folderId={id}
+                variant="secondary"
+                onUploaded={() => void refreshQuiet()}
+              />
+            ) : null}
+            <button
+              type="button"
+              onClick={() => setCreateChildOpen(true)}
+              disabled={!id}
+              className={btnSecondary}
+            >
+              <FolderPlus className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+              Créer un dossier
+            </button>
+            <div className="ml-auto shrink-0 sm:ml-0">
+              <LibraryLayoutToggle layout={layout} onChange={setLayout} />
+            </div>
+            {ready ? (
+              <>
+                <div className="hidden gap-2 md:flex">
+                  <button
+                    type="button"
+                    onClick={() => setRenameOpen(true)}
+                    className="rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 py-2.5 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]"
+                  >
+                    Renommer
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMoveOpen(true)}
+                    className="rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 py-2.5 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]"
+                  >
+                    Déplacer
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDeleteOpen(true)}
+                    className="rounded-xl border border-[var(--status-error)] px-3 py-2.5 text-sm font-medium text-[var(--status-error)] hover:bg-[var(--status-error-subtle)]"
+                  >
+                    Supprimer
+                  </button>
+                </div>
+                <RowMenu
+                  label={`Actions du dossier ${folder.name}`}
+                  items={[
+                    {
+                      label: 'Renommer',
+                      icon: <Pencil className="h-4 w-4 shrink-0" aria-hidden />,
+                      onSelect: () => setRenameOpen(true),
+                    },
+                    {
+                      label: 'Déplacer vers…',
+                      icon: (
+                        <FolderInput className="h-4 w-4 shrink-0" aria-hidden />
+                      ),
+                      onSelect: () => setMoveOpen(true),
+                    },
+                    {
+                      label: 'Supprimer',
+                      icon: <Trash2 className="h-4 w-4 shrink-0" aria-hidden />,
+                      onSelect: () => setDeleteOpen(true),
+                      tone: 'danger',
+                    },
+                  ]}
+                  className="md:hidden"
+                />
+              </>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="mb-4 flex flex-col gap-2 lg:mb-6 lg:flex-row lg:items-center lg:gap-3">
+          <div className="flex min-w-0 items-center gap-2 lg:contents">
+            <label className="flex min-w-0 flex-1 items-center gap-2 rounded-full border border-[var(--border-default)] bg-[var(--background-elevated)] px-4 py-2.5 text-sm lg:w-80 lg:max-w-sm lg:flex-none lg:shrink-0">
+              <Search
+                aria-hidden
+                className="h-4 w-4 shrink-0 text-[var(--icon-default)]"
+                strokeWidth={1.75}
+              />
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Rechercher dans ce dossier…"
+                className="w-full min-w-0 bg-transparent outline-none focus:outline-none"
+              />
+            </label>
+            <LibraryViewControls
+              filter={docFilter}
+              sort={sort}
+              onFilterChange={setDocFilter}
+              onSortChange={setSort}
             />
-          )}
-        />
-      )}
+          </div>
+        </div>
+
+        {state === 'loading' ? (
+          <DocumentsTableSkeleton />
+        ) : state === 'error' || !folder ? (
+          <p className="text-[var(--status-error)]" role="alert">
+            {error ?? 'Dossier introuvable'}{' '}
+            <button
+              type="button"
+              className="underline"
+              onClick={() => void load()}
+            >
+              Réessayer
+            </button>
+          </p>
+        ) : (
+          <DocumentsTable
+            layout={layout}
+            folders={filteredChildren}
+            documents={filteredDocs}
+            emptyMessage={
+              folder.children.length === 0 && folder.documents.length === 0
+                ? 'Ce dossier est vide. Importez un fichier ou déplacez-y un document.'
+                : docFilter !== 'all'
+                  ? 'Aucun document pour ce filtre.'
+                  : 'Aucun résultat pour cette recherche.'
+            }
+            onRenamed={load}
+            renderFolderActions={(f, { startRename, ellipsis }) => (
+              <FolderRowActions
+                folder={f}
+                allFolders={allFolders}
+                onChanged={load}
+                onRename={startRename}
+                ellipsis={ellipsis}
+              />
+            )}
+            renderDocumentActions={(doc, { startRename, ellipsis }) => (
+              <DocumentRowActions
+                doc={doc}
+                folders={allFolders}
+                onChanged={load}
+                onRename={startRename}
+                ellipsis={ellipsis}
+              />
+            )}
+          />
+        )}
+      </LibraryDndProvider>
 
       {id ? (
         <FolderNameDialog
