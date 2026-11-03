@@ -20,14 +20,12 @@ const apiProxyTarget = (
 ).replace(/\/$/, '');
 
 const nextConfig: NextConfig = {
+  // Image Docker : server.js autonome (pas besoin de node_modules complets).
+  output: 'standalone',
   transpilePackages: ['@ordo/shared-types'],
   cacheComponents: true,
   partialPrefetching: true,
-  allowedDevOrigins: [
-    'localhost',
-    '127.0.0.1',
-    ...allowedHostsFromWebOrigin(),
-  ],
+  allowedDevOrigins: ['localhost', '127.0.0.1', ...allowedHostsFromWebOrigin()],
   async rewrites() {
     return [
       {
