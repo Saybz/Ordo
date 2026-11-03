@@ -4,7 +4,9 @@
  */
 export function buildMinimalPdf(lines: string[]): Buffer {
   const escaped = lines
-    .map((line) => line.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)'))
+    .map((line) =>
+      line.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)'),
+    )
     .join('\\n');
   const stream = `BT /F1 12 Tf 50 750 Td (${escaped}) Tj ET`;
   const objects = [

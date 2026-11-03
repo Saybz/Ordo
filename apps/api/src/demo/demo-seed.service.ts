@@ -12,7 +12,11 @@ type SeedDoc = {
   filename: string;
   folder: 'logement' | 'sante' | 'admin' | null;
   pages: string[];
-  notice: { type: string; summary: string; facts: { label: string; value: string; page: number }[] };
+  notice: {
+    type: string;
+    summary: string;
+    facts: { label: string; value: string; page: number }[];
+  };
   favori?: boolean;
   opened?: boolean;
   alerte?: {
@@ -120,7 +124,8 @@ const DEMO_DOCS: SeedDoc[] = [
     ],
     notice: {
       type: 'Facture',
-      summary: 'Facture EDF de septembre 2026 pour 67,42 €, échéance le 20 octobre.',
+      summary:
+        'Facture EDF de septembre 2026 pour 67,42 €, échéance le 20 octobre.',
       facts: [
         { label: 'Montant', value: '67,42 €', page: 1 },
         { label: 'Échéance', value: '20/10/2026', page: 1 },
@@ -247,8 +252,12 @@ export class DemoSeedService {
         }
       }
       // Folders : enfants d’abord (Restrict sur parentId).
-      await this.prisma.demarche.deleteMany({ where: { ownerId: existing.id } });
-      await this.prisma.document.deleteMany({ where: { ownerId: existing.id } });
+      await this.prisma.demarche.deleteMany({
+        where: { ownerId: existing.id },
+      });
+      await this.prisma.document.deleteMany({
+        where: { ownerId: existing.id },
+      });
       const folders = await this.prisma.folder.findMany({
         where: { ownerId: existing.id },
         select: { id: true, parentId: true },

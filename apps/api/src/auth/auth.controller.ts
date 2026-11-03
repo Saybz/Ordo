@@ -63,8 +63,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<void> {
     const sessionId = req.cookies?.[this.sessionConfig.cookieName] as
-      | string
-      | undefined;
+      string | undefined;
     await this.auth.logout(sessionId);
     res.clearCookie(this.sessionConfig.cookieName, {
       httpOnly: true,

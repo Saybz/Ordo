@@ -7,7 +7,12 @@ describe('AlertesController', () => {
     dismiss: jest.fn(),
   };
   const controller = new AlertesController(alertes as never);
-  const user = { id: 'u1', email: 'ada@example.com', displayName: 'Ada', role: 'perso' as const };
+  const user = {
+    id: 'u1',
+    email: 'ada@example.com',
+    displayName: 'Ada',
+    role: 'perso' as const,
+  };
 
   beforeEach(() => {
     jest.clearAllMocks();
