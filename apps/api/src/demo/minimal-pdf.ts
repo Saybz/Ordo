@@ -452,7 +452,7 @@ export function buildDemoPdf(content: DemoPdfContent): DemoPdfResult {
   );
 
   for (let i = 0; i < pageCount; i++) {
-    const stream = streams[i]!;
+    const stream = streams[i];
     const len = Buffer.byteLength(stream, 'latin1');
     pushObj(
       `${contentStart + i} 0 obj<< /Length ${len} >>stream\n${stream}\nendstream endobj\n`,
