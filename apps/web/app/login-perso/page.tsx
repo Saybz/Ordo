@@ -65,10 +65,7 @@ export default function LoginPersoPage() {
         <p className="mb-6 text-sm text-[var(--text-secondary)]">
           Espace personnel
           {user?.role === 'demo' ? (
-            <>
-              {' '}
-              · vous quittez la démo en vous connectant
-            </>
+            <> · vous quittez la démo en vous connectant</>
           ) : null}
         </p>
 
