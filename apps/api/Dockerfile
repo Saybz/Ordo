@@ -27,21 +27,24 @@ FROM node:22-bookworm-slim AS runner
 RUN apt-get update \
   && apt-get install -y --no-install-recommends openssl ca-certificates \
   && rm -rf /var/lib/apt/lists/* \
-  && corepack enable && corepack prepare pnpm@10.34.6 --activate
+  && corepack enable && corepack prepare pnpm@10.34.6 --activate \
+  && addgroup --system --gid 1001 nodejs \
+  && adduser --system --uid 1001 nestjs
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3001
 
-COPY --from=build /app/package.json /app/pnpm-lock.yaml /app/pnpm-workspace.yaml /app/.npmrc ./
-COPY --from=build /app/node_modules ./node_modules
-COPY --from=build /app/packages/shared-types ./packages/shared-types
-COPY --from=build /app/apps/api/package.json ./apps/api/
-COPY --from=build /app/apps/api/dist ./apps/api/dist
-COPY --from=build /app/apps/api/prisma ./apps/api/prisma
-COPY --from=build /app/apps/api/node_modules ./apps/api/node_modules
-COPY apps/api/docker-entrypoint.sh /docker-entrypoint.sh
+COPY --from=build --chown=nestjs:nodejs /app/package.json /app/pnpm-lock.yaml /app/pnpm-workspace.yaml /app/.npmrc ./
+COPY --from=build --chown=nestjs:nodejs /app/node_modules ./node_modules
+COPY --from=build --chown=nestjs:nodejs /app/packages/shared-types ./packages/shared-types
+COPY --from=build --chown=nestjs:nodejs /app/apps/api/package.json ./apps/api/
+COPY --from=build --chown=nestjs:nodejs /app/apps/api/dist ./apps/api/dist
+COPY --from=build --chown=nestjs:nodejs /app/apps/api/prisma ./apps/api/prisma
+COPY --from=build --chown=nestjs:nodejs /app/apps/api/node_modules ./apps/api/node_modules
+COPY --chown=nestjs:nodejs apps/api/docker-entrypoint.sh /docker-entrypoint.sh
 RUN chmod +x /docker-entrypoint.sh
 
 WORKDIR /app/apps/api
+USER nestjs
 EXPOSE 3001
 ENTRYPOINT ["/docker-entrypoint.sh"]

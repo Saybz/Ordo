@@ -12,7 +12,7 @@ Ordo peut tourner sur le VPS en conteneurs : Caddy termine le HTTPS, Next revers
 
 ## Livré
 
-- Dockerfiles multi-stage `apps/api` (migrate + Nest) et `apps/web` (`output: 'standalone'`).
+- Dockerfiles multi-stage `apps/api` (migrate + Nest, `USER nestjs`) et `apps/web` (`output: 'standalone'`, `USER nextjs`).
 - `docker-compose.prod.yml` : postgres, redis, minio, api, web, caddy, cron purge ; **aucun** port data public.
 - `deploy/Caddyfile` + `deploy/purge-entrypoint.sh`.
 - `.env.production.example` (`SESSION_COOKIE_SECURE`, `ORDO_DOMAIN`, secrets placeholder).
