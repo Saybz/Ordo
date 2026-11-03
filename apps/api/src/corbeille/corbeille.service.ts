@@ -7,7 +7,7 @@ import { CORBEILLE_CONFIG } from './corbeille.tokens';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Côté utilisateur : lister et restaurer. La destruction reste à la purge (secret d'ops). */
+/** Côté utilisateur : lister, restaurer, vider. La purge 30 j reste un job d'ops. */
 @Injectable()
 export class CorbeilleService {
   constructor(
