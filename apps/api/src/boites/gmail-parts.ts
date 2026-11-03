@@ -73,9 +73,7 @@ export function isAllowedMime(mime: string): boolean {
 }
 
 export function isImageMime(mime: string): boolean {
-  return (
-    mime === 'image/png' || mime === 'image/jpeg' || mime === 'image/webp'
-  );
+  return mime === 'image/png' || mime === 'image/jpeg' || mime === 'image/webp';
 }
 
 function headerValue(part: GmailPart, name: string): string | null {

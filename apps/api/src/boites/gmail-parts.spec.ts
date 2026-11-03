@@ -40,9 +40,7 @@ describe('gmail-parts', () => {
             {
               filename: 'scan.png',
               mimeType: 'image/png',
-              headers: [
-                { name: 'Content-Disposition', value: 'attachment' },
-              ],
+              headers: [{ name: 'Content-Disposition', value: 'attachment' }],
               body: { attachmentId: 'att3', size: 80_000 },
             },
           ],
