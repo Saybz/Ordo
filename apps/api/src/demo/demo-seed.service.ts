@@ -381,9 +381,10 @@ export class DemoSeedService {
       createdIds.push(id);
     }
 
-    const bailId = createdIds[0]!;
-    const mutuelleId = createdIds[2]!;
-    const impotId = createdIds[3]!;
+    const [bailId, quittanceId, mutuelleId, impotId] = createdIds;
+    if (!bailId || !quittanceId || !mutuelleId || !impotId) {
+      throw new Error('Seed démo incomplet : documents manquants');
+    }
 
     await this.prisma.demarche.create({
       data: {
@@ -392,7 +393,7 @@ export class DemoSeedService {
         dueOn: new Date('2026-11-30'),
         state: 'en_cours',
         documents: {
-          create: [{ documentId: bailId }, { documentId: createdIds[1]! }],
+          create: [{ documentId: bailId }, { documentId: quittanceId }],
         },
       },
     });
