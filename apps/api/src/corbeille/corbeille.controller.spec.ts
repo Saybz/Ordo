@@ -1,7 +1,12 @@
 import { CorbeilleController } from './corbeille.controller';
 
 describe('CorbeilleController', () => {
-  const user = { id: 'u1', email: 'u1@example.com', displayName: 'U1' };
+  const user = {
+    id: 'u1',
+    email: 'u1@example.com',
+    displayName: 'U1',
+    role: 'perso' as const,
+  };
   const corbeille = {
     list: jest.fn().mockResolvedValue([]),
     restore: jest.fn().mockResolvedValue({ id: 'd1' }),

@@ -1,12 +1,15 @@
 import {
   ConflictException,
+  ForbiddenException,
   Injectable,
+  NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { toAuthUser, type AuthUser } from '@ordo/shared-types';
+import { toAuthUser, type AuthUser, type UserRole } from '@ordo/shared-types';
 import * as argon2 from 'argon2';
 import { PrismaService } from '../prisma/prisma.service';
 import { SessionsService } from '../sessions/sessions.service';
+import { demoUserEmail, isRegisterOpen } from './auth-config';
 import type { LoginDto } from './dto/login.dto';
 import type { RegisterDto } from './dto/register.dto';
 
@@ -20,6 +23,10 @@ export class AuthService {
   async register(
     dto: RegisterDto,
   ): Promise<{ user: AuthUser; sessionId: string }> {
+    if (!isRegisterOpen()) {
+      throw new ForbiddenException('Registration is closed');
+    }
+
     const email = dto.email.trim().toLowerCase();
     const existing = await this.prisma.user.findUnique({ where: { email } });
     if (existing) {
@@ -32,6 +39,7 @@ export class AuthService {
         email,
         passwordHash,
         displayName: dto.displayName.trim(),
+        role: 'perso',
       },
     });
 
@@ -49,6 +57,25 @@ export class AuthService {
     const valid = await argon2.verify(user.passwordHash, dto.password);
     if (!valid) {
       throw new UnauthorizedException('Invalid email or password');
+    }
+
+    const sessionId = await this.sessions.create(user.id);
+    return { user: this.publicUser(user), sessionId };
+  }
+
+  /**
+   * Ouvre une session sur le compte démo seedé (ORDO_DEMO_EMAIL).
+   * Pas de mot de passe : réservé à la vitrine publique.
+   */
+  async loginDemo(): Promise<{ user: AuthUser; sessionId: string }> {
+    const email = demoUserEmail();
+    if (!email) {
+      throw new NotFoundException('Demo account is not configured');
+    }
+
+    const user = await this.prisma.user.findUnique({ where: { email } });
+    if (!user || user.role !== 'demo') {
+      throw new NotFoundException('Demo account is not ready');
     }
 
     const sessionId = await this.sessions.create(user.id);
@@ -74,11 +101,13 @@ export class AuthService {
     id: string;
     email: string;
     displayName: string;
+    role: UserRole;
   }): AuthUser {
     return toAuthUser({
       id: user.id,
       email: user.email,
       displayName: user.displayName,
+      role: user.role,
     });
   }
 }

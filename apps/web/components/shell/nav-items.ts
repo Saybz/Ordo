@@ -82,6 +82,17 @@ export const NAV_ITEMS: ReadonlyArray<NavItem> = [
 /** Onglets mobile : le quotidien. Favoris, Boîte et Corbeille restent dans le tiroir / la sidebar. */
 export const TAB_ITEMS = NAV_ITEMS.filter((item) => item.tab);
 
+/** Masque Boîte pour le compte démo. */
+export function navItemsForRole(
+  role: 'perso' | 'demo' | undefined,
+  items: ReadonlyArray<NavItem> = NAV_ITEMS,
+): NavItem[] {
+  if (role === 'demo') {
+    return items.filter((item) => item.href !== '/boite');
+  }
+  return [...items];
+}
+
 /**
  * Rail tablette : icône vers `/demarches`.
  * Ordinateur et tiroir : la section liste les Démarches en cours (voir `SidebarNav`).

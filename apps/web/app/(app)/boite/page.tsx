@@ -10,6 +10,7 @@ import type {
   FolderSummary,
 } from '@ordo/shared-types';
 import { useAuth } from '@/components/auth-provider';
+import { DemoFeatureGate } from '@/components/demo/demo-feature-gate';
 import { RecentRow } from '@/components/documents/recent-row';
 import { BoiteSkeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast-provider';
@@ -70,9 +71,11 @@ function softenBoiteError(raw: string): string {
 
 export default function BoitePage() {
   return (
-    <Suspense>
-      <BoiteContent />
-    </Suspense>
+    <DemoFeatureGate>
+      <Suspense>
+        <BoiteContent />
+      </Suspense>
+    </DemoFeatureGate>
   );
 }
 

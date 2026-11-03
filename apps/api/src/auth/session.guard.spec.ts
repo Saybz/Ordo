@@ -49,6 +49,7 @@ describe('SessionGuard', () => {
       email: 'ada@example.com',
       displayName: 'Ada',
       passwordHash: 'secret',
+      role: 'perso',
     });
 
     const ctx = contextWithCookies({ ordo_session: 'sess-1' });
@@ -58,6 +59,7 @@ describe('SessionGuard', () => {
       id: 'u1',
       email: 'ada@example.com',
       displayName: 'Ada',
+      role: 'perso',
     });
     expect(ctx.req.user).not.toHaveProperty('passwordHash');
   });

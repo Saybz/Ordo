@@ -4,6 +4,7 @@ import { AskModule } from './ask/ask.module';
 import { AuthModule } from './auth/auth.module';
 import { BoitesModule } from './boites/boites.module';
 import { CorbeilleModule } from './corbeille/corbeille.module';
+import { DemoModule } from './demo/demo.module';
 import { DemarchesModule } from './demarches/demarches.module';
 import { DocumentsModule } from './documents/documents.module';
 import { FoldersModule } from './folders/folders.module';
@@ -25,6 +26,7 @@ import { StorageModule } from './storage/storage.module';
     AlertesModule,
     AskModule,
     CorbeilleModule,
+    DemoModule,
     HealthModule,
   ],
 })

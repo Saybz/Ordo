@@ -29,8 +29,9 @@ User SSH typique : `ubuntu` (sinon `debian` / mail de livraison).
 - [x] `ufw` : OpenSSH + 80 + 443
 - [x] Docker Engine + Compose plugin
 - [ ] fail2ban vérifié (`sudo fail2ban-client status sshd`)
-- [ ] DNS `A ordo` → IP VPS
-- [ ] Deploy Ordo (#95)
+- [x] DNS `A ordo` → IP VPS
+- [x] Deploy Ordo (#95)
+- [ ] Comptes figés + seed démo (`ORDO_*`, `AUTH_OPEN_REGISTER=false`)
 
 ## Commandes (ordre)
 
@@ -143,6 +144,24 @@ docker compose -f docker-compose.prod.yml logs -f api   # migrate + listen
 ```
 
 Attendu : Caddy obtient un certificat Let’s Encrypt ; https://ORDO_DOMAIN répond ; `/ordo-api/health` via le site → `{"status":"ok"}`.
+
+### Comptes figés (démo + perso)
+
+Dans `.env` sur le VPS (voir `.env.production.example`) :
+
+```bash
+AUTH_OPEN_REGISTER=false
+ORDO_SEED_ON_BOOT=true
+ORDO_DEMO_EMAIL=demo@ordo.local
+ORDO_PERSO_EMAIL=…          # votre email
+ORDO_PERSO_PASSWORD=…       # secret long
+```
+
+Au démarrage API (`ORDO_SEED_ON_BOOT=true`) : crée/maj le compte perso, wipe+seed le compte démo.  
+Cron 03:10 UTC : `POST /internal/demo/reset` (même header `X-Ordo-Purge-Secret`).
+
+- Vitrine publique : `https://ORDO_DOMAIN/` → **Essayer la démo**
+- Compte perso (non lié) : `https://ORDO_DOMAIN/login-perso`
 
 ### Mises à jour suivantes
 
