@@ -212,13 +212,22 @@ export class DemoSeedService {
       createdIds.push(id);
     }
 
-    // Indices catalogue : bail(0), quittance(1), mutuelle(3), impot(6), cr(4)
+    // Indices catalogue : bail(0), quittance(1), mutuelle attestation(3),
+    // cr(4), prop Harmonie 2027(15), prop Alan 2027(16)
     const bailId = createdIds[0];
     const quittanceId = createdIds[1];
     const mutuelleId = createdIds[3];
     const crId = createdIds[4];
-    const impotId = createdIds[6];
-    if (!bailId || !quittanceId || !mutuelleId || !crId || !impotId) {
+    const propHarmonieId = createdIds[15];
+    const propAlanId = createdIds[16];
+    if (
+      !bailId ||
+      !quittanceId ||
+      !mutuelleId ||
+      !crId ||
+      !propHarmonieId ||
+      !propAlanId
+    ) {
       throw new Error('Seed démo incomplet : documents manquants');
     }
 
@@ -240,7 +249,7 @@ export class DemoSeedService {
         dueOn: new Date('2026-12-15'),
         state: 'en_cours',
         documents: {
-          create: [{ documentId: mutuelleId }, { documentId: impotId }],
+          create: [{ documentId: propHarmonieId }, { documentId: propAlanId }],
         },
       },
     });
