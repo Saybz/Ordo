@@ -9,3 +9,7 @@ Chaque Boîte peut être liée à un Folder du propriétaire : le relevé y dép
 ## Décision (amendement 2026-10-25)
 
 Plusieurs Boîtes par User (unique `ownerId` + `email`). Une seule Boîte par adresse Gmail pour un même User.
+
+## Décision (amendement 2026-11-03)
+
+Le relevé ignore le chrome des mails HTML : images `inline` ou avec Content-ID, images &lt; 40 Ko, noms marketing (`logo`, `banner`, …). Les PDF restent importés quelles que soient disposition et taille (dans la limite 20 Mo). Le message est quand même marqué vu si toutes les PJ sont écartées.
