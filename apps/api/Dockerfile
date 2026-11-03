@@ -29,8 +29,11 @@ RUN apt-get update \
   && rm -rf /var/lib/apt/lists/* \
   && corepack enable && corepack prepare pnpm@10.34.6 --activate \
   && addgroup --system --gid 1001 nodejs \
-  && adduser --system --uid 1001 nestjs
+  && adduser --system --uid 1001 --home /home/nestjs nestjs \
+  && mkdir -p /home/nestjs \
+  && chown nestjs:nodejs /home/nestjs
 WORKDIR /app
+ENV HOME=/home/nestjs
 ENV NODE_ENV=production
 ENV PORT=3001
 
