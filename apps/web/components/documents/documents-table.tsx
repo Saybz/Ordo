@@ -1,10 +1,17 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import Link from 'next/link';
 import { File as FileIcon, Folder } from 'lucide-react';
 import type { DocumentSummary, FolderSummary } from '@ordo/shared-types';
 import { DocumentGridThumb } from '@/components/documents/document-grid-thumb';
+import {
+  LibraryDropHereHint,
+  useLibraryDocumentDrag,
+  useLibraryDnd,
+  useLibraryFolderItem,
+  type LibraryItemDragBind,
+} from '@/components/documents/library-dnd';
 import { ARangerBadge } from '@/components/ui/a-ranger-badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import { InlineRename } from '@/components/ui/inline-rename';
@@ -15,6 +22,15 @@ import { updateDocument } from '@/lib/api/documents';
 import { updateFolder } from '@/lib/api/folders';
 import { tapHaptic } from '@/lib/haptic';
 import type { LibraryLayout } from '@/lib/library-layout';
+
+function dragSurfaceClass(drag?: LibraryItemDragBind): string {
+  if (!drag) return '';
+  // Source : emplacement vide (le fantôme suit le curseur) — pas de focus/sélection.
+  if (drag.isDragging || drag.isPending) return 'ordo-library-dragging-source';
+  if (drag.isDropTarget) return 'ordo-library-drop-hot';
+  if (drag.isDropCandidate) return 'ordo-library-drop-candidate';
+  return '';
+}
 
 function formatBytes(n: number): string {
   if (n < 1024) return `${n} o`;
@@ -66,6 +82,7 @@ type LibraryRowShellProps = {
   onStartRename: () => void;
   onCancelRename: () => void;
   onSaveTitle: (next: string) => Promise<void>;
+  drag?: LibraryItemDragBind;
 };
 
 function LibraryRowShell({
@@ -85,6 +102,7 @@ function LibraryRowShell({
   onStartRename,
   onCancelRename,
   onSaveTitle,
+  drag,
 }: LibraryRowShellProps) {
   const cardClass =
     variant === 'folder'
@@ -96,20 +114,39 @@ function LibraryRowShell({
       ? 'truncate font-semibold text-[var(--text-primary)]'
       : 'truncate font-medium text-[var(--text-primary)]';
 
+  const isSource = Boolean(drag?.isDragging || drag?.isPending);
+  const dimmed = isSource || Boolean(drag?.isNonTarget);
+  const style: CSSProperties | undefined = {
+    touchAction: 'manipulation',
+    opacity: dimmed ? (isSource ? undefined : 0.48) : undefined,
+  };
+
   return (
     <div
-      className={`relative grid ${rowGrid(withActions)} items-center gap-3 rounded-2xl px-4 py-3 text-sm transition-colors hover:border-[var(--text-brand)]/40 ${renaming ? '' : 'cursor-pointer'} ${cardClass}`}
+      ref={drag?.setNodeRef}
+      style={style}
+      className={`relative grid ${rowGrid(withActions)} items-center gap-3 rounded-2xl px-4 py-3 text-sm outline-none transition-[colors,box-shadow,opacity,border-color,background-color] duration-150 hover:border-[var(--text-brand)]/40 focus:outline-none focus-visible:outline-none ${renaming ? '' : 'cursor-pointer'} ${drag && !renaming ? 'cursor-grab active:cursor-grabbing' : ''} ${cardClass} ${dragSurfaceClass(drag)}`}
+      {...(renaming ? {} : (drag?.attributes ?? {}))}
+      {...(renaming ? {} : (drag?.listeners ?? {}))}
     >
+      <LibraryDropHereHint
+        show={Boolean(drag?.isDropTarget) && !isSource}
+        className={withActions ? 'top-1.5 right-11' : 'top-1.5 right-1.5'}
+      />
       {/* Lien étiré : toute la carte ouvre le dossier / document. */}
       {!renaming ? (
         <Link
           href={href}
           aria-label={title}
           className="absolute inset-0 z-0 rounded-2xl"
+          draggable={false}
+          onClick={(e) => {
+            if (drag?.isDragging || drag?.isPending) e.preventDefault();
+          }}
         />
       ) : null}
       <div
-        className={`relative z-[1] flex min-w-0 items-center gap-3 ${renaming ? 'pointer-events-auto' : 'pointer-events-none'}`}
+        className={`relative z-[1] flex min-w-0 items-center gap-3 ${renaming ? 'pointer-events-auto' : 'pointer-events-none'} ${isSource ? 'ordo-library-dragging-source__face' : ''}`}
       >
         <span aria-hidden className="shrink-0">
           {icon}
@@ -151,8 +188,15 @@ function LibraryRowShell({
       <div className="relative z-[1] hidden pointer-events-none text-[var(--text-secondary)] md:block">
         {formatDate(updatedAt)}
       </div>
-      {withActions ? (
-        <div className="relative z-10 justify-self-end">{action}</div>
+      {withActions && !isSource ? (
+        <div
+          className="relative z-10 justify-self-end"
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          {action}
+        </div>
+      ) : withActions ? (
+        <div className="relative z-10 justify-self-end" aria-hidden />
       ) : null}
       {details ? (
         <div className="relative z-10 col-span-full">{details}</div>
@@ -169,6 +213,7 @@ function FolderLibraryRow({
   onStartRename,
   onCancelRename,
   onSaveTitle,
+  drag,
 }: {
   folder: FolderSummary;
   withActions: boolean;
@@ -177,6 +222,7 @@ function FolderLibraryRow({
   onStartRename: () => void;
   onCancelRename: () => void;
   onSaveTitle: (next: string) => Promise<void>;
+  drag?: LibraryItemDragBind;
 }) {
   return (
     <LibraryRowShell
@@ -205,8 +251,24 @@ function FolderLibraryRow({
       onStartRename={onStartRename}
       onCancelRename={onCancelRename}
       onSaveTitle={onSaveTitle}
+      drag={drag}
     />
   );
+}
+
+function FolderLibraryRowDnd(
+  props: Omit<Parameters<typeof FolderLibraryRow>[0], 'drag'>,
+) {
+  const drag = useLibraryFolderItem(
+    {
+      kind: 'folder',
+      id: props.folder.id,
+      name: props.folder.name,
+      parentId: props.folder.parentId,
+    },
+    props.renaming,
+  );
+  return <FolderLibraryRow {...props} drag={drag} />;
 }
 
 function DocumentMarks({ doc }: { doc: DocumentSummary }) {
@@ -230,6 +292,7 @@ function DocumentLibraryRow({
   onStartRename,
   onCancelRename,
   onSaveTitle,
+  drag,
 }: {
   doc: DocumentSummary;
   withActions: boolean;
@@ -240,6 +303,7 @@ function DocumentLibraryRow({
   onStartRename: () => void;
   onCancelRename: () => void;
   onSaveTitle: (next: string) => Promise<void>;
+  drag?: LibraryItemDragBind;
 }) {
   return (
     <LibraryRowShell
@@ -266,8 +330,24 @@ function DocumentLibraryRow({
       onStartRename={onStartRename}
       onCancelRename={onCancelRename}
       onSaveTitle={onSaveTitle}
+      drag={drag}
     />
   );
+}
+
+function DocumentLibraryRowDnd(
+  props: Omit<Parameters<typeof DocumentLibraryRow>[0], 'drag'>,
+) {
+  const drag = useLibraryDocumentDrag(
+    {
+      kind: 'document',
+      id: props.doc.id,
+      title: props.doc.title,
+      folderId: props.doc.folderId,
+    },
+    props.renaming,
+  );
+  return <DocumentLibraryRow {...props} drag={drag} />;
 }
 
 /** Hauteur unique icône Folder / feuille aperçu → titres alignés. */
@@ -288,6 +368,7 @@ function LibraryTile({
   renaming,
   onCancelRename,
   onSaveTitle,
+  drag,
 }: {
   href: string;
   variant: 'folder' | 'document';
@@ -299,24 +380,46 @@ function LibraryTile({
   renaming: boolean;
   onCancelRename: () => void;
   onSaveTitle: (next: string) => Promise<void>;
+  drag?: LibraryItemDragBind;
 }) {
   /** 2 lignes de `text-xs` / `leading-tight` — hauteur fixe = écarts de grille stables. */
   const titleClass =
     'line-clamp-2 h-full w-full overflow-hidden break-words text-center text-xs font-medium leading-tight text-[var(--text-primary)]';
 
+  const isSource = Boolean(drag?.isDragging || drag?.isPending);
+  const dimmed = isSource || Boolean(drag?.isNonTarget);
+
   return (
-    <div className="flex w-full flex-col items-center">
+    <div
+      ref={drag?.setNodeRef}
+      style={{
+        touchAction: 'manipulation',
+        opacity: dimmed && !isSource ? 0.48 : undefined,
+      }}
+      className={`relative -m-1 flex w-full flex-col items-center rounded-xl p-2 outline-none transition-[box-shadow,opacity,background-color,border-color] duration-150 focus:outline-none focus-visible:outline-none ${dragSurfaceClass(drag)}`}
+      {...(renaming ? {} : (drag?.attributes ?? {}))}
+      {...(renaming ? {} : (drag?.listeners ?? {}))}
+    >
+      <LibraryDropHereHint
+        show={Boolean(drag?.isDropTarget) && !isSource}
+        className="top-0 right-0"
+      />
       <div
-        className={`group relative flex w-full max-w-[5.5rem] flex-col items-center gap-1.5 ${renaming ? '' : 'cursor-pointer'}`}
+        className={`group relative flex w-full max-w-[5.5rem] flex-col items-center gap-1.5 ${renaming ? '' : 'cursor-pointer'} ${drag && !renaming ? 'cursor-grab active:cursor-grabbing' : ''} ${isSource ? 'ordo-library-dragging-source__face' : ''}`}
       >
         {!renaming ? (
           <Link
             href={href}
             aria-label={title}
             className="absolute inset-0 z-0 rounded-lg"
+            draggable={false}
+            tabIndex={isSource ? -1 : undefined}
+            onClick={(e) => {
+              if (drag?.isDragging || drag?.isPending) e.preventDefault();
+            }}
           />
         ) : null}
-        {action ? (
+        {action && !isSource ? (
           <div
             className={
               /* Hors survol : laisse passer le clic « ouvrir ». Compact, coin tuile. */
@@ -327,6 +430,7 @@ function LibraryTile({
               'has-[[aria-expanded=true]]:pointer-events-auto has-[[aria-expanded=true]]:opacity-100 ' +
               '[@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100'
             }
+            onPointerDown={(e) => e.stopPropagation()}
           >
             {action}
           </div>
@@ -388,6 +492,57 @@ function LibraryTile({
   );
 }
 
+function LibraryFolderTileDnd({
+  folder,
+  ...rest
+}: {
+  folder: FolderSummary;
+  href: string;
+  title: string;
+  action?: ReactNode;
+  renaming: boolean;
+  onCancelRename: () => void;
+  onSaveTitle: (next: string) => Promise<void>;
+}) {
+  const drag = useLibraryFolderItem(
+    {
+      kind: 'folder',
+      id: folder.id,
+      name: folder.name,
+      parentId: folder.parentId,
+    },
+    rest.renaming,
+  );
+  return <LibraryTile {...rest} variant="folder" drag={drag} />;
+}
+
+function LibraryDocumentTileDnd({
+  doc,
+  ...rest
+}: {
+  doc: DocumentSummary;
+  href: string;
+  title: string;
+  documentId: string;
+  updatedAt: string;
+  action?: ReactNode;
+  details?: ReactNode;
+  renaming: boolean;
+  onCancelRename: () => void;
+  onSaveTitle: (next: string) => Promise<void>;
+}) {
+  const drag = useLibraryDocumentDrag(
+    {
+      kind: 'document',
+      id: doc.id,
+      title: doc.title,
+      folderId: doc.folderId,
+    },
+    rest.renaming,
+  );
+  return <LibraryTile {...rest} variant="document" drag={drag} />;
+}
+
 type DocumentsTableProps = {
   documents: DocumentSummary[];
   folders?: FolderSummary[];
@@ -427,6 +582,8 @@ export function DocumentsTable({
   allowRename = true,
   layout = 'list',
 }: DocumentsTableProps) {
+  const libraryDnd = useLibraryDnd();
+  const dndOn = Boolean(libraryDnd?.enabled);
   const showEmpty = documents.length === 0 && folders.length === 0;
   const withActions = Boolean(renderDocumentActions ?? renderFolderActions);
   const [renaming, setRenaming] = useState<RenameTarget>(null);
@@ -459,17 +616,24 @@ export function DocumentsTable({
             if (!renameEnabled) return;
             setRenaming({ kind: 'folder', id: f.id });
           };
-          return (
-            <LibraryTile
+          const renamingThis =
+            renaming?.kind === 'folder' && renaming.id === f.id;
+          const common = {
+            href: `/folders/${f.id}`,
+            title: f.name,
+            action: renderFolderActions?.(f, { startRename, ellipsis }),
+            renaming: renamingThis,
+            onCancelRename: () => setRenaming(null),
+            onSaveTitle: (name: string) => saveFolderName(f.id, name),
+          };
+          return dndOn ? (
+            <LibraryFolderTileDnd
               key={`folder-${f.id}`}
-              href={`/folders/${f.id}`}
-              variant="folder"
-              title={f.name}
-              action={renderFolderActions?.(f, { startRename, ellipsis })}
-              renaming={renaming?.kind === 'folder' && renaming.id === f.id}
-              onCancelRename={() => setRenaming(null)}
-              onSaveTitle={(name) => saveFolderName(f.id, name)}
+              folder={f}
+              {...common}
             />
+          ) : (
+            <LibraryTile key={`folder-${f.id}`} variant="folder" {...common} />
           );
         })}
         {documents.map((d) => {
@@ -477,20 +641,23 @@ export function DocumentsTable({
             if (!renameEnabled) return;
             setRenaming({ kind: 'document', id: d.id });
           };
-          return (
-            <LibraryTile
-              key={d.id}
-              href={`/documents/${d.id}`}
-              variant="document"
-              title={d.title}
-              documentId={d.id}
-              updatedAt={d.updatedAt}
-              action={renderDocumentActions?.(d, { startRename, ellipsis })}
-              details={renderDocumentDetails?.(d)}
-              renaming={renaming?.kind === 'document' && renaming.id === d.id}
-              onCancelRename={() => setRenaming(null)}
-              onSaveTitle={(title) => saveDocumentTitle(d.id, title)}
-            />
+          const renamingThis =
+            renaming?.kind === 'document' && renaming.id === d.id;
+          const common = {
+            href: `/documents/${d.id}`,
+            title: d.title,
+            documentId: d.id,
+            updatedAt: d.updatedAt,
+            action: renderDocumentActions?.(d, { startRename, ellipsis }),
+            details: renderDocumentDetails?.(d),
+            renaming: renamingThis,
+            onCancelRename: () => setRenaming(null),
+            onSaveTitle: (title: string) => saveDocumentTitle(d.id, title),
+          };
+          return dndOn ? (
+            <LibraryDocumentTileDnd key={d.id} doc={d} {...common} />
+          ) : (
+            <LibraryTile key={d.id} variant="document" {...common} />
           );
         })}
       </div>
@@ -514,17 +681,19 @@ export function DocumentsTable({
             if (!renameEnabled) return;
             setRenaming({ kind: 'folder', id: f.id });
           };
-          return (
-            <FolderLibraryRow
-              key={`folder-${f.id}`}
-              folder={f}
-              withActions={withActions}
-              action={renderFolderActions?.(f, { startRename, ellipsis })}
-              renaming={renaming?.kind === 'folder' && renaming.id === f.id}
-              onStartRename={startRename}
-              onCancelRename={() => setRenaming(null)}
-              onSaveTitle={(name) => saveFolderName(f.id, name)}
-            />
+          const rowProps = {
+            folder: f,
+            withActions,
+            action: renderFolderActions?.(f, { startRename, ellipsis }),
+            renaming: renaming?.kind === 'folder' && renaming.id === f.id,
+            onStartRename: startRename,
+            onCancelRename: () => setRenaming(null),
+            onSaveTitle: (name: string) => saveFolderName(f.id, name),
+          };
+          return dndOn ? (
+            <FolderLibraryRowDnd key={`folder-${f.id}`} {...rowProps} />
+          ) : (
+            <FolderLibraryRow key={`folder-${f.id}`} {...rowProps} />
           );
         })}
         {documents.map((d) => {
@@ -532,19 +701,21 @@ export function DocumentsTable({
             if (!renameEnabled) return;
             setRenaming({ kind: 'document', id: d.id });
           };
-          return (
-            <DocumentLibraryRow
-              key={d.id}
-              doc={d}
-              withActions={withActions}
-              action={renderDocumentActions?.(d, { startRename, ellipsis })}
-              subtitle={documentSubtitle?.(d)}
-              details={renderDocumentDetails?.(d)}
-              renaming={renaming?.kind === 'document' && renaming.id === d.id}
-              onStartRename={startRename}
-              onCancelRename={() => setRenaming(null)}
-              onSaveTitle={(title) => saveDocumentTitle(d.id, title)}
-            />
+          const rowProps = {
+            doc: d,
+            withActions,
+            action: renderDocumentActions?.(d, { startRename, ellipsis }),
+            subtitle: documentSubtitle?.(d),
+            details: renderDocumentDetails?.(d),
+            renaming: renaming?.kind === 'document' && renaming.id === d.id,
+            onStartRename: startRename,
+            onCancelRename: () => setRenaming(null),
+            onSaveTitle: (title: string) => saveDocumentTitle(d.id, title),
+          };
+          return dndOn ? (
+            <DocumentLibraryRowDnd key={d.id} {...rowProps} />
+          ) : (
+            <DocumentLibraryRow key={d.id} {...rowProps} />
           );
         })}
       </div>

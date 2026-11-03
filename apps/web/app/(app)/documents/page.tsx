@@ -8,6 +8,7 @@ import { useAuth } from '@/components/auth-provider';
 import { OrdoMark } from '@/components/brand/ordo-mark';
 import { DocumentRowActions } from '@/components/documents/document-row-actions';
 import { DocumentsTable } from '@/components/documents/documents-table';
+import { LibraryDndProvider } from '@/components/documents/library-dnd';
 import { LibraryLayoutToggle } from '@/components/documents/library-layout-toggle';
 import { LibraryViewControls } from '@/components/documents/library-view-controls';
 import { FolderRowActions } from '@/components/folders/folder-row-actions';
@@ -368,98 +369,100 @@ function DocumentsContent() {
         </div>
       </div>
 
-      {search.status !== 'idle' ? (
-        <section aria-live="polite">
-          <p className="mb-3 text-sm text-[var(--text-secondary)]">
-            {search.status === 'ready' &&
-            search.results.some((result) => result.byMeaning)
-              ? `Aucun mot en commun avec « ${search.term} ». Documents les plus proches.`
-              : `Résultats pour « ${search.term} » dans toute la bibliothèque, texte des documents compris.`}
-          </p>
-          {search.status === 'loading' ? (
-            <p className="text-[var(--text-tertiary)]">Recherche…</p>
-          ) : search.status === 'error' ? (
-            <p className="text-[var(--status-error)]" role="alert">
-              {search.message}
+      <LibraryDndProvider allFolders={allFolders} onMoved={afterChange}>
+        {search.status !== 'idle' ? (
+          <section aria-live="polite">
+            <p className="mb-3 text-sm text-[var(--text-secondary)]">
+              {search.status === 'ready' &&
+              search.results.some((result) => result.byMeaning)
+                ? `Aucun mot en commun avec « ${search.term} ». Documents les plus proches.`
+                : `Résultats pour « ${search.term} » dans toute la bibliothèque, texte des documents compris.`}
             </p>
-          ) : (
-            <DocumentsTable
-              layout={layout}
-              folders={searchFolders}
-              documents={searchDocs}
-              emptyMessage={
-                docFilter === 'all'
-                  ? `Aucun résultat pour « ${search.term} ».`
-                  : `Aucun résultat pour « ${search.term} » avec ce filtre.`
-              }
-              documentSubtitle={(d) =>
-                documentLocationLabel(allFolders, d.folderId)
-              }
-              renderDocumentDetails={(d) => (
-                <SearchExcerpts
-                  documentId={d.id}
-                  pages={pagesById.get(d.id) ?? []}
-                />
-              )}
-              onRenamed={afterChange}
-              renderFolderActions={(f, { startRename, ellipsis }) => (
-                <FolderRowActions
-                  folder={f}
-                  allFolders={allFolders}
-                  onChanged={afterChange}
-                  onRename={startRename}
-                  ellipsis={ellipsis}
-                />
-              )}
-              renderDocumentActions={(doc, { startRename, ellipsis }) => (
-                <DocumentRowActions
-                  doc={doc}
-                  folders={allFolders}
-                  onChanged={afterChange}
-                  onRename={startRename}
-                  ellipsis={ellipsis}
-                />
-              )}
-            />
-          )}
-        </section>
-      ) : state === 'loading' ? (
-        <DocumentsTableSkeleton />
-      ) : state === 'error' ? (
-        <p className="text-[var(--status-error)]" role="alert">
-          {error}
-        </p>
-      ) : (
-        <DocumentsTable
-          layout={layout}
-          folders={filteredFolders}
-          documents={filteredDocs}
-          emptyMessage={
-            docFilter === 'all'
-              ? 'Aucun document. Importez-en un depuis la barre du haut.'
-              : 'Aucun document pour ce filtre.'
-          }
-          onRenamed={load}
-          renderFolderActions={(f, { startRename, ellipsis }) => (
-            <FolderRowActions
-              folder={f}
-              allFolders={allFolders}
-              onChanged={load}
-              onRename={startRename}
-              ellipsis={ellipsis}
-            />
-          )}
-          renderDocumentActions={(doc, { startRename, ellipsis }) => (
-            <DocumentRowActions
-              doc={doc}
-              folders={allFolders}
-              onChanged={load}
-              onRename={startRename}
-              ellipsis={ellipsis}
-            />
-          )}
-        />
-      )}
+            {search.status === 'loading' ? (
+              <p className="text-[var(--text-tertiary)]">Recherche…</p>
+            ) : search.status === 'error' ? (
+              <p className="text-[var(--status-error)]" role="alert">
+                {search.message}
+              </p>
+            ) : (
+              <DocumentsTable
+                layout={layout}
+                folders={searchFolders}
+                documents={searchDocs}
+                emptyMessage={
+                  docFilter === 'all'
+                    ? `Aucun résultat pour « ${search.term} ».`
+                    : `Aucun résultat pour « ${search.term} » avec ce filtre.`
+                }
+                documentSubtitle={(d) =>
+                  documentLocationLabel(allFolders, d.folderId)
+                }
+                renderDocumentDetails={(d) => (
+                  <SearchExcerpts
+                    documentId={d.id}
+                    pages={pagesById.get(d.id) ?? []}
+                  />
+                )}
+                onRenamed={afterChange}
+                renderFolderActions={(f, { startRename, ellipsis }) => (
+                  <FolderRowActions
+                    folder={f}
+                    allFolders={allFolders}
+                    onChanged={afterChange}
+                    onRename={startRename}
+                    ellipsis={ellipsis}
+                  />
+                )}
+                renderDocumentActions={(doc, { startRename, ellipsis }) => (
+                  <DocumentRowActions
+                    doc={doc}
+                    folders={allFolders}
+                    onChanged={afterChange}
+                    onRename={startRename}
+                    ellipsis={ellipsis}
+                  />
+                )}
+              />
+            )}
+          </section>
+        ) : state === 'loading' ? (
+          <DocumentsTableSkeleton />
+        ) : state === 'error' ? (
+          <p className="text-[var(--status-error)]" role="alert">
+            {error}
+          </p>
+        ) : (
+          <DocumentsTable
+            layout={layout}
+            folders={filteredFolders}
+            documents={filteredDocs}
+            emptyMessage={
+              docFilter === 'all'
+                ? 'Aucun document. Importez-en un depuis la barre du haut.'
+                : 'Aucun document pour ce filtre.'
+            }
+            onRenamed={load}
+            renderFolderActions={(f, { startRename, ellipsis }) => (
+              <FolderRowActions
+                folder={f}
+                allFolders={allFolders}
+                onChanged={load}
+                onRename={startRename}
+                ellipsis={ellipsis}
+              />
+            )}
+            renderDocumentActions={(doc, { startRename, ellipsis }) => (
+              <DocumentRowActions
+                doc={doc}
+                folders={allFolders}
+                onChanged={load}
+                onRename={startRename}
+                ellipsis={ellipsis}
+              />
+            )}
+          />
+        )}
+      </LibraryDndProvider>
 
       <FolderNameDialog
         open={createOpen}

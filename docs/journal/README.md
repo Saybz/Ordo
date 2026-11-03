@@ -126,6 +126,7 @@ Les phases sont définies dans [`phases.mjs`](./phases.mjs) (miroir Notion : une
 | [063-vps-compose-prod.md](./063-vps-compose-prod.md)                 | Compose prod, Caddy, purge Corbeille, runbook deploy                         | [#95](https://github.com/Saybz/Ordo/issues/95)         |
 | [064-demo-two-accounts.md](./064-demo-two-accounts.md)               | Vitrine démo 1 clic, compte perso discret, seed + reset quotidien            | [#101](https://github.com/Saybz/Ordo/issues/101)       |
 | [065-demo-pdfs-realistes.md](./065-demo-pdfs-realistes.md)           | Seed démo : 15 PDF A4 avec en-tête, wrap et multipage                        | suite [#101](https://github.com/Saybz/Ordo/issues/101) |
+| [067-library-dnd.md](./067-library-dnd.md)                           | Drag-and-drop : ranger documents et dossiers                                 | polish hors ticket                                     |
 
 ## Template
 
