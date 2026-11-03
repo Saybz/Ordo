@@ -128,6 +128,7 @@ Les phases sont définies dans [`phases.mjs`](./phases.mjs) (miroir Notion : une
 | [065-demo-pdfs-realistes.md](./065-demo-pdfs-realistes.md)           | Seed démo : 15 PDF A4 avec en-tête, wrap et multipage                        | suite [#101](https://github.com/Saybz/Ordo/issues/101) |
 | [067-library-dnd.md](./067-library-dnd.md)                           | Drag-and-drop : ranger documents et dossiers                                 | polish hors ticket                                     |
 | [068-boite-filtrer-chrome.md](./068-boite-filtrer-chrome.md)         | Boîte : ignorer logos / bannières à l’import                                 | polish hors ticket                                     |
+| [069-corbeille-vider.md](./069-corbeille-vider.md)                   | Vider la Corbeille (destruction immédiate)                                   | polish hors ticket                                     |
 
 ## Template
 

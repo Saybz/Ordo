@@ -32,6 +32,14 @@ export class CorbeilleController {
     return this.corbeille.list(user.id);
   }
 
+  /** Avant `:id/restore` : sinon `vider` serait pris pour un id. */
+  @Post(corbeillePaths.vider)
+  @HttpCode(200)
+  @UseGuards(SessionGuard)
+  empty(@CurrentUser() user: AuthUser): Promise<CorbeillePurgeResponse> {
+    return this.purge.emptyForOwner(user.id);
+  }
+
   @Post(`${corbeillePaths.root}/:id/restore`)
   @HttpCode(200)
   @UseGuards(SessionGuard)

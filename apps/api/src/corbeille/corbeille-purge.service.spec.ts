@@ -55,6 +55,23 @@ describe('CorbeillePurgeService', () => {
     });
   });
 
+  it('empties only the owner Corbeille', async () => {
+    prisma.document.findMany.mockResolvedValue([
+      { id: 'd1', storageKey: 'owners/u1/d1.pdf' },
+    ]);
+    storage.deleteObject.mockResolvedValue(undefined);
+    prisma.document.delete.mockResolvedValue({});
+
+    await expect(service.emptyForOwner('u1')).resolves.toEqual({
+      purged: 1,
+      failed: 0,
+    });
+    expect(prisma.document.findMany).toHaveBeenCalledWith({
+      where: { ownerId: 'u1', deletedAt: { not: null } },
+      select: { id: true, storageKey: true },
+    });
+  });
+
   it('does not select active Documents (deletedAt null)', async () => {
     prisma.document.findMany.mockResolvedValue([]);
     await service.purgeExpired(new Date('2026-10-09T12:00:00.000Z'));
