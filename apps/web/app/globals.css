@@ -420,6 +420,91 @@ button:disabled {
   pointer-events: none;
 }
 
+/* Bibliothèque — session drag (ranger Document / Folder) */
+.ordo-library-drag-ghost {
+  /* Centré sur le curseur via snapCenterToCursor (pas de translate CSS). */
+  cursor: grabbing;
+}
+
+/* Emplacement d’origine : plus de sélection / focus ; le fantôme porte l’icône. */
+.ordo-library-dragging-source {
+  outline: none !important;
+  border-color: transparent !important;
+  background: color-mix(
+    in srgb,
+    var(--background-subtle) 80%,
+    transparent
+  ) !important;
+  box-shadow: inset 0 0 0 1.5px dashed var(--border-default) !important;
+  scale: 1 !important;
+  opacity: 1;
+}
+
+.ordo-library-dragging-source:focus,
+.ordo-library-dragging-source:focus-visible,
+.ordo-library-dragging-source:focus-within {
+  outline: none !important;
+  box-shadow: inset 0 0 0 1.5px dashed var(--border-default) !important;
+}
+
+.ordo-library-dragging-source__face {
+  opacity: 0.28;
+  filter: grayscale(0.35);
+}
+
+.ordo-library-drop-candidate {
+  border-color: color-mix(
+    in srgb,
+    var(--action-primary) 55%,
+    var(--border-default)
+  ) !important;
+  background-color: color-mix(
+    in srgb,
+    var(--status-success-subtle) 70%,
+    transparent
+  );
+  box-shadow: inset 0 0 0 1.5px
+    color-mix(in srgb, var(--action-primary) 45%, transparent);
+}
+
+.ordo-library-drop-hot {
+  border-color: var(--action-primary) !important;
+  background-color: var(--status-success-subtle) !important;
+  box-shadow:
+    inset 0 0 0 2px var(--action-primary),
+    0 0 0 4px color-mix(in srgb, var(--action-primary) 18%, transparent);
+  scale: 1.01;
+}
+
+/* Mobile / tactile : pas de curseur grab (le long-press suffit). */
+@media (hover: none), (pointer: coarse) {
+  .ordo-library-dnd-session [class*='cursor-grab'],
+  .ordo-library-dnd-session .cursor-grab,
+  .ordo-library-dnd-session .active\:cursor-grabbing:active {
+    cursor: inherit;
+  }
+
+  .ordo-library-drop-candidate,
+  .ordo-library-drop-hot {
+    /* Hitbox plus lisible sous le doigt */
+    box-shadow:
+      inset 0 0 0 2px color-mix(in srgb, var(--action-primary) 50%, transparent),
+      0 0 0 3px color-mix(in srgb, var(--action-primary) 12%, transparent);
+  }
+
+  .ordo-library-drop-hot {
+    box-shadow:
+      inset 0 0 0 2.5px var(--action-primary),
+      0 0 0 5px color-mix(in srgb, var(--action-primary) 20%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ordo-library-drop-hot {
+    scale: 1;
+  }
+}
+
 /* Mobile : entre par le haut, sort vers le haut. Desktop (md+) : bas ↔ bas. */
 @keyframes ordoToastInFromTop {
   from {
