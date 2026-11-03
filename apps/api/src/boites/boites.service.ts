@@ -25,7 +25,7 @@ import {
   sealToken,
   signBoiteState,
 } from './boite-seal';
-import { isAllowedMime } from './gmail-parts';
+import { shouldImportAttachment } from './gmail-parts';
 import { GmailOAuth, GmailOAuthError } from './gmail-oauth';
 
 export type BoiteRetour =
@@ -276,7 +276,7 @@ export class BoitesService {
       return 0;
     }
     for (const att of attachments) {
-      if (!isAllowedMime(att.mimeType)) continue;
+      if (!shouldImportAttachment(att)) continue;
       if (att.size > MAX_BYTES) continue;
       try {
         const buffer = await this.gmail.downloadAttachment(
@@ -285,6 +285,8 @@ export class BoitesService {
           att.attachmentId,
         );
         if (buffer.length === 0 || buffer.length > MAX_BYTES) continue;
+        // Re-vérifie avec la taille réelle (Gmail peut sous-déclarer).
+        if (!shouldImportAttachment({ ...att, size: buffer.length })) continue;
         await this.documents.upload(
           ownerId,
           {
