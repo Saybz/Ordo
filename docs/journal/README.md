@@ -100,31 +100,31 @@ Les phases sont définies dans [`phases.mjs`](./phases.mjs) (miroir Notion : une
 
 ### Phase 8 — Shell mobile (chrome et actions)
 
-| Fichier                                                              | Tranche                                                                      | Issues                                               |
-| -------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------- |
-| [042-shell-mobile-actions.md](./042-shell-mobile-actions.md)         | Top bar allégée, Demander central, compte / Boîte dans le tiroir             | suite [#29](https://github.com/Saybz/Ordo/issues/29) |
-| [043-motion-ui.md](./043-motion-ui.md)                               | Entrée de page, cascade listes, empty/toast, reduced-motion                  | polish hors ticket                                   |
-| [044-motion-ui-moyennes.md](./044-motion-ui-moyennes.md)             | Fiche, menus/modales, pastilles, skeleton → contenu                          | polish hors ticket                                   |
-| [045-skeletons-chrome.md](./045-skeletons-chrome.md)                 | Skeletons listes, chrome dossier stable, OrdoMark Décrire / bordure Demander | polish hors ticket                                   |
-| [046-polish-accueil-chrome.md](./046-polish-accueil-chrome.md)       | Accueil, empty+CTA, skeletons fiche, focus menus/modales                     | polish hors ticket                                   |
-| [047-ask-actions.md](./047-ask-actions.md)                           | Demander : actions proposées (comparer, créer démarche) + confirm            | [#92](https://github.com/Saybz/Ordo/issues/92)       |
-| [048-toasts-actions.md](./048-toasts-actions.md)                     | Bandeaux import / Boîte / ranger / déplacer + échecs Demander                | polish hors ticket                                   |
-| [049-ask-inline-dock.md](./049-ask-inline-dock.md)                   | Demander en panneau inline (rester sur la fiche)                             | polish hors ticket                                   |
-| [050-library-grid.md](./050-library-grid.md)                         | Vue grille Mes documents / dossiers + bascule mémorisée                      | polish hors ticket                                   |
-| [051-document-apercu.md](./051-document-apercu.md)                   | Miniature grille générée API (MinIO) + GET /apercu                           | polish hors ticket                                   |
-| [052-boite-page-ux.md](./052-boite-page-ux.md)                       | Boîte mail : statut vivant, CTA Relever, récents issus du mail               | polish hors ticket                                   |
-| [053-boite-multi-folder.md](./053-boite-multi-folder.md)             | Plusieurs Boîtes Gmail + dossier cible par adresse                           | polish hors ticket                                   |
-| [054-demarche-list-card.md](./054-demarche-list-card.md)             | Liste Démarches : catégories, docs, colonnes, ⋮ + ajout multi                | polish hors ticket                                   |
-| [055-shell-home-boite-polish.md](./055-shell-home-boite-polish.md)   | Sidebar scroll Démarches, survols accueil, erreur Boîte adoucie              | polish hors ticket                                   |
-| [056-titre-propose-notice.md](./056-titre-propose-notice.md)         | Titre proposé après Notice + en-tête fiche truncaté                          | polish hors ticket                                   |
-| [057-fiche-fil-ariane.md](./057-fiche-fil-ariane.md)                 | Fil d’Ariane Folders sur la fiche Document                                   | polish hors ticket                                   |
-| [058-en-bref-decrire-prompt.md](./058-en-bref-decrire-prompt.md)     | En bref avant Notice : prompt Décrire aligné sur la colonne                  | polish hors ticket                                   |
-| [059-import-rangement-attente.md](./059-import-rangement-attente.md) | Fenêtre import : Ordo lit + OrdoLoader, hiérarchie rassurante                | polish hors ticket                                   |
-| [060-import-fermeture-toast.md](./060-import-fermeture-toast.md)     | Fermeture anticipée import : toast ajouté + Ouvrir                           | polish hors ticket                                   |
-| [061-en-bref-en-analyse.md](./061-en-bref-en-analyse.md)             | En bref pendant En analyse : colonne + OrdoLoader                            | polish hors ticket                                   |
-| [062-vps-hardening.md](./062-vps-hardening.md)                       | VPS Ubuntu : SSH clé, ufw, Docker (préparation #95)                          | [#95](https://github.com/Saybz/Ordo/issues/95)       |
-| [063-vps-compose-prod.md](./063-vps-compose-prod.md)                 | Compose prod, Caddy, purge Corbeille, runbook deploy                         | [#95](https://github.com/Saybz/Ordo/issues/95)       |
-| [064-demo-two-accounts.md](./064-demo-two-accounts.md)               | Vitrine démo 1 clic, compte perso discret, seed + reset quotidien            | [#101](https://github.com/Saybz/Ordo/issues/101)     |
+| Fichier                                                              | Tranche                                                                      | Issues                                                 |
+| -------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------ |
+| [042-shell-mobile-actions.md](./042-shell-mobile-actions.md)         | Top bar allégée, Demander central, compte / Boîte dans le tiroir             | suite [#29](https://github.com/Saybz/Ordo/issues/29)   |
+| [043-motion-ui.md](./043-motion-ui.md)                               | Entrée de page, cascade listes, empty/toast, reduced-motion                  | polish hors ticket                                     |
+| [044-motion-ui-moyennes.md](./044-motion-ui-moyennes.md)             | Fiche, menus/modales, pastilles, skeleton → contenu                          | polish hors ticket                                     |
+| [045-skeletons-chrome.md](./045-skeletons-chrome.md)                 | Skeletons listes, chrome dossier stable, OrdoMark Décrire / bordure Demander | polish hors ticket                                     |
+| [046-polish-accueil-chrome.md](./046-polish-accueil-chrome.md)       | Accueil, empty+CTA, skeletons fiche, focus menus/modales                     | polish hors ticket                                     |
+| [047-ask-actions.md](./047-ask-actions.md)                           | Demander : actions proposées (comparer, créer démarche) + confirm            | [#92](https://github.com/Saybz/Ordo/issues/92)         |
+| [048-toasts-actions.md](./048-toasts-actions.md)                     | Bandeaux import / Boîte / ranger / déplacer + échecs Demander                | polish hors ticket                                     |
+| [049-ask-inline-dock.md](./049-ask-inline-dock.md)                   | Demander en panneau inline (rester sur la fiche)                             | polish hors ticket                                     |
+| [050-library-grid.md](./050-library-grid.md)                         | Vue grille Mes documents / dossiers + bascule mémorisée                      | polish hors ticket                                     |
+| [051-document-apercu.md](./051-document-apercu.md)                   | Miniature grille générée API (MinIO) + GET /apercu                           | polish hors ticket                                     |
+| [052-boite-page-ux.md](./052-boite-page-ux.md)                       | Boîte mail : statut vivant, CTA Relever, récents issus du mail               | polish hors ticket                                     |
+| [053-boite-multi-folder.md](./053-boite-multi-folder.md)             | Plusieurs Boîtes Gmail + dossier cible par adresse                           | polish hors ticket                                     |
+| [054-demarche-list-card.md](./054-demarche-list-card.md)             | Liste Démarches : catégories, docs, colonnes, ⋮ + ajout multi                | polish hors ticket                                     |
+| [055-shell-home-boite-polish.md](./055-shell-home-boite-polish.md)   | Sidebar scroll Démarches, survols accueil, erreur Boîte adoucie              | polish hors ticket                                     |
+| [056-titre-propose-notice.md](./056-titre-propose-notice.md)         | Titre proposé après Notice + en-tête fiche truncaté                          | polish hors ticket                                     |
+| [057-fiche-fil-ariane.md](./057-fiche-fil-ariane.md)                 | Fil d’Ariane Folders sur la fiche Document                                   | polish hors ticket                                     |
+| [058-en-bref-decrire-prompt.md](./058-en-bref-decrire-prompt.md)     | En bref avant Notice : prompt Décrire aligné sur la colonne                  | polish hors ticket                                     |
+| [059-import-rangement-attente.md](./059-import-rangement-attente.md) | Fenêtre import : Ordo lit + OrdoLoader, hiérarchie rassurante                | polish hors ticket                                     |
+| [060-import-fermeture-toast.md](./060-import-fermeture-toast.md)     | Fermeture anticipée import : toast ajouté + Ouvrir                           | polish hors ticket                                     |
+| [061-en-bref-en-analyse.md](./061-en-bref-en-analyse.md)             | En bref pendant En analyse : colonne + OrdoLoader                            | polish hors ticket                                     |
+| [062-vps-hardening.md](./062-vps-hardening.md)                       | VPS Ubuntu : SSH clé, ufw, Docker (préparation #95)                          | [#95](https://github.com/Saybz/Ordo/issues/95)         |
+| [063-vps-compose-prod.md](./063-vps-compose-prod.md)                 | Compose prod, Caddy, purge Corbeille, runbook deploy                         | [#95](https://github.com/Saybz/Ordo/issues/95)         |
+| [064-demo-two-accounts.md](./064-demo-two-accounts.md)               | Vitrine démo 1 clic, compte perso discret, seed + reset quotidien            | [#101](https://github.com/Saybz/Ordo/issues/101)       |
 | [065-demo-pdfs-realistes.md](./065-demo-pdfs-realistes.md)           | Seed démo : 15 PDF A4 avec en-tête, wrap et multipage                        | suite [#101](https://github.com/Saybz/Ordo/issues/101) |
 
 ## Template
