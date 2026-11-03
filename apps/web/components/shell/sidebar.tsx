@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { DemarcheSummary } from '@ordo/shared-types';
+import { useAuth } from '@/components/auth-provider';
 import { CreateDemarcheSidebarButton } from '@/components/demarches/create-demarche-sidebar-button';
 import { AccountNavHeader } from '@/components/shell/account-drawer-section';
 import { DemarcheDueDot } from '@/components/shell/demarche-due-dot';
@@ -13,6 +14,7 @@ import {
   isNavItemActive,
   navIconFillClass,
   navItemCount,
+  navItemsForRole,
   type NavCounts,
   type NavItem,
 } from '@/components/shell/nav-items';
@@ -45,10 +47,10 @@ export function SidebarNav({
   hideTabItems = false,
   onNavigate,
 }: SidebarNavProps) {
+  const { user } = useAuth();
   const pathname = usePathname();
-  const items = hideTabItems
-    ? NAV_ITEMS.filter((item) => !item.tab)
-    : NAV_ITEMS;
+  const base = navItemsForRole(user?.role, NAV_ITEMS);
+  const items = hideTabItems ? base.filter((item) => !item.tab) : base;
 
   return (
     <nav

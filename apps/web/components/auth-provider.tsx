@@ -24,7 +24,8 @@ type AuthState = {
 
 const AuthContext = createContext<AuthState | null>(null);
 
-const PUBLIC_PATHS = new Set(['/login']);
+/** Vitrine + login perso. `/login` redirige vers `/`. */
+const PUBLIC_PATHS = new Set(['/', '/login-perso']);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -34,8 +35,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     try {
-      // Timeout : sur mobile LAN, un fetch vers une mauvaise API (ex. localhost)
-      // peut rester pendu et laisser « Chargement… » indéfiniment.
       const me = await Promise.race([
         authApi.me(),
         new Promise<never>((_, reject) => {
@@ -57,10 +56,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (loading) return;
+    if (pathname === '/login') {
+      router.replace('/');
+      return;
+    }
     const isPublic = PUBLIC_PATHS.has(pathname);
     if (!user && !isPublic) {
-      router.replace('/login');
-    } else if (user && isPublic) {
+      router.replace('/');
+    } else if (user && pathname === '/login-perso') {
       router.replace('/');
     }
   }, [loading, user, pathname, router]);
@@ -70,7 +73,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await authApi.logout();
     } finally {
       setUser(null);
-      router.replace('/login');
+      router.replace('/');
     }
   }, [router]);
 

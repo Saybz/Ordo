@@ -50,6 +50,7 @@ export class SessionGuard implements CanActivate {
       id: user.id,
       email: user.email,
       displayName: user.displayName,
+      role: user.role,
     };
     return true;
   }

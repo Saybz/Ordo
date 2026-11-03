@@ -12,6 +12,7 @@ describe('AuthController', () => {
   const auth = {
     register: jest.fn(),
     login: jest.fn(),
+    loginDemo: jest.fn(),
     logout: jest.fn(),
   };
 
@@ -28,7 +29,12 @@ describe('AuthController', () => {
 
   it('registers and sets the session cookie', async () => {
     auth.register.mockResolvedValue({
-      user: { id: 'u1', email: 'ada@example.com', displayName: 'Ada' },
+      user: {
+        id: 'u1',
+        email: 'ada@example.com',
+        displayName: 'Ada',
+        role: 'perso',
+      },
       sessionId: 'sess-1',
     });
 
@@ -45,6 +51,7 @@ describe('AuthController', () => {
       id: 'u1',
       email: 'ada@example.com',
       displayName: 'Ada',
+      role: 'perso',
     });
     expect(user).not.toHaveProperty('passwordHash');
     expect(res.cookie).toHaveBeenCalledWith('ordo_session', 'sess-1', {
@@ -58,7 +65,12 @@ describe('AuthController', () => {
 
   it('logs in and sets the session cookie', async () => {
     auth.login.mockResolvedValue({
-      user: { id: 'u1', email: 'ada@example.com', displayName: 'Ada' },
+      user: {
+        id: 'u1',
+        email: 'ada@example.com',
+        displayName: 'Ada',
+        role: 'perso',
+      },
       sessionId: 'sess-2',
     });
 
@@ -96,6 +108,7 @@ describe('AuthController', () => {
       id: 'u1',
       email: 'ada@example.com',
       displayName: 'Ada',
+      role: 'perso' as const,
     };
     expect(controller.me(user)).toEqual(user);
   });

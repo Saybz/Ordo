@@ -138,15 +138,21 @@ export function buildHealthResponse(): HealthResponse {
 export const authPaths = {
   register: 'auth/register',
   login: 'auth/login',
+  /** Entrée démo 1 clic (compte seedé). */
+  demo: 'auth/demo',
   logout: 'auth/logout',
   me: 'auth/me',
 } as const;
+
+/** Compte figé : démo publique vs espace perso. */
+export type UserRole = 'perso' | 'demo';
 
 /** User exposé au client — jamais le hash du mot de passe. */
 export type AuthUser = {
   id: string;
   email: string;
   displayName: string;
+  role: UserRole;
 };
 
 export type RegisterRequest = {
@@ -165,8 +171,14 @@ export function toAuthUser(user: AuthUser): AuthUser {
     id: user.id,
     email: user.email,
     displayName: user.displayName,
+    role: user.role,
   };
 }
+
+/** Reset quotidien du compte démo (cron ops, header secret purge). */
+export const demoInternalPaths = {
+  reset: 'internal/demo/reset',
+} as const;
 
 export const folderPaths = {
   root: 'folders',

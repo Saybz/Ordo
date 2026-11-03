@@ -7,7 +7,12 @@ describe('AskController', () => {
     askService as never,
     askActions as never,
   );
-  const user = { id: 'u1', email: 'ada@example.com', displayName: 'Ada' };
+  const user = {
+    id: 'u1',
+    email: 'ada@example.com',
+    displayName: 'Ada',
+    role: 'perso' as const,
+  };
 
   it('asks for the current user', async () => {
     askService.ask.mockResolvedValue({ answer: 'ok', sources: [] });

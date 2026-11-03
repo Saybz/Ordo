@@ -21,6 +21,12 @@ enum DocumentSource {
   gmail
 }
 
+/// Compte figé prod : `demo` = vitrine seedée ; `perso` = usage privé.
+enum UserRole {
+  perso
+  demo
+}
+
 /// `a_noter` puis `urgente` : un ORDER BY DESC place les urgentes en premier.
 enum AlertePriority {
   a_noter
@@ -38,6 +44,7 @@ model User {
   email        String   @unique
   passwordHash String
   displayName  String
+  role         UserRole @default(perso)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 

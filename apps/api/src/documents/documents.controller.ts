@@ -28,6 +28,7 @@ import {
   type NoticeRattrapageResponse,
   type RangementRattrapageResponse,
 } from '@ordo/shared-types';
+import { assertDemoAllowsWrite } from '../auth/demo-not-allowed';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { SessionGuard } from '../auth/session.guard';
 import { ComparisonsService } from '../comparisons/comparisons.service';
@@ -59,6 +60,7 @@ export class DocumentsController {
     @Body('title') title?: string,
     @Body('folderId') folderId?: string,
   ): Promise<DocumentSummary> {
+    assertDemoAllowsWrite(user);
     return this.documents.upload(user.id, file, title, folderId);
   }
 
