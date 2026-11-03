@@ -1,4 +1,9 @@
-import { ConflictException, UnauthorizedException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import * as argon2 from 'argon2';
 import { AuthService } from './auth.service';
 
@@ -20,9 +25,20 @@ describe('AuthService', () => {
   };
 
   const service = new AuthService(prisma as never, sessions as never);
+  const prevRegister = process.env.AUTH_OPEN_REGISTER;
+  const prevDemo = process.env.ORDO_DEMO_EMAIL;
 
   beforeEach(() => {
     jest.clearAllMocks();
+    process.env.AUTH_OPEN_REGISTER = 'true';
+    process.env.ORDO_DEMO_EMAIL = 'demo@ordo.test';
+  });
+
+  afterAll(() => {
+    if (prevRegister === undefined) delete process.env.AUTH_OPEN_REGISTER;
+    else process.env.AUTH_OPEN_REGISTER = prevRegister;
+    if (prevDemo === undefined) delete process.env.ORDO_DEMO_EMAIL;
+    else process.env.ORDO_DEMO_EMAIL = prevDemo;
   });
 
   it('registers a user, hashes the password, and opens a session', async () => {
@@ -33,6 +49,7 @@ describe('AuthService', () => {
       email: 'ada@example.com',
       displayName: 'Ada',
       passwordHash: 'hash-1',
+      role: 'perso',
     });
     sessions.create.mockResolvedValue('sess-1');
 
@@ -48,6 +65,7 @@ describe('AuthService', () => {
         email: 'ada@example.com',
         passwordHash: 'hash-1',
         displayName: 'Ada',
+        role: 'perso',
       },
     });
     expect(result).toEqual({
@@ -55,10 +73,22 @@ describe('AuthService', () => {
         id: 'u1',
         email: 'ada@example.com',
         displayName: 'Ada',
+        role: 'perso',
       },
       sessionId: 'sess-1',
     });
     expect(result.user).not.toHaveProperty('passwordHash');
+  });
+
+  it('rejects register when AUTH_OPEN_REGISTER is not true', async () => {
+    process.env.AUTH_OPEN_REGISTER = 'false';
+    await expect(
+      service.register({
+        email: 'ada@example.com',
+        password: 'password1',
+        displayName: 'Ada',
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
   it('rejects duplicate email on register', async () => {
@@ -79,6 +109,7 @@ describe('AuthService', () => {
       email: 'ada@example.com',
       displayName: 'Ada',
       passwordHash: 'hash-1',
+      role: 'perso',
     });
     (argon2.verify as jest.Mock).mockResolvedValue(false);
 
@@ -94,6 +125,7 @@ describe('AuthService', () => {
       email: 'ada@example.com',
       displayName: 'Ada',
       passwordHash: 'hash-1',
+      role: 'perso',
     });
     (argon2.verify as jest.Mock).mockResolvedValue(true);
     sessions.create.mockResolvedValue('sess-2');
@@ -108,7 +140,28 @@ describe('AuthService', () => {
       id: 'u1',
       email: 'ada@example.com',
       displayName: 'Ada',
+      role: 'perso',
     });
+  });
+
+  it('opens a demo session for the seeded demo user', async () => {
+    prisma.user.findUnique.mockResolvedValue({
+      id: 'demo1',
+      email: 'demo@ordo.test',
+      displayName: 'Camille (démo)',
+      passwordHash: 'x',
+      role: 'demo',
+    });
+    sessions.create.mockResolvedValue('sess-demo');
+
+    const result = await service.loginDemo();
+    expect(result.sessionId).toBe('sess-demo');
+    expect(result.user.role).toBe('demo');
+  });
+
+  it('rejects demo login when the account is missing', async () => {
+    prisma.user.findUnique.mockResolvedValue(null);
+    await expect(service.loginDemo()).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('me never exposes passwordHash', async () => {
@@ -117,6 +170,7 @@ describe('AuthService', () => {
       email: 'ada@example.com',
       displayName: 'Ada',
       passwordHash: 'secret',
+      role: 'perso',
     });
 
     const user = await service.me('u1');
@@ -124,6 +178,7 @@ describe('AuthService', () => {
       id: 'u1',
       email: 'ada@example.com',
       displayName: 'Ada',
+      role: 'perso',
     });
     expect(user).not.toHaveProperty('passwordHash');
   });

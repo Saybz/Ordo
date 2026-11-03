@@ -38,6 +38,27 @@ export class SessionsService {
     await this.redis.del(this.key(sessionId));
   }
 
+  /** Révoque toutes les sessions d’un User (reset démo). */
+  async destroyAllForUser(userId: string): Promise<void> {
+    let cursor = '0';
+    do {
+      const [next, keys] = await this.redis.scan(
+        cursor,
+        'MATCH',
+        'session:*',
+        'COUNT',
+        100,
+      );
+      cursor = next;
+      for (const key of keys) {
+        const value = await this.redis.get(key);
+        if (value === userId) {
+          await this.redis.del(key);
+        }
+      }
+    } while (cursor !== '0');
+  }
+
   private key(sessionId: string): string {
     return `session:${sessionId}`;
   }

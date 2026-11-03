@@ -15,12 +15,14 @@ import {
 } from '@nestjs/common';
 import {
   boitePaths,
+  type AuthUser,
   type BoiteAutorisation,
   type BoiteList,
   type BoiteReleve,
   type BoiteSummary,
 } from '@ordo/shared-types';
 import type { Request, Response } from 'express';
+import { assertDemoAllowsWrite } from '../auth/demo-not-allowed';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { SessionGuard } from '../auth/session.guard';
 import { SESSION_CONFIG, type SessionConfig } from '../sessions/session.tokens';
@@ -46,13 +48,15 @@ export class BoitesController {
 
   @Get(boitePaths.root)
   @UseGuards(SessionGuard)
-  list(@CurrentUser() user: { id: string }): Promise<BoiteList> {
+  list(@CurrentUser() user: AuthUser): Promise<BoiteList> {
+    assertDemoAllowsWrite(user);
     return this.boites.list(user.id);
   }
 
   @Get(boitePaths.gmailAutoriser)
   @UseGuards(SessionGuard)
-  authorize(@CurrentUser() user: { id: string }): BoiteAutorisation {
+  authorize(@CurrentUser() user: AuthUser): BoiteAutorisation {
+    assertDemoAllowsWrite(user);
     return this.boites.authorize(user.id);
   }
 
@@ -79,19 +83,21 @@ export class BoitesController {
   @HttpCode(200)
   @UseGuards(SessionGuard)
   relever(
-    @CurrentUser() user: { id: string },
+    @CurrentUser() user: AuthUser,
     @Param('id') id: string,
   ): Promise<BoiteReleve> {
+    assertDemoAllowsWrite(user);
     return this.boites.relever(user.id, id);
   }
 
   @Patch('boites/:id')
   @UseGuards(SessionGuard)
   update(
-    @CurrentUser() user: { id: string },
+    @CurrentUser() user: AuthUser,
     @Param('id') id: string,
     @Body() dto: UpdateBoiteDto,
   ): Promise<BoiteSummary> {
+    assertDemoAllowsWrite(user);
     return this.boites.updateFolder(user.id, id, dto);
   }
 
@@ -99,9 +105,10 @@ export class BoitesController {
   @HttpCode(204)
   @UseGuards(SessionGuard)
   disconnect(
-    @CurrentUser() user: { id: string },
+    @CurrentUser() user: AuthUser,
     @Param('id') id: string,
   ): Promise<void> {
+    assertDemoAllowsWrite(user);
     return this.boites.disconnect(user.id, id);
   }
 }

@@ -89,5 +89,5 @@ _Avoid_: workspace partagé, organisation multi-utilisateur
 _Avoid_: À vérifier, Non lu
 
 **User**:
-Personne propriétaire de ses Documents, Folders et Démarches. S'authentifie avec email et mot de passe. A un `displayName` à l'inscription. L'inscription est ouverte (self-register) ; la vérification d'email n'est pas requise en MVP.
+Personne propriétaire de ses Documents, Folders et Démarches. S'authentifie avec email et mot de passe (ou entrée démo 1 clic). A un `displayName` et un `role` (`perso` | `demo`). En production l'inscription est fermée : deux comptes figés (perso + démo seedée, reset quotidien). Le compte `demo` n'importe pas et n'utilise pas la Boîte.
 _Avoid_: Compte Particulier, Client, Account

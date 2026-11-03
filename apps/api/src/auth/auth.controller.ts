@@ -14,6 +14,7 @@ import type { Request, Response } from 'express';
 import { SESSION_CONFIG, type SessionConfig } from '../sessions/session.tokens';
 import { AuthService } from './auth.service';
 import { CurrentUser } from './current-user.decorator';
+import { DemoLoginThrottleGuard } from './demo-login-throttle.guard';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { SessionGuard } from './session.guard';
@@ -46,6 +47,15 @@ export class AuthController {
     return user;
   }
 
+  @Post(authPaths.demo)
+  @HttpCode(200)
+  @UseGuards(DemoLoginThrottleGuard)
+  async demo(@Res({ passthrough: true }) res: Response): Promise<AuthUser> {
+    const { user, sessionId } = await this.auth.loginDemo();
+    this.setSessionCookie(res, sessionId);
+    return user;
+  }
+
   @Post(authPaths.logout)
   @HttpCode(204)
   async logout(
@@ -53,7 +63,8 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<void> {
     const sessionId = req.cookies?.[this.sessionConfig.cookieName] as
-      string | undefined;
+      | string
+      | undefined;
     await this.auth.logout(sessionId);
     res.clearCookie(this.sessionConfig.cookieName, {
       httpOnly: true,

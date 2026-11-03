@@ -31,7 +31,12 @@ describe('DocumentsController', () => {
     documentSearch as never,
     comparisons as never,
   );
-  const user = { id: 'u1', email: 'ada@example.com', displayName: 'Ada' };
+  const user = {
+    id: 'u1',
+    email: 'ada@example.com',
+    displayName: 'Ada',
+    role: 'perso' as const,
+  };
 
   beforeEach(() => {
     jest.clearAllMocks();

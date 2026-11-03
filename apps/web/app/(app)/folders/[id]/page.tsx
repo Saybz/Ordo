@@ -204,7 +204,7 @@ function FolderDetailContent({ id }: { id: string }) {
         )}
 
         <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto">
-          {id ? (
+          {id && user?.role !== 'demo' ? (
             <ImportButton
               folderId={id}
               variant="secondary"

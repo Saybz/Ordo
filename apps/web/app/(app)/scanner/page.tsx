@@ -2,15 +2,18 @@
 
 import { Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { DemoFeatureGate } from '@/components/demo/demo-feature-gate';
 import { ScanSession } from '@/components/scan/scan-session';
 import { useRefreshShellBadge } from '@/components/shell/app-shell';
 import { LoadingScreen } from '@/components/ui/ordo-loader';
 
 export default function ScannerPage() {
   return (
-    <Suspense fallback={<LoadingScreen />}>
-      <ScannerContent />
-    </Suspense>
+    <DemoFeatureGate>
+      <Suspense fallback={<LoadingScreen />}>
+        <ScannerContent />
+      </Suspense>
+    </DemoFeatureGate>
   );
 }
 

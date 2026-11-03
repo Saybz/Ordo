@@ -6,6 +6,7 @@ import { Menu } from 'lucide-react';
 import { useAskSubmit } from '@/components/ask/ask-inline-dock';
 import { AskHistoryField } from '@/components/ask/ask-history-field';
 import { OrdoMark } from '@/components/brand/ordo-mark';
+import { useAuth } from '@/components/auth-provider';
 import { ImportButton } from '@/components/documents/import-button';
 import { mobileShellTitle } from '@/components/shell/nav-items';
 
@@ -26,12 +27,14 @@ function folderIdFromPath(pathname: string): string | undefined {
  * (Demander est le bouton central de la bottom nav).
  */
 export function TopBar({ onUploaded, onOpenMenu }: TopBarProps) {
+  const { user } = useAuth();
   const pathname = usePathname();
   const ask = useAskSubmit();
   const folderId = folderIdFromPath(pathname);
   const shellTitle = mobileShellTitle(pathname);
   const [question, setQuestion] = useState('');
   const onAskPage = pathname === '/demander';
+  const canImport = user?.role !== 'demo';
 
   function onAsk(event: FormEvent) {
     event.preventDefault();
@@ -89,11 +92,13 @@ export function TopBar({ onUploaded, onOpenMenu }: TopBarProps) {
       ) : null}
 
       <div className="ml-auto flex shrink-0 items-center gap-2 md:ml-0">
-        <ImportButton
-          folderId={folderId}
-          proposeOnUpload={!folderId}
-          onUploaded={onUploaded}
-        />
+        {canImport ? (
+          <ImportButton
+            folderId={folderId}
+            proposeOnUpload={!folderId}
+            onUploaded={onUploaded}
+          />
+        ) : null}
       </div>
     </header>
   );
