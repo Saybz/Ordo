@@ -6,6 +6,7 @@ import {
   DOCUMENT_BRIGHTNESS,
   DOCUMENT_CONTRAST,
   enhanceChannel,
+  fitContainSize,
   isProbablyHeic,
 } from '../lib/scan/image.ts';
 
@@ -61,5 +62,19 @@ describe('applyDocumentEnhance', () => {
     assert.notEqual(data[0], 40);
     assert.equal(data[3], 200);
     assert.equal(data[7], 255);
+  });
+});
+
+describe('fitContainSize', () => {
+  it('fits a landscape image in a portrait host', () => {
+    const box = fitContainSize(200, 400, 2);
+    assert.equal(box.width, 200);
+    assert.equal(box.height, 100);
+  });
+
+  it('fits a portrait image in a landscape host', () => {
+    const box = fitContainSize(400, 200, 0.5);
+    assert.equal(box.width, 100);
+    assert.equal(box.height, 200);
   });
 });
