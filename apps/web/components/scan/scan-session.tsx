@@ -2,9 +2,10 @@
 
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Camera, GripVertical, ImagePlus, Trash2, Upload } from 'lucide-react';
+import { Camera, ImagePlus, Upload } from 'lucide-react';
 import { ImportRangementDialog } from '@/components/documents/import-rangement-dialog';
 import { ScanCrop } from '@/components/scan/scan-crop';
+import { ScanPagesList } from '@/components/scan/scan-pages-list';
 import { useToast } from '@/components/ui/toast-provider';
 import { uploadDocument } from '@/lib/api/documents';
 import { tapHaptic } from '@/lib/haptic';
@@ -80,7 +81,6 @@ export function ScanSession({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [proposedId, setProposedId] = useState<string | null>(null);
-  const [dragIndex, setDragIndex] = useState<number | null>(null);
 
   async function onPick(fileList: FileList | null) {
     const file = fileList?.[0];
@@ -249,46 +249,7 @@ export function ScanSession({
           Aucune page pour l’instant. Prenez une photo ou choisissez une image.
         </div>
       ) : (
-        <ul className="flex flex-col gap-3">
-          {pages.map((page, index) => (
-            <li
-              key={page.id}
-              draggable
-              onDragStart={() => setDragIndex(index)}
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={() => {
-                if (dragIndex !== null) movePage(dragIndex, index);
-                setDragIndex(null);
-              }}
-              className="flex items-center gap-3 rounded-2xl border border-[var(--border-default)] bg-[var(--background-elevated)] p-3"
-            >
-              <span
-                className="text-[var(--text-tertiary)]"
-                aria-hidden
-                title="Glisser pour réordonner"
-              >
-                <GripVertical className="h-4 w-4" strokeWidth={1.75} />
-              </span>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={page.previewUrl}
-                alt={`Page ${index + 1}`}
-                className="h-16 w-12 shrink-0 rounded-md object-cover"
-              />
-              <span className="flex-1 text-sm font-medium text-[var(--text-primary)]">
-                Page {index + 1}
-              </span>
-              <button
-                type="button"
-                aria-label={`Supprimer la page ${index + 1}`}
-                onClick={() => removePage(page.id)}
-                className="flex h-10 w-10 items-center justify-center rounded-lg text-[var(--status-error)] hover:bg-[var(--status-error-subtle)]"
-              >
-                <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-              </button>
-            </li>
-          ))}
-        </ul>
+        <ScanPagesList pages={pages} onMove={movePage} onRemove={removePage} />
       )}
 
       {pages.length > 0 ? (
