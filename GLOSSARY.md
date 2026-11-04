@@ -77,7 +77,7 @@ Connexion en lecture seule à une messagerie Gmail d'un User. Plusieurs par User
 _Avoid_: mot de passe mail, IMAP, transfert, libellé « Ordo »
 
 **Scanner**:
-Option d’**Importer** (à côté de **Fichier**) : une ou plusieurs photos, chacune recadrée à la main, assemblées en un seul PDF puis déposées comme un Document (`source: manuel`), Non lu, à la racine ou dans le Folder courant. Ce n'est pas une entité distincte ; la PWA installable facilite l'accès caméra. Pas de détection automatique des bords dans cette version.
+Option d’**Importer** (à côté de **Fichier**) : une ou plusieurs photos, chacune recadrée à la main (plein écran, gestes verrouillés), option de rendu **Document** (contraste / luminosité légers côté canvas), assemblées en un seul PDF puis déposées comme un Document (`source: manuel`), Non lu, à la racine ou dans le Folder courant. Ce n'est pas une entité distincte ; la PWA installable facilite l'accès caméra. Pas de détection automatique des bords ni d’enhance type CamScanner.
 _Avoid_: Outils PDF, source `scan`, CamScanner, bouton Scanner séparé de Importer
 
 **Isolation**:

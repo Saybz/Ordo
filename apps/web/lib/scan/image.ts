@@ -4,6 +4,39 @@ export const SCAN_LONG_EDGE = 1800;
 export const SCAN_JPEG_QUALITY = 0.82;
 export const SCAN_MAX_BYTES = 20 * 1024 * 1024;
 
+/** Preset « Document » : contraste + légère luminosité (pas d’OpenCV). */
+export const DOCUMENT_CONTRAST = 1.28;
+export const DOCUMENT_BRIGHTNESS = 10;
+
+export type ScanEnhance = 'none' | 'document';
+
+/** Aperçu CSS approximatif du preset Document (encode = pixels canvas). */
+export const DOCUMENT_PREVIEW_FILTER = `contrast(${DOCUMENT_CONTRAST}) brightness(1.06)`;
+
+/** Une composante 0–255 → contraste autour de 128, puis luminosité. */
+export function enhanceChannel(
+  value: number,
+  contrast: number,
+  brightness: number,
+): number {
+  const contrasted = (value - 128) * contrast + 128 + brightness;
+  return Math.min(255, Math.max(0, Math.round(contrasted)));
+}
+
+export function applyDocumentEnhance(
+  imageData: ImageData,
+  options?: { contrast?: number; brightness?: number },
+): void {
+  const contrast = options?.contrast ?? DOCUMENT_CONTRAST;
+  const brightness = options?.brightness ?? DOCUMENT_BRIGHTNESS;
+  const data = imageData.data;
+  for (let i = 0; i < data.length; i += 4) {
+    data[i] = enhanceChannel(data[i]!, contrast, brightness);
+    data[i + 1] = enhanceChannel(data[i + 1]!, contrast, brightness);
+    data[i + 2] = enhanceChannel(data[i + 2]!, contrast, brightness);
+  }
+}
+
 const HEIC_TYPES = new Set([
   'image/heic',
   'image/heif',
@@ -62,10 +95,15 @@ export function clampCrop(rect: CropRect): CropRect {
 export async function cropAndEncodeJpeg(
   source: HTMLImageElement | HTMLCanvasElement,
   crop: CropRect,
-  options?: { longEdge?: number; quality?: number },
+  options?: {
+    longEdge?: number;
+    quality?: number;
+    enhance?: ScanEnhance;
+  },
 ): Promise<Blob> {
   const longEdge = options?.longEdge ?? SCAN_LONG_EDGE;
   const quality = options?.quality ?? SCAN_JPEG_QUALITY;
+  const enhance = options?.enhance ?? 'none';
   const c = clampCrop(crop);
   const srcW =
     source instanceof HTMLImageElement ? source.naturalWidth : source.width;
@@ -83,9 +121,17 @@ export async function cropAndEncodeJpeg(
   const canvas = document.createElement('canvas');
   canvas.width = dw;
   canvas.height = dh;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', {
+    willReadFrequently: enhance !== 'none',
+  });
   if (!ctx) throw new Error('Canvas indisponible.');
   ctx.drawImage(source, sx, sy, sw, sh, 0, 0, dw, dh);
+
+  if (enhance === 'document') {
+    const pixels = ctx.getImageData(0, 0, dw, dh);
+    applyDocumentEnhance(pixels);
+    ctx.putImageData(pixels, 0, 0);
+  }
 
   const blob = await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(
