@@ -132,6 +132,7 @@ Les phases sont définies dans [`phases.mjs`](./phases.mjs) (miroir Notion : une
 | [069-corbeille-vider.md](./069-corbeille-vider.md)                   | Vider la Corbeille (destruction immédiate)                                   | polish hors ticket                                     |
 | [070-ask-inline-sheet.md](./070-ask-inline-sheet.md)                 | Demander : feuille mobile + fermeture au clic document                       | polish hors ticket                                     |
 | [071-scan-crop-touch.md](./071-scan-crop-touch.md)                   | Scanner : recadrage plein écran + preset Document                            | polish hors ticket                                     |
+| [072-scan-pages-dnd.md](./072-scan-pages-dnd.md)                     | Scanner : réordonner les pages au tactile                                    | polish hors ticket                                     |
 
 ## Template
 
