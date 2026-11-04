@@ -24,8 +24,14 @@ function Excerpt({ excerpt }: { excerpt: string }) {
   );
 }
 
+type AskSourcesProps = {
+  sources: AskSource[];
+  /** Dock inline : fermer avant d’ouvrir la fiche (sinon le panneau reste). */
+  onLeave?: () => void;
+};
+
 /** Une carte par Document trouvé ; chaque passage garde le numéro cité dans la réponse. */
-export function AskSources({ sources }: { sources: AskSource[] }) {
+export function AskSources({ sources, onLeave }: AskSourcesProps) {
   const groups = groupSourcesByDocument(sources);
   return (
     <section>
@@ -44,6 +50,7 @@ export function AskSources({ sources }: { sources: AskSource[] }) {
             >
               <Link
                 href={documentPageHref(group.documentId, firstPage)}
+                onClick={onLeave}
                 className="group flex items-center gap-3"
               >
                 <FileIcon
@@ -78,11 +85,16 @@ export function AskSources({ sources }: { sources: AskSource[] }) {
                       <span className="min-w-0 flex-1">
                         <Link
                           href={href}
+                          onClick={onLeave}
                           className="mb-0.5 block text-xs text-[var(--text-tertiary)] hover:text-[var(--text-brand)]"
                         >
                           Page {passage.page}
                         </Link>
-                        <Link href={href} className="group/excerpt block">
+                        <Link
+                          href={href}
+                          onClick={onLeave}
+                          className="group/excerpt block"
+                        >
                           <Excerpt excerpt={passage.excerpt} />
                         </Link>
                       </span>

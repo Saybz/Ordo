@@ -666,4 +666,109 @@ export const DEMO_DOCS: SeedDoc[] = [
       ],
     },
   },
+  {
+    title: 'Proposition Harmonie Mutuelle 2027',
+    filename: 'proposition-harmonie-2027.pdf',
+    folder: 'sante',
+    favori: true,
+    opened: true,
+    pdf: {
+      letterhead: [
+        'HARMONIE MUTUELLE',
+        'Service devis — 143 rue Blomet, 75015 Paris',
+        'www.harmonie-mutuelle.fr',
+      ],
+      title: 'Proposition de complémentaire santé 2027',
+      meta: [
+        'Destinataire : Camille Martin',
+        'N° adhérent actuel : HM-449201',
+        'Formule : Responsable + Option 2',
+        'Date du devis : 8 octobre 2026',
+        'Validité du devis : 60 jours',
+      ],
+      sections: [
+        {
+          heading: 'Cotisation',
+          paragraphs: [
+            'Cotisation mensuelle proposée : soixante-dix-huit euros (78,00 €) par mois, prélevée le 5 de chaque mois. Cotisation annuelle indiquée : 936,00 €.',
+          ],
+        },
+        {
+          heading: 'Garanties principales',
+          paragraphs: [
+            'Optique : forfait verres et monture de deux cent cinquante euros (250 €) par an, renouvelable tous les deux ans hors enfants. Dentaire : remboursement à hauteur de 200 % de la base de remboursement (BR) pour les soins et prothèses courants. Consultations médecins : 100 % BR + forfait dépassements selon grille Option 2.',
+          ],
+        },
+        {
+          heading: 'Conditions',
+          paragraphs: [
+            'Souscription possible jusqu’au 15 décembre 2026 pour une prise d’effet au 1er janvier 2027. Les garanties remplacent le contrat en cours à cette date. Ce devis n’engage pas Harmonie Mutuelle au-delà de sa durée de validité.',
+          ],
+        },
+      ],
+      footer: 'Harmonie Mutuelle — Proposition 2027 — HM-449201',
+    },
+    notice: {
+      type: 'Mutuelle',
+      summary:
+        'Proposition Harmonie 2027 : 78 € / mois, optique 250 € / an, dentaire 200 % BR.',
+      facts: [
+        { label: 'Cotisation', value: '78 € / mois', page: 1 },
+        { label: 'Optique', value: '250 € / an', page: 1 },
+        { label: 'Dentaire', value: '200 % BR', page: 1 },
+      ],
+    },
+  },
+  {
+    title: 'Proposition Alan Santé 2027',
+    filename: 'proposition-alan-2027.pdf',
+    folder: 'sante',
+    opened: true,
+    pdf: {
+      letterhead: [
+        'Alan — Assurance santé',
+        '117 Quai de Valmy — 75010 Paris',
+        'www.alan.com',
+      ],
+      title: 'Proposition de complémentaire santé 2027',
+      meta: [
+        'Destinataire : Camille Martin',
+        'Référence devis : ALN-2027-CM-8841',
+        'Formule : Essentiel+',
+        'Date du devis : 10 octobre 2026',
+        'Validité du devis : 45 jours',
+      ],
+      sections: [
+        {
+          heading: 'Cotisation',
+          paragraphs: [
+            'Cotisation mensuelle proposée : soixante-cinq euros (65,00 €) par mois, prélevée le 1er de chaque mois. Cotisation annuelle indiquée : 780,00 €.',
+          ],
+        },
+        {
+          heading: 'Garanties principales',
+          paragraphs: [
+            'Optique : forfait verres et monture de cent cinquante euros (150 €) par an. Dentaire : remboursement à hauteur de 150 % de la base de remboursement (BR) pour les soins et prothèses courants. Consultations médecins : 100 % BR, téléconsultation illimitée incluse.',
+          ],
+        },
+        {
+          heading: 'Conditions',
+          paragraphs: [
+            'Adhésion en ligne possible jusqu’au 20 décembre 2026 pour une prise d’effet au 1er janvier 2027. Aucun questionnaire médical. Ce devis est valable 45 jours à compter de sa date d’émission.',
+          ],
+        },
+      ],
+      footer: 'Alan — Proposition 2027 — ALN-2027-CM-8841',
+    },
+    notice: {
+      type: 'Mutuelle',
+      summary:
+        'Proposition Alan 2027 : 65 € / mois, optique 150 € / an, dentaire 150 % BR.',
+      facts: [
+        { label: 'Cotisation', value: '65 € / mois', page: 1 },
+        { label: 'Optique', value: '150 € / an', page: 1 },
+        { label: 'Dentaire', value: '150 % BR', page: 1 },
+      ],
+    },
+  },
 ];

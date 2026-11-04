@@ -49,16 +49,31 @@ export function useAskInline(): AskInlineApi {
 export function AskInlineProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<AskInlineOpen | null>(null);
   const nonce = useRef(0);
+  const pathname = usePathname();
+  const pathWhenOpened = useRef<string | null>(null);
 
-  const open = useCallback((input: Omit<AskInlineOpen, 'nonce'>) => {
-    const question = input.question.trim();
-    if (question.length < 2) return;
-    tapHaptic();
-    nonce.current += 1;
-    setSession({ question, context: input.context, nonce: nonce.current });
+  const open = useCallback(
+    (input: Omit<AskInlineOpen, 'nonce'>) => {
+      const question = input.question.trim();
+      if (question.length < 2) return;
+      tapHaptic();
+      nonce.current += 1;
+      pathWhenOpened.current = pathname;
+      setSession({ question, context: input.context, nonce: nonce.current });
+    },
+    [pathname],
+  );
+
+  const close = useCallback(() => {
+    pathWhenOpened.current = null;
+    setSession(null);
   }, []);
 
-  const close = useCallback(() => setSession(null), []);
+  /** Filet : une navigation sous le panneau (lien oublié) le ferme. */
+  useEffect(() => {
+    if (!session || pathWhenOpened.current == null) return;
+    if (pathname !== pathWhenOpened.current) close();
+  }, [pathname, session, close]);
 
   return (
     <AskInlineContext.Provider value={{ open, close }}>
@@ -71,6 +86,7 @@ export function AskInlineProvider({ children }: { children: ReactNode }) {
           onClose={close}
           onAskAgain={(question, context) => {
             nonce.current += 1;
+            pathWhenOpened.current = pathname;
             setSession({
               question: question.trim(),
               context,
@@ -92,7 +108,7 @@ type AskInlineDockProps = {
 
 /**
  * Panneau Demander au-dessus de la page courante.
- * Mobile : feuille basse. Desktop : carte centrée en bas.
+ * Mobile : feuille basse. Desktop : carte centrée.
  */
 function AskInlineDock({
   initialQuestion,
@@ -127,6 +143,14 @@ function AskInlineDock({
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
 
+  useEffect(() => {
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, []);
+
   function submit(next: string) {
     const trimmed = next.trim();
     if (trimmed.length < 2) return;
@@ -139,20 +163,27 @@ function AskInlineDock({
   }
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 md:p-8">
+    <div className="fixed inset-0 z-[60] flex items-end justify-center md:items-center md:p-8">
       <button
         type="button"
         aria-label="Fermer Demander"
         tabIndex={-1}
         onClick={onClose}
-        className="absolute inset-0 cursor-default border-0 bg-black/30 ordo-ask-scrim-in"
+        className="absolute inset-0 cursor-default border-0 bg-black/35 ordo-ask-scrim-in md:bg-black/30"
       />
       <section
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="relative z-[1] flex max-h-[min(80dvh,36rem)] w-full max-w-xl flex-col rounded-2xl border border-[var(--border-default)] bg-[var(--background-elevated)] shadow-xl ordo-ask-inline-in"
+        className="relative z-[1] flex w-full max-h-[min(90dvh,42rem)] flex-col rounded-t-2xl border border-b-0 border-[var(--border-default)] bg-[var(--background-elevated)] pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_40px_rgba(0,0,0,0.12)] ordo-ask-sheet-in md:max-h-[min(80dvh,36rem)] md:max-w-xl md:rounded-2xl md:border md:pb-0 md:shadow-xl"
       >
+        <div
+          className="flex shrink-0 justify-center pt-2.5 pb-1 md:hidden"
+          aria-hidden
+        >
+          <span className="h-1 w-10 rounded-full bg-[var(--border-strong)] opacity-35" />
+        </div>
+
         <header className="flex shrink-0 items-center gap-2 border-b border-[var(--border-default)] px-4 py-3">
           <OrdoMark size={20} className="text-[var(--action-primary)]" />
           <h2
@@ -165,7 +196,7 @@ function AskInlineDock({
             type="button"
             aria-label="Fermer"
             onClick={onClose}
-            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[var(--icon-default)] hover:bg-[var(--background-subtle)]"
+            className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[var(--icon-default)] hover:bg-[var(--background-subtle)] md:h-9 md:w-9"
           >
             <X className="h-5 w-5" strokeWidth={1.75} aria-hidden />
           </button>
@@ -214,7 +245,7 @@ function AskInlineDock({
           </form>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
           <AskSessionBody
             question={initialQuestion}
             state={state}
@@ -222,6 +253,7 @@ function AskInlineDock({
             error={error}
             onRetry={() => void reload()}
             onCancelAction={onClose}
+            onLeave={onClose}
             onActionDone={(href, message) => {
               toast({ message });
               onClose();

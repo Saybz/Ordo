@@ -1,0 +1,30 @@
+---
+description: Ne jamais merger une PR avant que les 3 checks CI soient verts
+alwaysApply: true
+---
+
+# Merge de PR
+
+Le dépôt est privé sans branch protection (pas de required checks). La discipline est donc **agent-side**.
+
+## Interdit
+
+- `gh pr merge` (ou équivalent) tant que les trois jobs CI ne sont pas `SUCCESS` : `quality`, `unit`, `semgrep`.
+- Merger pendant que des checks sont encore `IN_PROGRESS` / `QUEUED` / `PENDING`.
+- Merger malgré un `FAILURE` / `CANCELLED`, même « juste Prettier ».
+- Activer `gh pr merge --auto` sans avoir d’abord vérifié que les required checks sont bien ceux-ci (sinon l’auto-merge peut partir trop tôt selon la config GitHub).
+
+## Obligatoire avant merge
+
+1. `gh pr checks <n>` (ou `gh pr view <n> --json statusCheckRollup`) : les trois jobs ci-dessus en `SUCCESS`.
+2. Si un check tourne encore : `gh pr checks <n> --watch` (ou attendre), **puis** re-vérifier ; ne pas merger « en espérant ».
+3. Si `quality` (ou un autre) est rouge : corriger, pousser, attendre le nouveau run vert ; ne pas merger le commit rouge.
+
+## Promo `dev` → `main`
+
+Même règle : une PR de promo ne merge que si ses trois checks sont verts sur **cette** PR.
+
+```txt
+// Mauvais : gh pr merge 112 juste après le push, CI encore en cours
+// Bon : gh pr checks 112 --watch → quality/unit/semgrep SUCCESS → puis merge
+```
