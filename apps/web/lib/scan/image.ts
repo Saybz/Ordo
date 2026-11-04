@@ -146,3 +146,48 @@ export async function cropAndEncodeJpeg(
 export function fullCrop(): CropRect {
   return { x: 0, y: 0, w: 1, h: 1 };
 }
+
+/**
+ * Aperçu JPEG réduit (évite toDataURL pleine résolution qui plante
+ * sur les photos gallery desktop).
+ */
+export function previewDataUrl(
+  image: HTMLImageElement,
+  maxEdge = SCAN_LONG_EDGE,
+): string {
+  const srcW = image.naturalWidth;
+  const srcH = image.naturalHeight;
+  if (srcW < 1 || srcH < 1) return '';
+  const scale = Math.min(1, maxEdge / Math.max(srcW, srcH));
+  const dw = Math.max(1, Math.round(srcW * scale));
+  const dh = Math.max(1, Math.round(srcH * scale));
+  const canvas = document.createElement('canvas');
+  canvas.width = dw;
+  canvas.height = dh;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return '';
+  ctx.drawImage(image, 0, 0, dw, dh);
+  try {
+    return canvas.toDataURL('image/jpeg', 0.85);
+  } catch {
+    return '';
+  }
+}
+
+/** Taille du cadre image dans un viewport parent (object-contain). */
+export function fitContainSize(
+  parentW: number,
+  parentH: number,
+  imageAspect: number,
+): { width: number; height: number } {
+  if (parentW < 1 || parentH < 1 || imageAspect <= 0) {
+    return { width: 0, height: 0 };
+  }
+  const parentAspect = parentW / parentH;
+  if (imageAspect > parentAspect) {
+    const width = parentW;
+    return { width, height: width / imageAspect };
+  }
+  const height = parentH;
+  return { width: height * imageAspect, height };
+}

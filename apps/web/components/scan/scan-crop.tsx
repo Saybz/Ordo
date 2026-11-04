@@ -4,6 +4,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -12,7 +13,9 @@ import {
 import {
   clampCrop,
   DOCUMENT_PREVIEW_FILTER,
+  fitContainSize,
   fullCrop,
+  previewDataUrl,
   type CropRect,
   type ScanEnhance,
 } from '@/lib/scan/image';
@@ -43,16 +46,6 @@ type DragMode =
       origin: CropRect;
     }
   | null;
-
-function previewDataUrl(image: HTMLImageElement): string {
-  const canvas = document.createElement('canvas');
-  canvas.width = image.naturalWidth;
-  canvas.height = image.naturalHeight;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return '';
-  ctx.drawImage(image, 0, 0);
-  return canvas.toDataURL('image/jpeg', 0.92);
-}
 
 function resizeFromOrigin(
   origin: CropRect,
@@ -111,17 +104,41 @@ function resizeFromOrigin(
 }
 
 /**
- * Recadrage plein écran : gestes verrouillés (pas de scroll / sélection),
- * coins larges, preset Document optionnel.
+ * Recadrage plein écran : gestes verrouillés, cadre dimensionné en px
+ * (évite le collapse flex+aspect-ratio desktop), aperçu JPEG réduit.
  */
 export function ScanCrop({ image, onConfirm, onCancel }: ScanCropProps) {
   const titleId = useId();
+  const hostRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<DragMode>(null);
   const [crop, setCrop] = useState<CropRect>(fullCrop);
   const [enhance, setEnhance] = useState<ScanEnhance>('document');
   const [dragging, setDragging] = useState(false);
+  const [frameSize, setFrameSize] = useState({ width: 0, height: 0 });
   const objectUrl = useMemo(() => previewDataUrl(image), [image]);
+
+  const aspect =
+    image.naturalWidth > 0 && image.naturalHeight > 0
+      ? image.naturalWidth / image.naturalHeight
+      : 1;
+
+  useLayoutEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+
+    function measure() {
+      const el = hostRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      setFrameSize(fitContainSize(rect.width, rect.height, aspect));
+    }
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(host);
+    return () => observer.disconnect();
+  }, [aspect]);
 
   const clientToFrac = useCallback((clientX: number, clientY: number) => {
     const frame = frameRef.current;
@@ -188,7 +205,7 @@ export function ScanCrop({ image, onConfirm, onCancel }: ScanCropProps) {
     setDragging(true);
   }
 
-  const aspect = image.naturalWidth / image.naturalHeight;
+  const showFrame = frameSize.width > 1 && frameSize.height > 1 && objectUrl;
 
   return (
     <div
@@ -221,96 +238,108 @@ export function ScanCrop({ image, onConfirm, onCancel }: ScanCropProps) {
         </p>
 
         <div
+          ref={hostRef}
           className="flex min-h-0 flex-1 items-center justify-center"
           aria-busy={dragging || undefined}
         >
-          <div
-            ref={frameRef}
-            className="relative max-h-full w-full max-w-lg touch-none overflow-hidden rounded-2xl bg-black/80 select-none"
-            style={{ aspectRatio: `${aspect}` }}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={objectUrl}
-              alt="Page à recadrer"
-              draggable={false}
-              className="pointer-events-none absolute inset-0 h-full w-full object-contain select-none"
-              style={{
-                filter:
-                  enhance === 'document' ? DOCUMENT_PREVIEW_FILTER : undefined,
-              }}
-            />
+          {showFrame ? (
             <div
-              className="absolute cursor-move border-2 border-[var(--action-primary)] bg-[var(--action-primary)]/15"
+              ref={frameRef}
+              className="relative touch-none overflow-hidden rounded-2xl bg-black/80 select-none"
               style={{
-                left: `${crop.x * 100}%`,
-                top: `${crop.y * 100}%`,
-                width: `${crop.w * 100}%`,
-                height: `${crop.h * 100}%`,
-                touchAction: 'none',
-              }}
-              onPointerDown={(e) => {
-                const { fx, fy } = clientToFrac(e.clientX, e.clientY);
-                beginDrag(e, {
-                  kind: 'move',
-                  startX: fx,
-                  startY: fy,
-                  origin: crop,
-                });
+                width: frameSize.width,
+                height: frameSize.height,
               }}
             >
-              {(['nw', 'ne', 'sw', 'se'] as const).map((corner) => (
-                <Handle
-                  key={corner}
-                  label={`Coin ${corner}`}
-                  className={
-                    corner.includes('w')
-                      ? corner.includes('n')
-                        ? 'left-0 top-0 -translate-x-1/2 -translate-y-1/2 cursor-nwse-resize'
-                        : 'bottom-0 left-0 -translate-x-1/2 translate-y-1/2 cursor-nesw-resize'
-                      : corner.includes('n')
-                        ? 'right-0 top-0 translate-x-1/2 -translate-y-1/2 cursor-nesw-resize'
-                        : 'bottom-0 right-0 translate-x-1/2 translate-y-1/2 cursor-nwse-resize'
-                  }
-                  onPointerDown={(e) => {
-                    const { fx, fy } = clientToFrac(e.clientX, e.clientY);
-                    beginDrag(e, {
-                      kind: 'corner',
-                      corner,
-                      startX: fx,
-                      startY: fy,
-                      origin: crop,
-                    });
-                  }}
-                />
-              ))}
-              {(['n', 'e', 's', 'w'] as const).map((edge) => (
-                <Handle
-                  key={edge}
-                  label={`Bord ${edge}`}
-                  className={
-                    edge === 'n'
-                      ? 'left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 cursor-ns-resize'
-                      : edge === 's'
-                        ? 'bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 cursor-ns-resize'
-                        : edge === 'w'
-                          ? 'left-0 top-1/2 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize'
-                          : 'right-0 top-1/2 translate-x-1/2 -translate-y-1/2 cursor-ew-resize'
-                  }
-                  onPointerDown={(e) => {
-                    const { fx, fy } = clientToFrac(e.clientX, e.clientY);
-                    beginDrag(e, {
-                      kind: 'edge',
-                      edge,
-                      startX: fx,
-                      startY: fy,
-                      origin: crop,
-                    });
-                  }}
-                />
-              ))}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={objectUrl}
+                alt="Page à recadrer"
+                draggable={false}
+                className="pointer-events-none absolute inset-0 h-full w-full object-fill select-none"
+                style={{
+                  filter:
+                    enhance === 'document'
+                      ? DOCUMENT_PREVIEW_FILTER
+                      : undefined,
+                }}
+              />
+              <div
+                className="absolute cursor-move border-2 border-[var(--action-primary)] bg-[var(--action-primary)]/15"
+                style={{
+                  left: `${crop.x * 100}%`,
+                  top: `${crop.y * 100}%`,
+                  width: `${crop.w * 100}%`,
+                  height: `${crop.h * 100}%`,
+                  touchAction: 'none',
+                }}
+                onPointerDown={(e) => {
+                  const { fx, fy } = clientToFrac(e.clientX, e.clientY);
+                  beginDrag(e, {
+                    kind: 'move',
+                    startX: fx,
+                    startY: fy,
+                    origin: crop,
+                  });
+                }}
+              >
+                {(['nw', 'ne', 'sw', 'se'] as const).map((corner) => (
+                  <Handle
+                    key={corner}
+                    label={`Coin ${corner}`}
+                    className={
+                      corner.includes('w')
+                        ? corner.includes('n')
+                          ? 'left-0 top-0 -translate-x-1/2 -translate-y-1/2 cursor-nwse-resize'
+                          : 'bottom-0 left-0 -translate-x-1/2 translate-y-1/2 cursor-nesw-resize'
+                        : corner.includes('n')
+                          ? 'right-0 top-0 translate-x-1/2 -translate-y-1/2 cursor-nesw-resize'
+                          : 'bottom-0 right-0 translate-x-1/2 translate-y-1/2 cursor-nwse-resize'
+                    }
+                    onPointerDown={(e) => {
+                      const { fx, fy } = clientToFrac(e.clientX, e.clientY);
+                      beginDrag(e, {
+                        kind: 'corner',
+                        corner,
+                        startX: fx,
+                        startY: fy,
+                        origin: crop,
+                      });
+                    }}
+                  />
+                ))}
+                {(['n', 'e', 's', 'w'] as const).map((edge) => (
+                  <Handle
+                    key={edge}
+                    label={`Bord ${edge}`}
+                    className={
+                      edge === 'n'
+                        ? 'left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 cursor-ns-resize'
+                        : edge === 's'
+                          ? 'bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 cursor-ns-resize'
+                          : edge === 'w'
+                            ? 'left-0 top-1/2 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize'
+                            : 'right-0 top-1/2 translate-x-1/2 -translate-y-1/2 cursor-ew-resize'
+                    }
+                    onPointerDown={(e) => {
+                      const { fx, fy } = clientToFrac(e.clientX, e.clientY);
+                      beginDrag(e, {
+                        kind: 'edge',
+                        edge,
+                        startX: fx,
+                        startY: fy,
+                        origin: crop,
+                      });
+                    }}
+                  />
+                ))}
+              </div>
             </div>
-          </div>
+          ) : (
+            <p className="text-sm text-[var(--text-tertiary)]">
+              Préparation de l’aperçu…
+            </p>
+          )}
         </div>
 
         <div role="group" aria-label="Rendu" className="flex shrink-0 gap-2">
@@ -337,8 +366,9 @@ export function ScanCrop({ image, onConfirm, onCancel }: ScanCropProps) {
         </button>
         <button
           type="button"
+          disabled={!showFrame}
           onClick={() => onConfirm(clampCrop(crop), enhance)}
-          className="inline-flex h-11 min-w-0 flex-[1.4] cursor-pointer items-center justify-center whitespace-nowrap rounded-xl bg-[var(--action-primary)] px-3 text-sm font-medium text-[var(--text-on-brand)] hover:bg-[var(--action-primary-hover)]"
+          className="inline-flex h-11 min-w-0 flex-[1.4] cursor-pointer items-center justify-center whitespace-nowrap rounded-xl bg-[var(--action-primary)] px-3 text-sm font-medium text-[var(--text-on-brand)] hover:bg-[var(--action-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
         >
           Valider
         </button>
