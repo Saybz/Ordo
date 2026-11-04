@@ -77,6 +77,8 @@ type AskSessionBodyProps = {
   onActionDone: (href: string, message: string) => void;
   /** Si fourni : suggestions « À préciser » restent dans le dock. */
   onPickSuggestion?: (question: string) => void;
+  /** Dock inline : fermer avant un lien vers une fiche / la bibliothèque. */
+  onLeave?: () => void;
 };
 
 /** Corps commun : chargement, erreur, clarifier, action, réponse. */
@@ -89,6 +91,7 @@ export function AskSessionBody({
   onCancelAction,
   onActionDone,
   onPickSuggestion,
+  onLeave,
 }: AskSessionBodyProps) {
   if (state === 'idle') return null;
 
@@ -135,7 +138,13 @@ export function AskSessionBody({
   }
 
   if (result?.kind === 'answer' && result.sources.length === 0) {
-    return <NothingFound question={question} message={result.answer} />;
+    return (
+      <NothingFound
+        question={question}
+        message={result.answer}
+        onLeave={onLeave}
+      />
+    );
   }
 
   if (result?.kind === 'answer') {
@@ -145,7 +154,7 @@ export function AskSessionBody({
           answer={result.answer}
           sourceCount={result.sources.length}
         />
-        <AskSources sources={result.sources} />
+        <AskSources sources={result.sources} onLeave={onLeave} />
       </div>
     );
   }
@@ -156,9 +165,11 @@ export function AskSessionBody({
 function NothingFound({
   question,
   message,
+  onLeave,
 }: {
   question: string;
   message: string | null;
+  onLeave?: () => void;
 }) {
   return (
     <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-5 py-6 text-center text-sm">
@@ -175,6 +186,7 @@ function NothingFound({
       </p>
       <Link
         href={`/documents?q=${encodeURIComponent(question)}`}
+        onClick={onLeave}
         className="mt-3 inline-block font-medium text-[var(--text-brand)] hover:underline"
       >
         Chercher « {question} » dans Mes documents

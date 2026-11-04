@@ -130,6 +130,7 @@ Les phases sont définies dans [`phases.mjs`](./phases.mjs) (miroir Notion : une
 | [067-library-dnd.md](./067-library-dnd.md)                           | Drag-and-drop : ranger documents et dossiers                                 | polish hors ticket                                     |
 | [068-boite-filtrer-chrome.md](./068-boite-filtrer-chrome.md)         | Boîte : ignorer logos / bannières à l’import                                 | polish hors ticket                                     |
 | [069-corbeille-vider.md](./069-corbeille-vider.md)                   | Vider la Corbeille (destruction immédiate)                                   | polish hors ticket                                     |
+| [070-ask-inline-sheet.md](./070-ask-inline-sheet.md)                 | Demander : feuille mobile + fermeture au clic document                       | polish hors ticket                                     |
 
 ## Template
 

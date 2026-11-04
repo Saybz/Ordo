@@ -6,7 +6,7 @@ Issues and specs for this repo live as GitHub issues on `Saybz/Ordo`. Use the `g
 
 - Une Issue = une tranche de travail.
 - Une PR qui merge dans `main` avec `Closes #<n>` ferme l'issue.
-- La CI (`pnpm check`) doit être verte avant merge ; ce n'est pas encore câblé (à faire dans une tranche dédiée).
+- Avant tout `gh pr merge` : les trois checks CI (`quality`, `unit`, `semgrep`) doivent être `SUCCESS`. Pas de merge pendant qu’un check tourne, ni malgré un échec. Le dépôt privé n’a pas de branch protection ; la règle est côté agent (voir `.cursor/rules/15-pr-merge.mdc`).
 
 ## Conventions
 
