@@ -13,6 +13,7 @@ import {
   cropAndEncodeJpeg,
   loadImageElement,
   type CropRect,
+  type ScanEnhance,
 } from '@/lib/scan/image';
 
 export type ScanPage = {
@@ -98,12 +99,12 @@ export function ScanSession({
     }
   }
 
-  async function confirmCrop(crop: CropRect) {
+  async function confirmCrop(crop: CropRect, enhance: ScanEnhance) {
     if (!pending) return;
     setBusy(true);
     setError(null);
     try {
-      const jpeg = await cropAndEncodeJpeg(pending.image, crop);
+      const jpeg = await cropAndEncodeJpeg(pending.image, crop, { enhance });
       const previewUrl = URL.createObjectURL(jpeg);
       setPages((prev) => [...prev, { id: newId(), previewUrl, jpeg }]);
       setPending(null);
@@ -180,7 +181,7 @@ export function ScanSession({
       <ScanCrop
         image={pending.image}
         onCancel={() => setPending(null)}
-        onConfirm={(crop) => void confirmCrop(crop)}
+        onConfirm={(crop, enhance) => void confirmCrop(crop, enhance)}
       />
     );
   }
