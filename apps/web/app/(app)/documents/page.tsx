@@ -15,7 +15,9 @@ import { FolderRowActions } from '@/components/folders/folder-row-actions';
 import { FolderNameDialog } from '@/components/folders/folder-dialogs';
 import { useRegisterPageRefresh } from '@/components/shell/app-shell';
 import { SearchExcerpts } from '@/components/documents/search-excerpts';
+import { ProposeRangementResultDialog } from '@/components/documents/propose-rangement-result-dialog';
 import {
+  listARanger,
   listDocuments,
   listSansNotice,
   listSansRangement,
@@ -34,6 +36,11 @@ import {
   type LibraryDocFilter,
   type LibrarySort,
 } from '@/lib/library-view';
+import {
+  buildProposeRangementResult,
+  type ProposeRangementResult,
+  type ProposeSnapshotItem,
+} from '@/lib/propose-rangement-result';
 import { useDocumentSearch } from '@/lib/use-document-search';
 import { usePollWhile } from '@/lib/use-poll-while';
 import { useWhen } from '@/lib/use-when';
@@ -68,8 +75,11 @@ function DocumentsContent() {
   const [sansRangementCount, setSansRangementCount] = useState(0);
   const [proposeAllPending, setProposeAllPending] = useState(false);
   const [proposeAllError, setProposeAllError] = useState<string | null>(null);
+  const [proposeResult, setProposeResult] =
+    useState<ProposeRangementResult | null>(null);
   const proposeAllStarted = useRef<number | null>(null);
   const proposeAllSeen = useRef<{ count: number; at: number } | null>(null);
+  const proposeSnapshot = useRef<ProposeSnapshotItem[] | null>(null);
 
   const refreshSansNotice = useCallback(async () => {
     try {
@@ -102,6 +112,39 @@ function DocumentsContent() {
     }
   }, []);
 
+  const finishProposeBatch = useCallback(async () => {
+    const snapshot = proposeSnapshot.current ?? [];
+    proposeAllStarted.current = null;
+    proposeAllSeen.current = null;
+    proposeSnapshot.current = null;
+    setProposeAllPending(false);
+    setProposeAllError(null);
+    try {
+      const [aRanger, pending, rootDocs] = await Promise.all([
+        listARanger(),
+        listSansRangement(),
+        listDocuments({ location: 'root' }),
+      ]);
+      setSansRangementCount(pending.length);
+      setDocs(rootDocs);
+      const result = buildProposeRangementResult(
+        snapshot,
+        aRanger,
+        pending.map((doc) => doc.id),
+      );
+      if (result.proposed.length > 0 || result.failed.length > 0) {
+        setProposeResult(result);
+      }
+      if (result.proposed.length > 0) {
+        setDocFilter('a_ranger');
+      }
+    } catch (err) {
+      setProposeAllError(
+        err instanceof Error ? err.message : 'Bilan impossible',
+      );
+    }
+  }, []);
+
   const refreshSansRangement = useCallback(async () => {
     try {
       const pending = await listSansRangement();
@@ -109,9 +152,7 @@ function DocumentsContent() {
       if (proposeAllStarted.current == null) return;
       setDocs(await listDocuments({ location: 'root' }));
       if (pending.length === 0) {
-        setProposeAllPending(false);
-        proposeAllStarted.current = null;
-        proposeAllSeen.current = null;
+        await finishProposeBatch();
         return;
       }
       const now = Date.now();
@@ -121,18 +162,11 @@ function DocumentsContent() {
         return;
       }
       if (now - seen.at < 30_000) return;
-      setProposeAllPending(false);
-      proposeAllStarted.current = null;
-      proposeAllSeen.current = null;
-      setProposeAllError(
-        pending.length === 1
-          ? "Ordo n'a pas pu proposer de dossier pour 1 document."
-          : `Ordo n'a pas pu proposer de dossier pour ${pending.length} documents.`,
-      );
+      await finishProposeBatch();
     } catch {
       // garde le compteur affiché
     }
-  }, []);
+  }, [finishProposeBatch]);
 
   const load = useCallback(async () => {
     setState('loading');
@@ -200,13 +234,31 @@ function DocumentsContent() {
     if (proposeAllPending || sansRangementCount === 0) return;
     setProposeAllPending(true);
     setProposeAllError(null);
-    proposeAllStarted.current = Date.now();
+    setProposeResult(null);
     proposeAllSeen.current = null;
     try {
+      const eligible = await listSansRangement();
+      proposeSnapshot.current = eligible.map((doc) => ({
+        id: doc.id,
+        title: doc.title,
+      }));
+      setSansRangementCount(eligible.length);
+      if (eligible.length === 0) {
+        setProposeAllPending(false);
+        proposeSnapshot.current = null;
+        return;
+      }
+      proposeAllStarted.current = Date.now();
       const result = await rattraperRangements();
-      if (result.started === 0) setProposeAllPending(false);
+      if (result.started === 0) {
+        await finishProposeBatch();
+        return;
+      }
       void refreshSansRangement();
     } catch (err) {
+      proposeAllStarted.current = null;
+      proposeAllSeen.current = null;
+      proposeSnapshot.current = null;
       setProposeAllPending(false);
       setProposeAllError(
         err instanceof Error ? err.message : 'Rattrapage impossible',
@@ -343,6 +395,12 @@ function DocumentsContent() {
         <p className="mb-4 text-sm text-[var(--status-error)]" role="alert">
           {proposeAllError}
         </p>
+      ) : null}
+      {proposeResult ? (
+        <ProposeRangementResultDialog
+          result={proposeResult}
+          onClose={() => setProposeResult(null)}
+        />
       ) : null}
 
       <div className="mb-4 flex flex-col gap-2 lg:mb-6 lg:flex-row lg:items-center lg:gap-3">

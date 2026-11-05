@@ -1,10 +1,11 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Camera, GripVertical, ImagePlus, Trash2, Upload } from 'lucide-react';
+import { Camera, ImagePlus, Upload } from 'lucide-react';
 import { ImportRangementDialog } from '@/components/documents/import-rangement-dialog';
 import { ScanCrop } from '@/components/scan/scan-crop';
+import { ScanPagesList } from '@/components/scan/scan-pages-list';
 import { useToast } from '@/components/ui/toast-provider';
 import { uploadDocument } from '@/lib/api/documents';
 import { tapHaptic } from '@/lib/haptic';
@@ -13,6 +14,9 @@ import {
   cropAndEncodeJpeg,
   loadImageElement,
   type CropRect,
+  type LoadedScanImage,
+  type ScanEnhance,
+  type ScanImageSource,
 } from '@/lib/scan/image';
 
 export type ScanPage = {
@@ -30,9 +34,7 @@ type ScanSessionProps = {
   onDone?: () => void;
 };
 
-type PendingCrop = {
-  image: HTMLImageElement;
-};
+type PendingCrop = LoadedScanImage;
 
 function defaultScanTitle(): string {
   return `Scan ${new Date().toISOString().slice(0, 10)}`;
@@ -79,7 +81,32 @@ export function ScanSession({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [proposedId, setProposedId] = useState<string | null>(null);
-  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const pendingRef = useRef<PendingCrop | null>(null);
+  const pagesRef = useRef<ScanPage[]>([]);
+
+  useEffect(() => {
+    pendingRef.current = pending;
+  }, [pending]);
+
+  useEffect(() => {
+    pagesRef.current = pages;
+  }, [pages]);
+
+  useEffect(() => {
+    return () => {
+      pendingRef.current?.revoke();
+      for (const page of pagesRef.current) {
+        URL.revokeObjectURL(page.previewUrl);
+      }
+    };
+  }, []);
+
+  function clearPending() {
+    setPending((prev) => {
+      prev?.revoke();
+      return null;
+    });
+  }
 
   async function onPick(fileList: FileList | null) {
     const file = fileList?.[0];
@@ -87,8 +114,12 @@ export function ScanSession({
     setError(null);
     setBusy(true);
     try {
-      const image = await loadImageElement(file);
-      setPending({ image });
+      setPending((prev) => {
+        prev?.revoke();
+        return null;
+      });
+      const loaded = await loadImageElement(file);
+      setPending(loaded);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Lecture impossible.');
     } finally {
@@ -98,14 +129,20 @@ export function ScanSession({
     }
   }
 
-  async function confirmCrop(crop: CropRect) {
+  async function confirmCrop(
+    crop: CropRect,
+    enhance: ScanEnhance,
+    source: ScanImageSource,
+  ) {
     if (!pending) return;
+    const current = pending;
     setBusy(true);
     setError(null);
     try {
-      const jpeg = await cropAndEncodeJpeg(pending.image, crop);
+      const jpeg = await cropAndEncodeJpeg(source, crop, { enhance });
       const previewUrl = URL.createObjectURL(jpeg);
       setPages((prev) => [...prev, { id: newId(), previewUrl, jpeg }]);
+      current.revoke();
       setPending(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Recadrage impossible.');
@@ -179,8 +216,10 @@ export function ScanSession({
     return (
       <ScanCrop
         image={pending.image}
-        onCancel={() => setPending(null)}
-        onConfirm={(crop) => void confirmCrop(crop)}
+        onCancel={clearPending}
+        onConfirm={(crop, enhance, source) =>
+          void confirmCrop(crop, enhance, source)
+        }
       />
     );
   }
@@ -248,46 +287,7 @@ export function ScanSession({
           Aucune page pour l’instant. Prenez une photo ou choisissez une image.
         </div>
       ) : (
-        <ul className="flex flex-col gap-3">
-          {pages.map((page, index) => (
-            <li
-              key={page.id}
-              draggable
-              onDragStart={() => setDragIndex(index)}
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={() => {
-                if (dragIndex !== null) movePage(dragIndex, index);
-                setDragIndex(null);
-              }}
-              className="flex items-center gap-3 rounded-2xl border border-[var(--border-default)] bg-[var(--background-elevated)] p-3"
-            >
-              <span
-                className="text-[var(--text-tertiary)]"
-                aria-hidden
-                title="Glisser pour réordonner"
-              >
-                <GripVertical className="h-4 w-4" strokeWidth={1.75} />
-              </span>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={page.previewUrl}
-                alt={`Page ${index + 1}`}
-                className="h-16 w-12 shrink-0 rounded-md object-cover"
-              />
-              <span className="flex-1 text-sm font-medium text-[var(--text-primary)]">
-                Page {index + 1}
-              </span>
-              <button
-                type="button"
-                aria-label={`Supprimer la page ${index + 1}`}
-                onClick={() => removePage(page.id)}
-                className="flex h-10 w-10 items-center justify-center rounded-lg text-[var(--status-error)] hover:bg-[var(--status-error-subtle)]"
-              >
-                <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-              </button>
-            </li>
-          ))}
-        </ul>
+        <ScanPagesList pages={pages} onMove={movePage} onRemove={removePage} />
       )}
 
       {pages.length > 0 ? (
