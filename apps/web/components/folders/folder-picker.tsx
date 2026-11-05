@@ -78,9 +78,7 @@ export function FolderPicker({
 
   useEffect(() => {
     if (value === browseIdRef.current) return;
-    setSlideDir(
-      inferFolderNavDirection(folders, browseIdRef.current, value),
-    );
+    setSlideDir(inferFolderNavDirection(folders, browseIdRef.current, value));
     setBrowseId(value);
   }, [value, folders]);
 
@@ -106,9 +104,7 @@ export function FolderPicker({
     () => (browseId ? buildFolderAncestors(folders, browseId) : []),
     [folders, browseId],
   );
-  const browseFolder = browseId
-    ? folders.find((f) => f.id === browseId)
-    : null;
+  const browseFolder = browseId ? folders.find((f) => f.id === browseId) : null;
 
   const children = useMemo(() => {
     return listChildFolders(folders, browseId).filter(
@@ -124,8 +120,7 @@ export function FolderPicker({
   const placeLabel = documentLocationLabel(folders, browseId);
   const isCurrentPlace =
     markCurrent &&
-    (currentId === browseId ||
-      (currentId == null && browseId == null));
+    (currentId === browseId || (currentId == null && browseId == null));
 
   function goTo(folderId: string | null, direction?: SlideDir) {
     if (folderId != null && blockedIds?.has(folderId)) return;

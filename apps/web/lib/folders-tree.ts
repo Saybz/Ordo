@@ -156,11 +156,7 @@ export function searchFolders(
 }
 
 function foldFolderQuery(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .trim();
+  return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
 }
 
 /** Profondeur dans l’arbre (racine = 0). */

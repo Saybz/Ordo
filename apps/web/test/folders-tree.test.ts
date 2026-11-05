@@ -80,7 +80,10 @@ describe('searchFolders', () => {
       ['imp'],
     );
     assert.deepEqual(
-      searchFolders(folders, 'A / B').map((h) => ({ id: h.id, label: h.label })),
+      searchFolders(folders, 'A / B').map((h) => ({
+        id: h.id,
+        label: h.label,
+      })),
       [
         { id: 'b', label: 'A / B' },
         { id: 'c', label: 'A / B / C' },
