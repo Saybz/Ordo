@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Camera, ImagePlus, Upload } from 'lucide-react';
 import { ImportRangementDialog } from '@/components/documents/import-rangement-dialog';
@@ -14,6 +14,7 @@ import {
   cropAndEncodeJpeg,
   loadImageElement,
   type CropRect,
+  type LoadedScanImage,
   type ScanEnhance,
 } from '@/lib/scan/image';
 
@@ -32,9 +33,7 @@ type ScanSessionProps = {
   onDone?: () => void;
 };
 
-type PendingCrop = {
-  image: HTMLImageElement;
-};
+type PendingCrop = LoadedScanImage;
 
 function defaultScanTitle(): string {
   return `Scan ${new Date().toISOString().slice(0, 10)}`;
@@ -81,6 +80,32 @@ export function ScanSession({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [proposedId, setProposedId] = useState<string | null>(null);
+  const pendingRef = useRef<PendingCrop | null>(null);
+  const pagesRef = useRef<ScanPage[]>([]);
+
+  useEffect(() => {
+    pendingRef.current = pending;
+  }, [pending]);
+
+  useEffect(() => {
+    pagesRef.current = pages;
+  }, [pages]);
+
+  useEffect(() => {
+    return () => {
+      pendingRef.current?.revoke();
+      for (const page of pagesRef.current) {
+        URL.revokeObjectURL(page.previewUrl);
+      }
+    };
+  }, []);
+
+  function clearPending() {
+    setPending((prev) => {
+      prev?.revoke();
+      return null;
+    });
+  }
 
   async function onPick(fileList: FileList | null) {
     const file = fileList?.[0];
@@ -88,8 +113,12 @@ export function ScanSession({
     setError(null);
     setBusy(true);
     try {
-      const image = await loadImageElement(file);
-      setPending({ image });
+      setPending((prev) => {
+        prev?.revoke();
+        return null;
+      });
+      const loaded = await loadImageElement(file);
+      setPending(loaded);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Lecture impossible.');
     } finally {
@@ -101,12 +130,14 @@ export function ScanSession({
 
   async function confirmCrop(crop: CropRect, enhance: ScanEnhance) {
     if (!pending) return;
+    const current = pending;
     setBusy(true);
     setError(null);
     try {
-      const jpeg = await cropAndEncodeJpeg(pending.image, crop, { enhance });
+      const jpeg = await cropAndEncodeJpeg(current.image, crop, { enhance });
       const previewUrl = URL.createObjectURL(jpeg);
       setPages((prev) => [...prev, { id: newId(), previewUrl, jpeg }]);
+      current.revoke();
       setPending(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Recadrage impossible.');
@@ -180,7 +211,7 @@ export function ScanSession({
     return (
       <ScanCrop
         image={pending.image}
-        onCancel={() => setPending(null)}
+        onCancel={clearPending}
         onConfirm={(crop, enhance) => void confirmCrop(crop, enhance)}
       />
     );
