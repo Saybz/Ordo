@@ -129,11 +129,20 @@ export function ScanCrop({ image, onConfirm, onCancel }: ScanCropProps) {
     const host = hostRef.current;
     if (!host) return;
 
+    /** Marge pour les poignées (h-11) qui dépassent du cadre. */
+    const inset = 28;
+
     function measure() {
       const el = hostRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
-      setFrameSize(fitContainSize(rect.width, rect.height, aspect));
+      setFrameSize(
+        fitContainSize(
+          Math.max(0, rect.width - inset * 2),
+          Math.max(0, rect.height - inset * 2),
+          aspect,
+        ),
+      );
     }
 
     measure();
@@ -243,7 +252,7 @@ export function ScanCrop({ image, onConfirm, onCancel }: ScanCropProps) {
 
       <div
         ref={hostRef}
-        className="flex min-h-0 flex-1 items-center justify-center bg-[var(--background-subtle)] px-3 py-3 md:px-8 md:py-5"
+        className="flex min-h-0 flex-1 items-center justify-center bg-[var(--background-subtle)] px-5 py-5 md:px-10 md:py-8"
         aria-busy={dragging || undefined}
       >
         {showFrame ? (
