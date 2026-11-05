@@ -66,10 +66,10 @@ export function Modal({ open, title, onClose, children }: ModalProps) {
     >
       <div
         role="document"
-        className="ordo-modal-panel flex w-full max-w-[28rem] flex-col rounded-3xl border border-[var(--border-default)] bg-[var(--background-elevated)] shadow-lg"
+        className="ordo-modal-panel flex max-h-[calc(100dvh-2rem)] w-full max-w-[28rem] flex-col overflow-hidden rounded-3xl border border-[var(--border-default)] bg-[var(--background-elevated)] shadow-lg"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-3 border-b border-[var(--border-default)] px-6 py-4">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[var(--border-default)] px-5 py-4 sm:px-6">
           <h2
             id={titleId}
             tabIndex={-1}
@@ -88,7 +88,9 @@ export function Modal({ open, title, onClose, children }: ModalProps) {
             </span>
           </button>
         </div>
-        <div className="px-6 py-4">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6">
+          {children}
+        </div>
       </div>
     </dialog>,
     document.body,

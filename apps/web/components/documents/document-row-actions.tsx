@@ -16,22 +16,18 @@ import type { DocumentSummary, FolderSummary } from '@ordo/shared-types';
 import { AddToDemarchePicker } from '@/components/demarches/add-to-demarche-picker';
 import { ComparePicker } from '@/components/documents/compare-picker';
 import { DeleteDocumentDialog } from '@/components/documents/delete-document-dialog';
+import { FolderPicker } from '@/components/folders/folder-picker';
 import { Modal } from '@/components/ui/modal';
 import { RowMenu } from '@/components/ui/row-menu';
 import { useToast } from '@/components/ui/toast-provider';
 import { copyDocument, updateDocument } from '@/lib/api/documents';
 import { createFolder } from '@/lib/api/folders';
-import { buildFolderPathOptions } from '@/lib/folders-tree';
+import { documentLocationLabel } from '@/lib/folders-tree';
 import { tapHaptic } from '@/lib/haptic';
 
 type Mode = 'move' | 'copy';
 
-const ROOT_VALUE = '';
-
 const menuIconClass = 'h-4 w-4 shrink-0';
-
-const inputClass =
-  'w-full rounded-xl border border-[var(--border-default)] bg-[var(--background-subtle)] px-4 py-2.5 text-sm outline-none focus:border-[var(--text-brand)]';
 
 const btnPrimary =
   'rounded-xl bg-[var(--action-primary)] px-4 py-2.5 text-sm font-medium text-[var(--text-on-brand)] hover:bg-[var(--action-primary-hover)] disabled:opacity-60';
@@ -47,13 +43,13 @@ const copy: Record<
     title: 'Déplacer le document',
     submit: 'Déplacer',
     pending: 'Déplacement…',
-    hint: 'Le document quitte son emplacement actuel.',
+    hint: 'La destination est le dossier affiché. Entrez dans un sous-dossier pour aller plus loin.',
   },
   copy: {
     title: 'Copier le document',
     submit: 'Copier',
     pending: 'Copie…',
-    hint: 'Crée un document distinct, sans favori ni alertes. L’original ne change pas.',
+    hint: 'Copie distincte (sans favori ni alertes) vers le dossier affiché. L’original ne change pas.',
   },
 };
 
@@ -249,38 +245,26 @@ export function DocumentLocationDialog({
   const toast = useToast();
   const [created, setCreated] = useState<FolderSummary[]>([]);
   const known = useMemo(() => [...folders, ...created], [folders, created]);
-  const options = useMemo(() => buildFolderPathOptions(known), [known]);
-  const [target, setTarget] = useState<string>(doc.folderId ?? ROOT_VALUE);
+  const [target, setTarget] = useState<string | null>(doc.folderId);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const [creating, setCreating] = useState(false);
-  const [newName, setNewName] = useState('');
-  const [newParent, setNewParent] = useState(ROOT_VALUE);
   const labels = copy[mode];
-  const current = doc.folderId ?? ROOT_VALUE;
   const submit = submitLabel ?? labels.submit;
   const pendingText = pendingLabel ?? labels.pending;
   const hintText = hint ?? labels.hint;
-  const samePlace = mode === 'move' && target === current;
+  const samePlace = mode === 'move' && target === doc.folderId;
 
-  async function handleCreate() {
-    const name = newName.trim();
-    if (!name) return;
+  async function handleCreateFolder(name: string, parentId: string | null) {
     setPending(true);
     setError(null);
     try {
-      const folder = await createFolder({
-        name,
-        parentId: newParent === ROOT_VALUE ? null : newParent,
-      });
+      const folder = await createFolder({ name, parentId });
       setCreated((prev) => [...prev, folder]);
       setTarget(folder.id);
-      setCreating(false);
-      setNewName('');
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Impossible de créer le dossier',
-      );
+      throw err instanceof Error
+        ? err
+        : new Error('Impossible de créer le dossier');
     } finally {
       setPending(false);
     }
@@ -288,8 +272,7 @@ export function DocumentLocationDialog({
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    const folderId = target === ROOT_VALUE ? null : target;
-    if (mode === 'move' && target === current) {
+    if (mode === 'move' && target === doc.folderId) {
       onClose();
       return;
     }
@@ -297,15 +280,11 @@ export function DocumentLocationDialog({
     setError(null);
     try {
       if (mode === 'move') {
-        await updateDocument(doc.id, { folderId });
+        await updateDocument(doc.id, { folderId: target });
       } else {
-        await copyDocument(doc.id, { folderId });
+        await copyDocument(doc.id, { folderId: target });
       }
-      const place =
-        target === ROOT_VALUE
-          ? 'Mes documents'
-          : (options.find((option) => option.id === target)?.label ??
-            'ce dossier');
+      const place = documentLocationLabel(known, target);
       tapHaptic();
       onPlaced?.(place);
       toast({
@@ -328,91 +307,22 @@ export function DocumentLocationDialog({
       <p className="truncate text-sm font-medium text-[var(--text-primary)]">
         {doc.title}
       </p>
-      <label className="block text-sm text-[var(--text-secondary)]">
-        Vers
-        <select
-          className={`${inputClass} mt-1.5`}
-          value={target}
-          onChange={(e) => setTarget(e.target.value)}
-          autoFocus
-        >
-          <option value={ROOT_VALUE}>
-            Mes documents (racine)
-            {markCurrent && mode === 'move' && current === ROOT_VALUE
-              ? ' — actuel'
-              : ''}
-          </option>
-          {options.map((o) => (
-            <option key={o.id} value={o.id}>
-              {o.label}
-              {markCurrent && mode === 'move' && current === o.id
-                ? ' — actuel'
-                : ''}
-            </option>
-          ))}
-        </select>
-      </label>
-      {creating ? (
-        <div className="space-y-2 rounded-xl border border-[var(--border-default)] p-3">
-          <label className="block text-sm text-[var(--text-secondary)]">
-            Nom du dossier
-            <input
-              className={`${inputClass} mt-1.5`}
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              maxLength={200}
-              autoFocus
-            />
-          </label>
-          <label className="block text-sm text-[var(--text-secondary)]">
-            Dans
-            <select
-              className={`${inputClass} mt-1.5`}
-              value={newParent}
-              onChange={(e) => setNewParent(e.target.value)}
-            >
-              <option value={ROOT_VALUE}>Mes documents (racine)</option>
-              {options.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              className={`${btnSecondary} cursor-pointer`}
-              onClick={() => setCreating(false)}
-            >
-              Annuler
-            </button>
-            <button
-              type="button"
-              className={`${btnPrimary} cursor-pointer`}
-              disabled={pending || newName.trim().length === 0}
-              onClick={() => void handleCreate()}
-            >
-              Créer
-            </button>
-          </div>
-        </div>
-      ) : (
-        <button
-          type="button"
-          className="cursor-pointer text-sm text-[var(--text-brand)]"
-          onClick={() => setCreating(true)}
-        >
-          Nouveau dossier
-        </button>
-      )}
+      <FolderPicker
+        folders={known}
+        value={target}
+        onChange={setTarget}
+        currentId={doc.folderId}
+        markCurrent={markCurrent && mode === 'move'}
+        onCreateFolder={handleCreateFolder}
+        createPending={pending}
+      />
       <p className="text-xs text-[var(--text-tertiary)]">{hintText}</p>
       {error ? (
         <p className="text-sm text-[var(--status-error)]" role="alert">
           {error}
         </p>
       ) : null}
-      <div className="flex justify-end gap-2 pt-2">
+      <div className="sticky bottom-0 -mx-5 flex justify-end gap-2 border-t border-[var(--border-default)] bg-[var(--background-elevated)] px-5 pt-3 pb-1 sm:-mx-6 sm:px-6">
         <button type="button" className={btnSecondary} onClick={onClose}>
           Annuler
         </button>

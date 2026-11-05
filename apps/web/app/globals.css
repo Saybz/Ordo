@@ -355,6 +355,8 @@ button:disabled {
   animation: ordoModalIn 220ms cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 
+/* FolderPicker : slide avant/arrière via Web Animations API (voir folder-picker.tsx). */
+
 /* —— Motion UI (courbe Ordo, 200–220 ms) —— */
 
 @keyframes ordoPageEnter {

@@ -139,6 +139,7 @@ Les phases sont définies dans [`phases.mjs`](./phases.mjs) (miroir Notion : une
 | [076-scan-crop-ux.md](./076-scan-crop-ux.md)                         | Scanner : pré-cadre, loupe, rotation 90°                                     | polish hors ticket                                     |
 | [077-propose-rangement-bilan.md](./077-propose-rangement-bilan.md)   | Mes documents : bilan après Proposer un dossier                              | polish hors ticket                                     |
 | [078-fiche-mobile-chrome.md](./078-fiche-mobile-chrome.md)           | Fiche Document : chrome mobile allégé (En bref replié)                       | polish hors ticket                                     |
+| [079-folder-picker.md](./079-folder-picker.md)                       | Sélecteur de dossier : recherche + parcours par niveaux                      | polish hors ticket                                     |
 
 ## Template
 
