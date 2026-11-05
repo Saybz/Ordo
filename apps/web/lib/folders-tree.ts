@@ -115,3 +115,70 @@ export function buildFolderPathOptions(
     }))
     .sort((a, b) => a.label.localeCompare(b.label, 'fr'));
 }
+
+/** Enfants directs d’un parent (null = racine), triés par nom. */
+export function listChildFolders(
+  folders: FolderSummary[],
+  parentId: string | null,
+): FolderSummary[] {
+  return folders
+    .filter((f) => f.parentId === parentId)
+    .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+}
+
+export type FolderSearchHit = {
+  id: string;
+  name: string;
+  /** Chemin complet « A / B / C ». */
+  label: string;
+};
+
+/** Recherche par nom ou chemin (sans accents, insensible à la casse). */
+export function searchFolders(
+  folders: FolderSummary[],
+  query: string,
+): FolderSearchHit[] {
+  const needle = foldFolderQuery(query);
+  if (!needle) return [];
+  return folders
+    .map((f) => {
+      const label = [...buildFolderAncestors(folders, f.id), f]
+        .map((x) => x.name)
+        .join(' / ');
+      return { id: f.id, name: f.name, label };
+    })
+    .filter(
+      (hit) =>
+        foldFolderQuery(hit.name).includes(needle) ||
+        foldFolderQuery(hit.label).includes(needle),
+    )
+    .sort((a, b) => a.label.localeCompare(b.label, 'fr'));
+}
+
+function foldFolderQuery(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .trim();
+}
+
+/** Profondeur dans l’arbre (racine = 0). */
+export function folderDepth(
+  folders: FolderSummary[],
+  folderId: string | null,
+): number {
+  if (folderId == null) return 0;
+  return buildFolderAncestors(folders, folderId).length + 1;
+}
+
+/** Sens du parcours pour une animation avant / arrière. */
+export function inferFolderNavDirection(
+  folders: FolderSummary[],
+  fromId: string | null,
+  toId: string | null,
+): 'forward' | 'back' {
+  return folderDepth(folders, toId) >= folderDepth(folders, fromId)
+    ? 'forward'
+    : 'back';
+}

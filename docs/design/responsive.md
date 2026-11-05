@@ -32,7 +32,7 @@ Seuils Tailwind par défaut, rien de personnalisé :
 
 - Les actions secondaires d’un en-tête (Renommer, Déplacer, Supprimer) passent dans un menu ⋮ (`RowMenu`) sous `md`.
 - Cibles tactiles : 40 px minimum en mobile (`h-10 w-10`), 32 px dès `md`.
-- Les fenêtres (`Modal`) font `min(100% - 2rem, 28rem)` de large : rien à adapter.
+- Les fenêtres (`Modal`) font `min(100% - 2rem, 28rem)` de large, `max-h` viewport − 2 rem, corps défilable : rien à adapter. Le sélecteur de dossier (`FolderPicker`) fixe la liste à `min(40vh, 16rem)` (hauteur stable vide ↔ plein) ; slide avant/arrière ~200 ms via Web Animations API (`prefers-reduced-motion` : coupe).
 
 ## Vérification (définition de « terminé »)
 
