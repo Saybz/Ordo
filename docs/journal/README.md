@@ -136,6 +136,7 @@ Les phases sont définies dans [`phases.mjs`](./phases.mjs) (miroir Notion : une
 | [073-scan-crop-desktop.md](./073-scan-crop-desktop.md)               | Scanner : recadrage desktop (aperçu + layout)                                | polish hors ticket                                     |
 | [074-scan-crop-portal.md](./074-scan-crop-portal.md)                 | Scanner : recadrage en portail viewport                                      | polish hors ticket                                     |
 | [075-scan-crop-desktop-chrome.md](./075-scan-crop-desktop-chrome.md) | Scanner : chrome desktop du recadrage                                        | polish hors ticket                                     |
+| [077-propose-rangement-bilan.md](./077-propose-rangement-bilan.md)   | Mes documents : bilan après Proposer un dossier                              | polish hors ticket                                     |
 
 ## Template
 

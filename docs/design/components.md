@@ -53,7 +53,7 @@ Référence visuelle : screenshots dans `screens/` + liens dans `figma.md`. Pas 
 - Pastille « À ranger » à côté de « Nouveau », dans les listes et les récents. Pas un statut de lecture.
 - Accueil : bloc « À ranger » (trois lignes, titre et chemin) seulement s’il y en a, lien **Voir tout** vers `/a-ranger`. Pas d’entrée de menu.
 - `/a-ranger` : le sous-titre est le chemin proposé. Vide : « Rien à ranger. »
-- Mes documents : **Proposer un dossier** (ou « pour N documents ») seulement s’il reste des prêts à la racine, avec Notice, sans proposition. Une proposition écartée n’y revient pas. Pendant l’attente : « Proposition en cours… ». Si le nombre ne baisse plus : « Ordo n’a pas pu proposer de dossier… ».
+- Mes documents : **Proposer un dossier** (ou « pour N documents ») seulement s’il reste des prêts à la racine, avec Notice, sans proposition. Une proposition écartée n’y revient pas. Pendant l’attente : « Proposition en cours… ». À la fin (tout traité ou nombre figé ~30 s) : fenêtre de **bilan** — rappel que rien n’est déplacé sans acceptation ; liste **Proposés** (titre → chemin, lien fiche) + CTA **Voir À ranger** ; liste **Sans proposition** avec **Ouvrir** par document (bouton principal si un seul échec). Après au moins une proposition, le filtre **À ranger** s’active pour faire apparaître les pastilles.
 
 ## Comparaison (#64, hors maquette)
 
