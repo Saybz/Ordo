@@ -134,6 +134,7 @@ Les phases sont définies dans [`phases.mjs`](./phases.mjs) (miroir Notion : une
 | [071-scan-crop-touch.md](./071-scan-crop-touch.md)                   | Scanner : recadrage plein écran + preset Document                            | polish hors ticket                                     |
 | [072-scan-pages-dnd.md](./072-scan-pages-dnd.md)                     | Scanner : réordonner les pages au tactile                                    | polish hors ticket                                     |
 | [073-scan-crop-desktop.md](./073-scan-crop-desktop.md)               | Scanner : recadrage desktop (aperçu + layout)                                | polish hors ticket                                     |
+| [074-scan-crop-portal.md](./074-scan-crop-portal.md)                 | Scanner : recadrage en portail viewport                                      | polish hors ticket                                     |
 
 ## Template
 

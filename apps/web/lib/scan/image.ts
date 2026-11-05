@@ -58,7 +58,13 @@ export function isProbablyHeic(file: File): boolean {
   return name.endsWith('.heic') || name.endsWith('.heif');
 }
 
-export async function loadImageElement(file: File): Promise<HTMLImageElement> {
+export type LoadedScanImage = {
+  image: HTMLImageElement;
+  /** À appeler quand l’image n’est plus utilisée (ferme le blob). */
+  revoke: () => void;
+};
+
+export async function loadImageElement(file: File): Promise<LoadedScanImage> {
   if (isProbablyHeic(file)) {
     throw new Error(
       'Le format HEIC n’est pas pris en charge. Dans Réglages iPhone → Appareil photo → Formats, choisissez « Le plus compatible », ou exportez en JPEG.',
@@ -66,7 +72,7 @@ export async function loadImageElement(file: File): Promise<HTMLImageElement> {
   }
   const url = URL.createObjectURL(file);
   try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const image = await new Promise<HTMLImageElement>((resolve, reject) => {
       const el = new Image();
       el.onload = () => resolve(el);
       el.onerror = () =>
@@ -77,9 +83,13 @@ export async function loadImageElement(file: File): Promise<HTMLImageElement> {
         );
       el.src = url;
     });
-    return img;
-  } finally {
+    return {
+      image,
+      revoke: () => URL.revokeObjectURL(url),
+    };
+  } catch (err) {
     URL.revokeObjectURL(url);
+    throw err;
   }
 }
 

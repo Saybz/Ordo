@@ -5,20 +5,20 @@ import {
   useEffect,
   useId,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
+import { createPortal } from 'react-dom';
 import {
   clampCrop,
   DOCUMENT_PREVIEW_FILTER,
   fitContainSize,
   fullCrop,
-  previewDataUrl,
   type CropRect,
   type ScanEnhance,
 } from '@/lib/scan/image';
+import { useIsClient } from '@/lib/use-is-client';
 
 type ScanCropProps = {
   image: HTMLImageElement;
@@ -104,10 +104,12 @@ function resizeFromOrigin(
 }
 
 /**
- * Recadrage plein écran : gestes verrouillés, cadre dimensionné en px
- * (évite le collapse flex+aspect-ratio desktop), aperçu JPEG réduit.
+ * Recadrage plein viewport via portail (`document.body`).
+ * Sans portail, `fixed` est piégé par `ordo-page-enter` (transform) :
+ * le conteneur collapse → aperçu vide + boutons empilés.
  */
 export function ScanCrop({ image, onConfirm, onCancel }: ScanCropProps) {
+  const mounted = useIsClient();
   const titleId = useId();
   const hostRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
@@ -116,7 +118,7 @@ export function ScanCrop({ image, onConfirm, onCancel }: ScanCropProps) {
   const [enhance, setEnhance] = useState<ScanEnhance>('document');
   const [dragging, setDragging] = useState(false);
   const [frameSize, setFrameSize] = useState({ width: 0, height: 0 });
-  const objectUrl = useMemo(() => previewDataUrl(image), [image]);
+  const previewSrc = image.currentSrc || image.src;
 
   const aspect =
     image.naturalWidth > 0 && image.naturalHeight > 0
@@ -205,14 +207,17 @@ export function ScanCrop({ image, onConfirm, onCancel }: ScanCropProps) {
     setDragging(true);
   }
 
-  const showFrame = frameSize.width > 1 && frameSize.height > 1 && objectUrl;
+  const showFrame =
+    frameSize.width > 1 && frameSize.height > 1 && Boolean(previewSrc);
 
-  return (
+  if (!mounted) return null;
+
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      className="fixed inset-0 z-[70] flex flex-col bg-[var(--background-default)] select-none touch-none overscroll-none"
+      className="fixed inset-0 z-[70] flex h-dvh w-screen flex-col bg-[var(--background-default)] select-none touch-none overscroll-none"
       style={{ WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }}
     >
       <header className="flex shrink-0 items-center gap-2 border-b border-[var(--border-default)] px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
@@ -253,7 +258,7 @@ export function ScanCrop({ image, onConfirm, onCancel }: ScanCropProps) {
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={objectUrl}
+                src={previewSrc}
                 alt="Page à recadrer"
                 draggable={false}
                 className="pointer-events-none absolute inset-0 h-full w-full object-fill select-none"
@@ -373,7 +378,8 @@ export function ScanCrop({ image, onConfirm, onCancel }: ScanCropProps) {
           Valider
         </button>
       </footer>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
