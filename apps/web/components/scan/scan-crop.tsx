@@ -346,22 +346,7 @@ export function ScanCrop({ image, onConfirm, onCancel }: ScanCropProps) {
 
       <footer className="shrink-0 border-t border-[var(--border-default)] bg-[var(--background-elevated)] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-6">
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-4">
-          <div
-            role="group"
-            aria-label="Rendu"
-            className="flex w-full rounded-full border border-[var(--border-default)] bg-[var(--background-default)] p-0.5 md:w-auto"
-          >
-            <EnhanceChip
-              active={enhance === 'none'}
-              onClick={() => setEnhance('none')}
-              label="Original"
-            />
-            <EnhanceChip
-              active={enhance === 'document'}
-              onClick={() => setEnhance('document')}
-              label="Document"
-            />
-          </div>
+          <EnhanceToggle value={enhance} onChange={setEnhance} />
 
           <div className="flex w-full gap-2 md:w-auto md:shrink-0">
             <button
@@ -412,27 +397,54 @@ function Handle({
   );
 }
 
-function EnhanceChip({
-  active,
-  label,
-  onClick,
+function EnhanceToggle({
+  value,
+  onChange,
 }: {
-  active: boolean;
-  label: string;
-  onClick: () => void;
+  value: ScanEnhance;
+  onChange: (next: ScanEnhance) => void;
 }) {
+  const documentActive = value === 'document';
+
   return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={`inline-flex h-9 flex-1 cursor-pointer items-center justify-center rounded-full px-4 text-sm font-medium transition-colors md:flex-none md:px-5 ${
-        active
-          ? 'bg-[var(--action-primary)] text-[var(--text-on-brand)]'
-          : 'bg-transparent text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]'
-      }`}
+    <div
+      role="group"
+      aria-label="Rendu"
+      className="relative isolate flex w-full rounded-full border border-[var(--border-default)] bg-[var(--background-default)] p-0.5 md:w-auto"
     >
-      {label}
-    </button>
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0.5 left-0.5 z-0 w-[calc(50%-2px)] rounded-full bg-[var(--action-primary)] shadow-sm transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none"
+        style={{
+          transform: documentActive
+            ? 'translateX(calc(100% + 2px))'
+            : 'translateX(0)',
+        }}
+      />
+      <button
+        type="button"
+        aria-pressed={value === 'none'}
+        onClick={() => onChange('none')}
+        className={`relative z-10 inline-flex h-9 flex-1 cursor-pointer items-center justify-center rounded-full px-4 text-sm font-medium transition-colors duration-200 motion-reduce:transition-none md:min-w-[5.5rem] md:flex-none md:px-5 ${
+          value === 'none'
+            ? 'text-[var(--text-on-brand)]'
+            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+        }`}
+      >
+        Original
+      </button>
+      <button
+        type="button"
+        aria-pressed={documentActive}
+        onClick={() => onChange('document')}
+        className={`relative z-10 inline-flex h-9 flex-1 cursor-pointer items-center justify-center rounded-full px-4 text-sm font-medium transition-colors duration-200 motion-reduce:transition-none md:min-w-[5.5rem] md:flex-none md:px-5 ${
+          documentActive
+            ? 'text-[var(--text-on-brand)]'
+            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+        }`}
+      >
+        Document
+      </button>
+    </div>
   );
 }
