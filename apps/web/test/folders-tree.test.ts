@@ -4,6 +4,10 @@ import {
   buildFolderAncestors,
   buildFolderPathOptions,
   collectDescendantIds,
+  folderDepth,
+  inferFolderNavDirection,
+  listChildFolders,
+  searchFolders,
 } from '../lib/folders-tree.ts';
 
 const folders = [
@@ -41,5 +45,61 @@ describe('buildFolderPathOptions', () => {
       { id: 'c', label: 'A / B / C' },
       { id: 'x', label: 'X' },
     ]);
+  });
+});
+
+describe('listChildFolders', () => {
+  it('returns direct children of a parent, sorted by name', () => {
+    assert.deepEqual(
+      listChildFolders(folders, null).map((f) => f.id),
+      ['a', 'x'],
+    );
+    assert.deepEqual(
+      listChildFolders(folders, 'a').map((f) => f.id),
+      ['b'],
+    );
+    assert.deepEqual(listChildFolders(folders, 'c'), []);
+  });
+});
+
+describe('searchFolders', () => {
+  it('matches name or path without accents', () => {
+    assert.deepEqual(
+      searchFolders(
+        [
+          ...folders,
+          {
+            id: 'imp',
+            name: 'Impôts',
+            parentId: null,
+            updatedAt: '2026-10-09T10:00:00.000Z',
+          },
+        ],
+        'impots',
+      ).map((h) => h.id),
+      ['imp'],
+    );
+    assert.deepEqual(
+      searchFolders(folders, 'A / B').map((h) => ({
+        id: h.id,
+        label: h.label,
+      })),
+      [
+        { id: 'b', label: 'A / B' },
+        { id: 'c', label: 'A / B / C' },
+      ],
+    );
+    assert.deepEqual(searchFolders(folders, '   '), []);
+  });
+});
+
+describe('inferFolderNavDirection', () => {
+  it('goes forward into a deeper folder and back toward the root', () => {
+    assert.equal(folderDepth(folders, null), 0);
+    assert.equal(folderDepth(folders, 'c'), 3);
+    assert.equal(inferFolderNavDirection(folders, null, 'a'), 'forward');
+    assert.equal(inferFolderNavDirection(folders, 'a', 'c'), 'forward');
+    assert.equal(inferFolderNavDirection(folders, 'c', 'a'), 'back');
+    assert.equal(inferFolderNavDirection(folders, 'a', null), 'back');
   });
 });

@@ -2,11 +2,9 @@
 
 import { useState, type FormEvent } from 'react';
 import type { FolderSummary } from '@ordo/shared-types';
+import { FolderPicker } from '@/components/folders/folder-picker';
 import { Modal } from '@/components/ui/modal';
-import {
-  buildFolderPathOptions,
-  collectDescendantIds,
-} from '@/lib/folders-tree';
+import { collectDescendantIds } from '@/lib/folders-tree';
 import { warnHaptic } from '@/lib/haptic';
 
 const inputClass =
@@ -114,13 +112,11 @@ function MoveFolderDialogBody({
   const [pending, setPending] = useState(false);
 
   const blocked = collectDescendantIds(allFolders, folderId);
-  const targets = buildFolderPathOptions(allFolders).filter(
-    (o) => !blocked.has(o.id),
-  );
+  const samePlace = parentId === currentParentId;
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (parentId === currentParentId) {
+    if (samePlace) {
       onClose();
       return;
     }
@@ -139,33 +135,32 @@ function MoveFolderDialogBody({
   return (
     <Modal open title="Déplacer le dossier" onClose={onClose}>
       <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
-        <label className="block text-sm text-[var(--text-secondary)]">
-          Emplacement
-          <select
-            className={`${inputClass} mt-1.5`}
-            value={parentId ?? ''}
-            onChange={(e) =>
-              setParentId(e.target.value === '' ? null : e.target.value)
-            }
-          >
-            <option value="">Mes documents (racine)</option>
-            {targets.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <p className="text-sm text-[var(--text-secondary)]">
+          Choisissez le dossier parent. Vous ne pouvez pas le déplacer dans
+          lui-même ni dans un de ses sous-dossiers.
+        </p>
+        <FolderPicker
+          folders={allFolders}
+          value={parentId}
+          onChange={setParentId}
+          blockedIds={blocked}
+          currentId={currentParentId}
+          markCurrent
+        />
         {error ? (
           <p className="text-sm text-[var(--status-error)]" role="alert">
             {error}
           </p>
         ) : null}
-        <div className="flex justify-end gap-2 pt-2">
+        <div className="sticky bottom-0 -mx-5 flex justify-end gap-2 border-t border-[var(--border-default)] bg-[var(--background-elevated)] px-5 pt-3 pb-1 sm:-mx-6 sm:px-6">
           <button type="button" className={btnSecondary} onClick={onClose}>
             Annuler
           </button>
-          <button type="submit" className={btnPrimary} disabled={pending}>
+          <button
+            type="submit"
+            className={btnPrimary}
+            disabled={pending || samePlace}
+          >
             {pending ? 'Déplacement…' : 'Déplacer'}
           </button>
         </div>
