@@ -1,13 +1,6 @@
 'use client';
 
-import {
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChevronRight, Folder, Search } from 'lucide-react';
 import type { FolderSummary } from '@ordo/shared-types';
 import {
@@ -65,22 +58,21 @@ export function FolderPicker({
 }: FolderPickerProps) {
   const listId = useId();
   const searchId = useId();
-  const [browseId, setBrowseId] = useState<string | null>(value);
+  const browseId = value;
   const [query, setQuery] = useState('');
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState('');
   const [createError, setCreateError] = useState<string | null>(null);
   /** null = premier rendu, pas d’animation. */
   const [slideDir, setSlideDir] = useState<SlideDir | null>(null);
+  const [prevValue, setPrevValue] = useState(value);
   const listRef = useRef<HTMLUListElement>(null);
-  const browseIdRef = useRef(browseId);
-  browseIdRef.current = browseId;
 
-  useEffect(() => {
-    if (value === browseIdRef.current) return;
-    setSlideDir(inferFolderNavDirection(folders, browseIdRef.current, value));
-    setBrowseId(value);
-  }, [value, folders]);
+  // Ajuste le sens du slide quand `value` change (goTo ou création) — pattern React props→state.
+  if (value !== prevValue) {
+    setPrevValue(value);
+    setSlideDir(inferFolderNavDirection(folders, prevValue, value));
+  }
 
   const searching = query.trim().length >= 1;
 
@@ -100,6 +92,7 @@ export function FolderPicker({
       { duration: SLIDE_MS, easing: SLIDE_EASE, fill: 'both' },
     );
   }, [browseId, slideDir, searching]);
+
   const ancestors = useMemo(
     () => (browseId ? buildFolderAncestors(folders, browseId) : []),
     [folders, browseId],
@@ -122,17 +115,12 @@ export function FolderPicker({
     markCurrent &&
     (currentId === browseId || (currentId == null && browseId == null));
 
-  function goTo(folderId: string | null, direction?: SlideDir) {
+  function goTo(folderId: string | null) {
     if (folderId != null && blockedIds?.has(folderId)) return;
-    if (folderId === browseIdRef.current) {
+    if (folderId === browseId) {
       setQuery('');
       return;
     }
-    setSlideDir(
-      direction ??
-        inferFolderNavDirection(folders, browseIdRef.current, folderId),
-    );
-    setBrowseId(folderId);
     onChange(folderId);
     setQuery('');
     setCreating(false);
@@ -196,7 +184,7 @@ export function FolderPicker({
             <li>
               <button
                 type="button"
-                onClick={() => goTo(null, 'back')}
+                onClick={() => goTo(null)}
                 className={`cursor-pointer rounded px-1 py-0.5 hover:bg-[var(--background-subtle)] hover:text-[var(--text-brand)] ${
                   browseId == null
                     ? 'font-medium text-[var(--text-primary)]'
@@ -211,7 +199,7 @@ export function FolderPicker({
                 <span aria-hidden>/</span>
                 <button
                   type="button"
-                  onClick={() => goTo(folder.id, 'back')}
+                  onClick={() => goTo(folder.id)}
                   className="cursor-pointer truncate rounded px-1 py-0.5 hover:bg-[var(--background-subtle)] hover:text-[var(--text-brand)]"
                 >
                   {folder.name}
@@ -279,7 +267,7 @@ export function FolderPicker({
                     >
                       <button
                         type="button"
-                        onClick={() => goTo(hit.id, 'forward')}
+                        onClick={() => goTo(hit.id)}
                         className="flex min-h-11 w-full cursor-pointer items-start gap-2 px-3 py-3 text-left hover:bg-[var(--background-subtle)]"
                       >
                         <Folder
@@ -323,7 +311,7 @@ export function FolderPicker({
                   >
                     <button
                       type="button"
-                      onClick={() => goTo(folder.id, 'forward')}
+                      onClick={() => goTo(folder.id)}
                       className="flex min-h-11 w-full cursor-pointer items-center gap-2 px-3 py-3 text-left hover:bg-[var(--background-subtle)]"
                     >
                       <Folder
