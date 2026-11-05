@@ -220,163 +220,167 @@ export function ScanCrop({ image, onConfirm, onCancel }: ScanCropProps) {
       className="fixed inset-0 z-[70] flex h-dvh w-screen flex-col bg-[var(--background-default)] select-none touch-none overscroll-none"
       style={{ WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }}
     >
-      <header className="flex shrink-0 items-center gap-2 border-b border-[var(--border-default)] px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-        <h2
-          id={titleId}
-          className="min-w-0 flex-1 text-sm font-semibold text-[var(--text-primary)]"
-        >
-          Recadrer
-        </h2>
+      <header className="flex shrink-0 items-center gap-3 border-b border-[var(--border-default)] px-4 py-2.5 pt-[max(0.65rem,env(safe-area-inset-top))] md:px-6">
+        <div className="min-w-0 flex-1">
+          <h2
+            id={titleId}
+            className="text-sm font-semibold text-[var(--text-primary)] md:text-base"
+          >
+            Recadrer
+          </h2>
+          <p className="mt-0.5 text-xs text-[var(--text-secondary)] md:text-sm">
+            Glissez les coins ou les bords pour ajuster le cadre.
+          </p>
+        </div>
         <button
           type="button"
           onClick={onCancel}
-          className="inline-flex h-10 cursor-pointer items-center rounded-xl px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]"
+          className="inline-flex h-10 shrink-0 cursor-pointer items-center rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3.5 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]"
         >
           Annuler
         </button>
       </header>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-3 px-4 py-3">
-        <p className="shrink-0 text-xs text-[var(--text-tertiary)]">
-          Glissez les coins ou les bords. La page ne défile plus pendant
-          l’ajustement.
-        </p>
-
-        <div
-          ref={hostRef}
-          className="flex min-h-0 flex-1 items-center justify-center"
-          aria-busy={dragging || undefined}
-        >
-          {showFrame ? (
-            <div
-              ref={frameRef}
-              className="relative touch-none overflow-hidden rounded-2xl bg-black/80 select-none"
+      <div
+        ref={hostRef}
+        className="flex min-h-0 flex-1 items-center justify-center bg-[var(--background-subtle)] px-3 py-3 md:px-8 md:py-5"
+        aria-busy={dragging || undefined}
+      >
+        {showFrame ? (
+          <div
+            ref={frameRef}
+            className="relative touch-none overflow-hidden rounded-xl bg-black/80 shadow-sm select-none md:rounded-2xl"
+            style={{
+              width: frameSize.width,
+              height: frameSize.height,
+            }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={previewSrc}
+              alt="Page à recadrer"
+              draggable={false}
+              className="pointer-events-none absolute inset-0 h-full w-full object-fill select-none"
               style={{
-                width: frameSize.width,
-                height: frameSize.height,
+                filter:
+                  enhance === 'document' ? DOCUMENT_PREVIEW_FILTER : undefined,
+              }}
+            />
+            <div
+              className="absolute cursor-move border-2 border-[var(--action-primary)] bg-[var(--action-primary)]/15"
+              style={{
+                left: `${crop.x * 100}%`,
+                top: `${crop.y * 100}%`,
+                width: `${crop.w * 100}%`,
+                height: `${crop.h * 100}%`,
+                touchAction: 'none',
+              }}
+              onPointerDown={(e) => {
+                const { fx, fy } = clientToFrac(e.clientX, e.clientY);
+                beginDrag(e, {
+                  kind: 'move',
+                  startX: fx,
+                  startY: fy,
+                  origin: crop,
+                });
               }}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={previewSrc}
-                alt="Page à recadrer"
-                draggable={false}
-                className="pointer-events-none absolute inset-0 h-full w-full object-fill select-none"
-                style={{
-                  filter:
-                    enhance === 'document'
-                      ? DOCUMENT_PREVIEW_FILTER
-                      : undefined,
-                }}
-              />
-              <div
-                className="absolute cursor-move border-2 border-[var(--action-primary)] bg-[var(--action-primary)]/15"
-                style={{
-                  left: `${crop.x * 100}%`,
-                  top: `${crop.y * 100}%`,
-                  width: `${crop.w * 100}%`,
-                  height: `${crop.h * 100}%`,
-                  touchAction: 'none',
-                }}
-                onPointerDown={(e) => {
-                  const { fx, fy } = clientToFrac(e.clientX, e.clientY);
-                  beginDrag(e, {
-                    kind: 'move',
-                    startX: fx,
-                    startY: fy,
-                    origin: crop,
-                  });
-                }}
-              >
-                {(['nw', 'ne', 'sw', 'se'] as const).map((corner) => (
-                  <Handle
-                    key={corner}
-                    label={`Coin ${corner}`}
-                    className={
-                      corner.includes('w')
-                        ? corner.includes('n')
-                          ? 'left-0 top-0 -translate-x-1/2 -translate-y-1/2 cursor-nwse-resize'
-                          : 'bottom-0 left-0 -translate-x-1/2 translate-y-1/2 cursor-nesw-resize'
-                        : corner.includes('n')
-                          ? 'right-0 top-0 translate-x-1/2 -translate-y-1/2 cursor-nesw-resize'
-                          : 'bottom-0 right-0 translate-x-1/2 translate-y-1/2 cursor-nwse-resize'
-                    }
-                    onPointerDown={(e) => {
-                      const { fx, fy } = clientToFrac(e.clientX, e.clientY);
-                      beginDrag(e, {
-                        kind: 'corner',
-                        corner,
-                        startX: fx,
-                        startY: fy,
-                        origin: crop,
-                      });
-                    }}
-                  />
-                ))}
-                {(['n', 'e', 's', 'w'] as const).map((edge) => (
-                  <Handle
-                    key={edge}
-                    label={`Bord ${edge}`}
-                    className={
-                      edge === 'n'
-                        ? 'left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 cursor-ns-resize'
-                        : edge === 's'
-                          ? 'bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 cursor-ns-resize'
-                          : edge === 'w'
-                            ? 'left-0 top-1/2 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize'
-                            : 'right-0 top-1/2 translate-x-1/2 -translate-y-1/2 cursor-ew-resize'
-                    }
-                    onPointerDown={(e) => {
-                      const { fx, fy } = clientToFrac(e.clientX, e.clientY);
-                      beginDrag(e, {
-                        kind: 'edge',
-                        edge,
-                        startX: fx,
-                        startY: fy,
-                        origin: crop,
-                      });
-                    }}
-                  />
-                ))}
-              </div>
+              {(['nw', 'ne', 'sw', 'se'] as const).map((corner) => (
+                <Handle
+                  key={corner}
+                  label={`Coin ${corner}`}
+                  className={
+                    corner.includes('w')
+                      ? corner.includes('n')
+                        ? 'left-0 top-0 -translate-x-1/2 -translate-y-1/2 cursor-nwse-resize'
+                        : 'bottom-0 left-0 -translate-x-1/2 translate-y-1/2 cursor-nesw-resize'
+                      : corner.includes('n')
+                        ? 'right-0 top-0 translate-x-1/2 -translate-y-1/2 cursor-nesw-resize'
+                        : 'bottom-0 right-0 translate-x-1/2 translate-y-1/2 cursor-nwse-resize'
+                  }
+                  onPointerDown={(e) => {
+                    const { fx, fy } = clientToFrac(e.clientX, e.clientY);
+                    beginDrag(e, {
+                      kind: 'corner',
+                      corner,
+                      startX: fx,
+                      startY: fy,
+                      origin: crop,
+                    });
+                  }}
+                />
+              ))}
+              {(['n', 'e', 's', 'w'] as const).map((edge) => (
+                <Handle
+                  key={edge}
+                  label={`Bord ${edge}`}
+                  className={
+                    edge === 'n'
+                      ? 'left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 cursor-ns-resize'
+                      : edge === 's'
+                        ? 'bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 cursor-ns-resize'
+                        : edge === 'w'
+                          ? 'left-0 top-1/2 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize'
+                          : 'right-0 top-1/2 translate-x-1/2 -translate-y-1/2 cursor-ew-resize'
+                  }
+                  onPointerDown={(e) => {
+                    const { fx, fy } = clientToFrac(e.clientX, e.clientY);
+                    beginDrag(e, {
+                      kind: 'edge',
+                      edge,
+                      startX: fx,
+                      startY: fy,
+                      origin: crop,
+                    });
+                  }}
+                />
+              ))}
             </div>
-          ) : (
-            <p className="text-sm text-[var(--text-tertiary)]">
-              Préparation de l’aperçu…
-            </p>
-          )}
-        </div>
-
-        <div role="group" aria-label="Rendu" className="flex shrink-0 gap-2">
-          <EnhanceChip
-            active={enhance === 'none'}
-            onClick={() => setEnhance('none')}
-            label="Original"
-          />
-          <EnhanceChip
-            active={enhance === 'document'}
-            onClick={() => setEnhance('document')}
-            label="Document"
-          />
-        </div>
+          </div>
+        ) : (
+          <p className="text-sm text-[var(--text-secondary)]">
+            Préparation de l’aperçu…
+          </p>
+        )}
       </div>
 
-      <footer className="flex shrink-0 gap-2 border-t border-[var(--border-default)] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <button
-          type="button"
-          onClick={() => setCrop(fullCrop())}
-          className="inline-flex h-11 min-w-0 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]"
-        >
-          Tout garder
-        </button>
-        <button
-          type="button"
-          disabled={!showFrame}
-          onClick={() => onConfirm(clampCrop(crop), enhance)}
-          className="inline-flex h-11 min-w-0 flex-[1.4] cursor-pointer items-center justify-center whitespace-nowrap rounded-xl bg-[var(--action-primary)] px-3 text-sm font-medium text-[var(--text-on-brand)] hover:bg-[var(--action-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          Valider
-        </button>
+      <footer className="shrink-0 border-t border-[var(--border-default)] bg-[var(--background-elevated)] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-6">
+        <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-4">
+          <div
+            role="group"
+            aria-label="Rendu"
+            className="flex w-full rounded-full border border-[var(--border-default)] bg-[var(--background-default)] p-0.5 md:w-auto"
+          >
+            <EnhanceChip
+              active={enhance === 'none'}
+              onClick={() => setEnhance('none')}
+              label="Original"
+            />
+            <EnhanceChip
+              active={enhance === 'document'}
+              onClick={() => setEnhance('document')}
+              label="Document"
+            />
+          </div>
+
+          <div className="flex w-full gap-2 md:w-auto md:shrink-0">
+            <button
+              type="button"
+              onClick={() => setCrop(fullCrop())}
+              className="inline-flex h-11 min-w-0 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-4 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] md:flex-none md:px-5"
+            >
+              Tout garder
+            </button>
+            <button
+              type="button"
+              disabled={!showFrame}
+              onClick={() => onConfirm(clampCrop(crop), enhance)}
+              className="inline-flex h-11 min-w-0 flex-[1.35] cursor-pointer items-center justify-center whitespace-nowrap rounded-xl bg-[var(--action-primary)] px-4 text-sm font-medium text-[var(--text-on-brand)] hover:bg-[var(--action-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50 md:min-w-[8.5rem] md:flex-none md:px-6"
+            >
+              Valider
+            </button>
+          </div>
+        </div>
       </footer>
     </div>,
     document.body,
@@ -422,10 +426,10 @@ function EnhanceChip({
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`inline-flex h-10 flex-1 cursor-pointer items-center justify-center rounded-full border px-3 text-sm font-medium transition-colors ${
+      className={`inline-flex h-9 flex-1 cursor-pointer items-center justify-center rounded-full px-4 text-sm font-medium transition-colors md:flex-none md:px-5 ${
         active
-          ? 'border-[var(--action-primary)] bg-[var(--action-primary)] text-[var(--text-on-brand)]'
-          : 'border-[var(--border-default)] bg-[var(--background-elevated)] text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]'
+          ? 'bg-[var(--action-primary)] text-[var(--text-on-brand)]'
+          : 'bg-transparent text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]'
       }`}
     >
       {label}
