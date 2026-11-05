@@ -52,6 +52,18 @@ export type CropRect = {
   h: number;
 };
 
+export type ScanImageSource = HTMLImageElement | HTMLCanvasElement;
+
+export function sourcePixelSize(source: ScanImageSource): {
+  width: number;
+  height: number;
+} {
+  if (source instanceof HTMLImageElement) {
+    return { width: source.naturalWidth, height: source.naturalHeight };
+  }
+  return { width: source.width, height: source.height };
+}
+
 export function isProbablyHeic(file: File): boolean {
   if (HEIC_TYPES.has(file.type.toLowerCase())) return true;
   const name = file.name.toLowerCase();
@@ -103,7 +115,7 @@ export function clampCrop(rect: CropRect): CropRect {
 
 /** Recadre puis redimensionne (long côté ≤ SCAN_LONG_EDGE) en JPEG. */
 export async function cropAndEncodeJpeg(
-  source: HTMLImageElement | HTMLCanvasElement,
+  source: ScanImageSource,
   crop: CropRect,
   options?: {
     longEdge?: number;
@@ -115,10 +127,7 @@ export async function cropAndEncodeJpeg(
   const quality = options?.quality ?? SCAN_JPEG_QUALITY;
   const enhance = options?.enhance ?? 'none';
   const c = clampCrop(crop);
-  const srcW =
-    source instanceof HTMLImageElement ? source.naturalWidth : source.width;
-  const srcH =
-    source instanceof HTMLImageElement ? source.naturalHeight : source.height;
+  const { width: srcW, height: srcH } = sourcePixelSize(source);
   const sx = Math.round(c.x * srcW);
   const sy = Math.round(c.y * srcH);
   const sw = Math.max(1, Math.round(c.w * srcW));
@@ -157,16 +166,46 @@ export function fullCrop(): CropRect {
   return { x: 0, y: 0, w: 1, h: 1 };
 }
 
+/** Marge initiale du cadre (évite « tout garder » par défaut). */
+export const SUGGESTED_CROP_INSET = 0.06;
+
+/** Cadre un peu rentré — les poignées restent saisissables. */
+export function suggestedCrop(inset: number = SUGGESTED_CROP_INSET): CropRect {
+  const m = Math.min(Math.max(inset, 0), 0.4);
+  return clampCrop({
+    x: m,
+    y: m,
+    w: 1 - m * 2,
+    h: 1 - m * 2,
+  });
+}
+
+/** Rotation horaire 90° (pixels). Le crop doit être réinitialisé après. */
+export function rotateImage90Cw(source: ScanImageSource): HTMLCanvasElement {
+  const { width: srcW, height: srcH } = sourcePixelSize(source);
+  if (srcW < 1 || srcH < 1) {
+    throw new Error('Image vide : rotation impossible.');
+  }
+  const canvas = document.createElement('canvas');
+  canvas.width = srcH;
+  canvas.height = srcW;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Canvas indisponible.');
+  ctx.translate(srcH, 0);
+  ctx.rotate(Math.PI / 2);
+  ctx.drawImage(source, 0, 0);
+  return canvas;
+}
+
 /**
  * Aperçu JPEG réduit (évite toDataURL pleine résolution qui plante
  * sur les photos gallery desktop).
  */
 export function previewDataUrl(
-  image: HTMLImageElement,
+  source: ScanImageSource,
   maxEdge = SCAN_LONG_EDGE,
 ): string {
-  const srcW = image.naturalWidth;
-  const srcH = image.naturalHeight;
+  const { width: srcW, height: srcH } = sourcePixelSize(source);
   if (srcW < 1 || srcH < 1) return '';
   const scale = Math.min(1, maxEdge / Math.max(srcW, srcH));
   const dw = Math.max(1, Math.round(srcW * scale));
@@ -176,7 +215,7 @@ export function previewDataUrl(
   canvas.height = dh;
   const ctx = canvas.getContext('2d');
   if (!ctx) return '';
-  ctx.drawImage(image, 0, 0, dw, dh);
+  ctx.drawImage(source, 0, 0, dw, dh);
   try {
     return canvas.toDataURL('image/jpeg', 0.85);
   } catch {
