@@ -1,8 +1,20 @@
 'use client';
 
 import { useMemo, useState, type FormEvent } from 'react';
-import { Copy, FolderInput, Pencil, Trash2 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import {
+  Copy,
+  Download,
+  Flag,
+  FolderInput,
+  GitCompare,
+  Pencil,
+  Star,
+  Trash2,
+} from 'lucide-react';
 import type { DocumentSummary, FolderSummary } from '@ordo/shared-types';
+import { AddToDemarchePicker } from '@/components/demarches/add-to-demarche-picker';
+import { ComparePicker } from '@/components/documents/compare-picker';
 import { DeleteDocumentDialog } from '@/components/documents/delete-document-dialog';
 import { Modal } from '@/components/ui/modal';
 import { RowMenu } from '@/components/ui/row-menu';
@@ -50,22 +62,39 @@ type DocumentRowActionsProps = {
   folders: FolderSummary[];
   /** Recharge la liste après un déplacement, une copie, une suppression ou son annulation. */
   onChanged: () => void | Promise<void>;
-  /** Passe le titre en champ inline (liste). */
+  /** Passe le titre en champ inline (liste) ou ouvre le rename fiche. */
   onRename?: () => void;
   /** Grille : ⋯ · Liste : ⋮. */
   ellipsis?: 'vertical' | 'horizontal';
+  /**
+   * `list` = triage (renommer / déplacer / copier / supprimer).
+   * `detail` = atelier (+ démarche, comparer, favori, télécharger).
+   */
+  variant?: 'list' | 'detail';
+  /** Favori + téléchargement (fiche mobile, variant detail). */
+  fileCare?: {
+    onToggleFavori: () => void;
+    onDownload: () => void;
+  };
 };
 
-/** Menu ⋮ d'un Document : renommer, déplacer / copier (ADR 004), Corbeille. */
+/** Menu ⋮ Document — socle commun ; métier seulement en `detail`. */
 export function DocumentRowActions({
   doc,
   folders,
   onChanged,
   onRename,
   ellipsis = 'vertical',
+  variant = 'list',
+  fileCare,
 }: DocumentRowActionsProps) {
+  const router = useRouter();
   const [mode, setMode] = useState<Mode | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [demarcheOpen, setDemarcheOpen] = useState(false);
+  const [compareOpen, setCompareOpen] = useState(false);
+  const isDetail = variant === 'detail';
+  const canCompare = isDetail && doc.readingStatus === 'pret';
 
   return (
     <>
@@ -92,6 +121,50 @@ export function DocumentRowActions({
             icon: <Copy className={menuIconClass} aria-hidden />,
             onSelect: () => setMode('copy'),
           },
+          ...(isDetail
+            ? [
+                {
+                  label: 'Ajouter à une Démarche…',
+                  icon: <Flag className={menuIconClass} aria-hidden />,
+                  onSelect: () => setDemarcheOpen(true),
+                },
+              ]
+            : []),
+          ...(canCompare
+            ? [
+                {
+                  label: 'Comparer avec…',
+                  icon: <GitCompare className={menuIconClass} aria-hidden />,
+                  onSelect: () => setCompareOpen(true),
+                },
+              ]
+            : []),
+          ...(isDetail && fileCare
+            ? [
+                {
+                  label: doc.favori
+                    ? 'Retirer des favoris'
+                    : 'Ajouter aux favoris',
+                  icon: (
+                    <Star
+                      className={
+                        doc.favori
+                          ? `${menuIconClass} fill-[var(--status-warning-accent)] text-[var(--status-warning-accent)]`
+                          : menuIconClass
+                      }
+                      strokeWidth={1.75}
+                      aria-hidden
+                    />
+                  ),
+                  onSelect: fileCare.onToggleFavori,
+                },
+                {
+                  label: 'Télécharger',
+                  icon: <Download className={menuIconClass} aria-hidden />,
+                  onSelect: fileCare.onDownload,
+                },
+              ]
+            : []),
           {
             label: 'Supprimer',
             icon: <Trash2 className={menuIconClass} aria-hidden />,
@@ -115,6 +188,30 @@ export function DocumentRowActions({
           onClose={() => setDeleting(false)}
           onDeleted={onChanged}
           onRestored={onChanged}
+        />
+      ) : null}
+      {demarcheOpen ? (
+        <AddToDemarchePicker
+          open={demarcheOpen}
+          documentId={doc.id}
+          documentTitle={doc.title}
+          onClose={() => setDemarcheOpen(false)}
+          onOpenDemarche={(demarcheId) =>
+            router.push(`/demarches/${demarcheId}`)
+          }
+        />
+      ) : null}
+      {compareOpen ? (
+        <ComparePicker
+          open={compareOpen}
+          excludeId={doc.id}
+          onClose={() => setCompareOpen(false)}
+          onPick={(otherId) => {
+            setCompareOpen(false);
+            router.push(
+              `/documents/${doc.id}/comparer?avec=${encodeURIComponent(otherId)}`,
+            );
+          }}
         />
       ) : null}
     </>

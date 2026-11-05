@@ -2,12 +2,12 @@ import type { DocumentRangement } from '@ordo/shared-types';
 import { creationHint } from '@/lib/rangement-copy';
 
 const btnPrimary =
-  'inline-flex h-10 cursor-pointer items-center rounded-xl bg-[var(--action-primary)] px-3 text-sm font-medium text-[var(--text-on-brand)] hover:bg-[var(--action-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60';
+  'inline-flex h-9 shrink-0 cursor-pointer items-center rounded-xl bg-[var(--action-primary)] px-3 text-sm font-medium text-[var(--text-on-brand)] hover:bg-[var(--action-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60';
 
-const btnSecondary =
-  'inline-flex h-10 cursor-pointer items-center rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] disabled:cursor-not-allowed disabled:opacity-60';
+const linkAction =
+  'cursor-pointer text-sm font-medium text-[var(--text-secondary)] underline-offset-2 hover:text-[var(--text-primary)] hover:underline disabled:cursor-not-allowed disabled:opacity-60 disabled:no-underline';
 
-/** Proposition ouverte : accepter, choisir un autre Folder, ou écarter. */
+/** Proposition ouverte : bandeau compact (Ranger + liens secondaires). */
 export function RangementBand({
   rangement,
   pending,
@@ -26,14 +26,16 @@ export function RangementBand({
   const path = rangement.path.join(' / ');
   const hint = creationHint(rangement);
   return (
-    <section className="rounded-2xl border border-[var(--border-default)] bg-[var(--background-subtle)] px-4 py-3">
-      <p className="text-sm font-medium text-[var(--text-primary)]">
-        Ranger dans {path} ?
-      </p>
-      {hint ? (
-        <p className="mt-1 text-xs text-[var(--text-tertiary)]">{hint}</p>
-      ) : null}
-      <div className="mt-3 flex flex-wrap gap-2">
+    <section className="w-fit max-w-full rounded-2xl border border-[var(--border-default)] bg-[var(--background-subtle)] px-3.5 py-2.5">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="min-w-0">
+          <p className="text-sm font-medium text-[var(--text-primary)]">
+            Ranger dans {path}&nbsp;?
+          </p>
+          {hint ? (
+            <p className="mt-0.5 text-xs text-[var(--text-tertiary)]">{hint}</p>
+          ) : null}
+        </div>
         <button
           type="button"
           className={btnPrimary}
@@ -42,21 +44,23 @@ export function RangementBand({
         >
           {pending ? 'Rangement…' : 'Ranger'}
         </button>
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
         <button
           type="button"
-          className={btnSecondary}
+          className={linkAction}
           disabled={pending}
           onClick={onChoose}
         >
-          Choisir un autre dossier…
+          Autre dossier…
         </button>
         <button
           type="button"
-          className={btnSecondary}
+          className={linkAction}
           disabled={pending}
           onClick={onDismiss}
         >
-          Laisser dans Mes documents
+          Laisser ici
         </button>
       </div>
       {error ? (
