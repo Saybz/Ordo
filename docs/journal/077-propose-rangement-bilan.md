@@ -18,6 +18,7 @@ Le bouton posait bien des propositions, mais le seul feedback d’échec était 
 - Snapshot des éligibles au clic ; à la fin du poll (0 restants ou stall 30 s), diff avec `listARanger` / `listSansRangement`.
 - Dialog de bilan : rappel proposition ≠ déplacement ; listes Proposés / Sans proposition ; **Voir À ranger** ; **Ouvrir** sur chaque échec.
 - Activation du filtre **À ranger** s’il y a eu au moins une proposition.
+- Fiche à la racine sans proposition : **Ranger dans un dossier…** (sélecteur existant) pour tenir la promesse du bilan.
 - Helper pur + tests ; `docs/design/components.md` mis à jour.
 
 ## Choix

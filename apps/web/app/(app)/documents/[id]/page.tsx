@@ -6,6 +6,7 @@ import { Suspense, useCallback, useRef, useState, type ReactNode } from 'react';
 import {
   Download,
   Flag,
+  FolderInput,
   GitCompare,
   RefreshCw,
   Star,
@@ -681,6 +682,20 @@ export default function DocumentDetailPage() {
               aria-label="Actions sur ce document"
               className="flex flex-col gap-2 sm:flex-row sm:flex-wrap"
             >
+              {doc.folderId == null && !doc.rangement ? (
+                <button
+                  type="button"
+                  onClick={() => void onChooseRangement()}
+                  className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] sm:w-auto"
+                >
+                  <FolderInput
+                    aria-hidden
+                    className="h-4 w-4 shrink-0"
+                    strokeWidth={1.75}
+                  />
+                  Ranger dans un dossier…
+                </button>
+              ) : null}
               <button
                 type="button"
                 onClick={() => setDemarcheOpen(true)}
@@ -785,6 +800,12 @@ export default function DocumentDetailPage() {
           mode="move"
           doc={doc}
           folders={folders}
+          submitLabel={doc.folderId == null ? 'Ranger ici' : undefined}
+          hint={
+            doc.folderId == null
+              ? 'Le document sera rangé uniquement ici.'
+              : undefined
+          }
           onClose={() => setMoving(false)}
           onDone={async () => {
             if (!id) return;

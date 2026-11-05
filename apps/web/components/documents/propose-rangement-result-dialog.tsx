@@ -51,7 +51,7 @@ export function ProposeRangementResultDialog({
             {failed.length === 1
               ? 'ce document'
               : `ces ${failed.length} documents`}
-            . Vous pouvez l&apos;ouvrir pour ranger à la main.
+            . Ouvrez-le pour choisir un dossier.
           </p>
         )}
 
