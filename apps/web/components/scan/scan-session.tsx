@@ -81,9 +81,15 @@ export function ScanSession({
   const [error, setError] = useState<string | null>(null);
   const [proposedId, setProposedId] = useState<string | null>(null);
   const pendingRef = useRef<PendingCrop | null>(null);
-  const pagesRef = useRef<ScanPage[]>(pages);
-  pendingRef.current = pending;
-  pagesRef.current = pages;
+  const pagesRef = useRef<ScanPage[]>([]);
+
+  useEffect(() => {
+    pendingRef.current = pending;
+  }, [pending]);
+
+  useEffect(() => {
+    pagesRef.current = pages;
+  }, [pages]);
 
   useEffect(() => {
     return () => {
