@@ -7,7 +7,10 @@ import {
   DOCUMENT_CONTRAST,
   enhanceChannel,
   fitContainSize,
+  fullCrop,
   isProbablyHeic,
+  SUGGESTED_CROP_INSET,
+  suggestedCrop,
 } from '../lib/scan/image.ts';
 
 describe('clampCrop', () => {
@@ -76,5 +79,22 @@ describe('fitContainSize', () => {
     const box = fitContainSize(400, 200, 0.5);
     assert.equal(box.width, 100);
     assert.equal(box.height, 200);
+  });
+});
+
+describe('suggestedCrop', () => {
+  it('insets from the full frame', () => {
+    const crop = suggestedCrop();
+    assert.equal(crop.x, SUGGESTED_CROP_INSET);
+    assert.equal(crop.y, SUGGESTED_CROP_INSET);
+    assert.equal(crop.w, 1 - SUGGESTED_CROP_INSET * 2);
+    assert.equal(crop.h, 1 - SUGGESTED_CROP_INSET * 2);
+  });
+
+  it('stays smaller than fullCrop', () => {
+    const suggested = suggestedCrop();
+    const full = fullCrop();
+    assert.ok(suggested.w < full.w);
+    assert.ok(suggested.h < full.h);
   });
 });

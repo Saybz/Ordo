@@ -10,19 +10,29 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { RotateCw } from 'lucide-react';
 import {
   clampCrop,
   DOCUMENT_PREVIEW_FILTER,
   fitContainSize,
   fullCrop,
+  previewDataUrl,
+  rotateImage90Cw,
+  sourcePixelSize,
+  suggestedCrop,
   type CropRect,
   type ScanEnhance,
+  type ScanImageSource,
 } from '@/lib/scan/image';
 import { useIsClient } from '@/lib/use-is-client';
 
 type ScanCropProps = {
   image: HTMLImageElement;
-  onConfirm: (crop: CropRect, enhance: ScanEnhance) => void;
+  onConfirm: (
+    crop: CropRect,
+    enhance: ScanEnhance,
+    source: ScanImageSource,
+  ) => void;
   onCancel: () => void;
 };
 
@@ -46,6 +56,16 @@ type DragMode =
       origin: CropRect;
     }
   | null;
+
+type LoupeState = {
+  fx: number;
+  fy: number;
+  clientX: number;
+  clientY: number;
+};
+
+const LOUPE_SIZE = 112;
+const LOUPE_ZOOM = 2.4;
 
 function resizeFromOrigin(
   origin: CropRect,
@@ -103,6 +123,29 @@ function resizeFromOrigin(
   });
 }
 
+function loupeFocus(
+  crop: CropRect,
+  mode: Exclude<DragMode, null>,
+): {
+  fx: number;
+  fy: number;
+} {
+  if (mode.kind === 'move') {
+    return { fx: crop.x + crop.w / 2, fy: crop.y + crop.h / 2 };
+  }
+  if (mode.kind === 'corner') {
+    if (mode.corner === 'nw') return { fx: crop.x, fy: crop.y };
+    if (mode.corner === 'ne') return { fx: crop.x + crop.w, fy: crop.y };
+    if (mode.corner === 'sw') return { fx: crop.x, fy: crop.y + crop.h };
+    return { fx: crop.x + crop.w, fy: crop.y + crop.h };
+  }
+  if (mode.edge === 'n') return { fx: crop.x + crop.w / 2, fy: crop.y };
+  if (mode.edge === 's')
+    return { fx: crop.x + crop.w / 2, fy: crop.y + crop.h };
+  if (mode.edge === 'w') return { fx: crop.x, fy: crop.y + crop.h / 2 };
+  return { fx: crop.x + crop.w, fy: crop.y + crop.h / 2 };
+}
+
 /**
  * Recadrage plein viewport via portail (`document.body`).
  * Sans portail, `fixed` est piégé par `ordo-page-enter` (transform) :
@@ -114,16 +157,18 @@ export function ScanCrop({ image, onConfirm, onCancel }: ScanCropProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<DragMode>(null);
-  const [crop, setCrop] = useState<CropRect>(fullCrop);
+  const [source, setSource] = useState<ScanImageSource>(image);
+  const [previewSrc, setPreviewSrc] = useState(
+    () => image.currentSrc || image.src,
+  );
+  const [crop, setCrop] = useState<CropRect>(() => suggestedCrop());
   const [enhance, setEnhance] = useState<ScanEnhance>('document');
   const [dragging, setDragging] = useState(false);
+  const [loupe, setLoupe] = useState<LoupeState | null>(null);
   const [frameSize, setFrameSize] = useState({ width: 0, height: 0 });
-  const previewSrc = image.currentSrc || image.src;
 
-  const aspect =
-    image.naturalWidth > 0 && image.naturalHeight > 0
-      ? image.naturalWidth / image.naturalHeight
-      : 1;
+  const { width: srcW, height: srcH } = sourcePixelSize(source);
+  const aspect = srcW > 0 && srcH > 0 ? srcW / srcH : 1;
 
   useLayoutEffect(() => {
     const host = hostRef.current;
@@ -186,12 +231,23 @@ export function ScanCrop({ image, onConfirm, onCancel }: ScanCropProps) {
       if (!mode) return;
       event.preventDefault();
       const { fx, fy } = clientToFrac(event.clientX, event.clientY);
-      setCrop(resizeFromOrigin(mode.origin, fx, fy, mode));
+      const next = resizeFromOrigin(mode.origin, fx, fy, mode);
+      setCrop(next);
+      if (mode.kind !== 'move') {
+        const focus = loupeFocus(next, mode);
+        setLoupe({
+          fx: focus.fx,
+          fy: focus.fy,
+          clientX: event.clientX,
+          clientY: event.clientY,
+        });
+      }
     }
 
     function onUp() {
       dragRef.current = null;
       setDragging(false);
+      setLoupe(null);
     }
 
     window.addEventListener('pointermove', onMove, { passive: false });
@@ -214,12 +270,37 @@ export function ScanCrop({ image, onConfirm, onCancel }: ScanCropProps) {
     }
     dragRef.current = mode;
     setDragging(true);
+    if (mode.kind !== 'move') {
+      const focus = loupeFocus(mode.origin, mode);
+      setLoupe({
+        fx: focus.fx,
+        fy: focus.fy,
+        clientX: event.clientX,
+        clientY: event.clientY,
+      });
+    }
+  }
+
+  function rotateClockwise() {
+    try {
+      const next = rotateImage90Cw(source);
+      setSource(next);
+      setPreviewSrc(previewDataUrl(next));
+      setCrop(suggestedCrop());
+      setLoupe(null);
+      dragRef.current = null;
+      setDragging(false);
+    } catch {
+      /* Canvas / image vide : ignorer. */
+    }
   }
 
   const showFrame =
     frameSize.width > 1 && frameSize.height > 1 && Boolean(previewSrc);
 
   if (!mounted) return null;
+
+  const loupeStyle = loupePlacement(loupe);
 
   return createPortal(
     <div
@@ -243,6 +324,14 @@ export function ScanCrop({ image, onConfirm, onCancel }: ScanCropProps) {
         </div>
         <button
           type="button"
+          onClick={rotateClockwise}
+          aria-label="Tourner de 90°"
+          className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] hover:text-[var(--text-primary)]"
+        >
+          <RotateCw className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+        </button>
+        <button
+          type="button"
           onClick={onCancel}
           className="inline-flex h-10 shrink-0 cursor-pointer items-center rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3.5 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]"
         >
@@ -252,7 +341,7 @@ export function ScanCrop({ image, onConfirm, onCancel }: ScanCropProps) {
 
       <div
         ref={hostRef}
-        className="flex min-h-0 flex-1 items-center justify-center bg-[var(--background-subtle)] px-5 py-5 md:px-10 md:py-8"
+        className="relative flex min-h-0 flex-1 items-center justify-center bg-[var(--background-subtle)] px-5 py-5 md:px-10 md:py-8"
         aria-busy={dragging || undefined}
       >
         {showFrame ? (
@@ -294,6 +383,7 @@ export function ScanCrop({ image, onConfirm, onCancel }: ScanCropProps) {
                 });
               }}
             >
+              {dragging ? <CropGrid /> : null}
               {(['nw', 'ne', 'sw', 'se'] as const).map((corner) => (
                 <Handle
                   key={corner}
@@ -351,6 +441,37 @@ export function ScanCrop({ image, onConfirm, onCancel }: ScanCropProps) {
             Préparation de l’aperçu…
           </p>
         )}
+
+        {loupe && showFrame && loupeStyle ? (
+          <div
+            aria-hidden
+            className="pointer-events-none fixed z-[80] overflow-hidden rounded-full border-2 border-[var(--background-elevated)] shadow-[0_8px_24px_rgb(40_30_20/0.28)]"
+            style={{
+              width: LOUPE_SIZE,
+              height: LOUPE_SIZE,
+              left: loupeStyle.left,
+              top: loupeStyle.top,
+            }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={previewSrc}
+              alt=""
+              draggable={false}
+              className="absolute max-w-none select-none"
+              style={{
+                width: frameSize.width * LOUPE_ZOOM,
+                height: frameSize.height * LOUPE_ZOOM,
+                left: LOUPE_SIZE / 2 - loupe.fx * frameSize.width * LOUPE_ZOOM,
+                top: LOUPE_SIZE / 2 - loupe.fy * frameSize.height * LOUPE_ZOOM,
+                filter:
+                  enhance === 'document' ? DOCUMENT_PREVIEW_FILTER : undefined,
+              }}
+            />
+            <span className="absolute inset-0 rounded-full ring-1 ring-inset ring-[var(--action-primary)]" />
+            <span className="absolute left-1/2 top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[var(--action-primary)] bg-[var(--background-elevated)]/80" />
+          </div>
+        ) : null}
       </div>
 
       <footer className="shrink-0 border-t border-[var(--border-default)] bg-[var(--background-elevated)] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-6">
@@ -368,7 +489,7 @@ export function ScanCrop({ image, onConfirm, onCancel }: ScanCropProps) {
             <button
               type="button"
               disabled={!showFrame}
-              onClick={() => onConfirm(clampCrop(crop), enhance)}
+              onClick={() => onConfirm(clampCrop(crop), enhance, source)}
               className="inline-flex h-11 min-w-0 flex-[1.35] cursor-pointer items-center justify-center whitespace-nowrap rounded-xl bg-[var(--action-primary)] px-4 text-sm font-medium text-[var(--text-on-brand)] hover:bg-[var(--action-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50 md:min-w-[8.5rem] md:flex-none md:px-6"
             >
               Valider
@@ -378,6 +499,32 @@ export function ScanCrop({ image, onConfirm, onCancel }: ScanCropProps) {
       </footer>
     </div>,
     document.body,
+  );
+}
+
+function loupePlacement(
+  loupe: LoupeState | null,
+): { left: number; top: number } | null {
+  if (!loupe || typeof window === 'undefined') return null;
+  const gap = 28;
+  let left = loupe.clientX - LOUPE_SIZE / 2;
+  let top = loupe.clientY - LOUPE_SIZE - gap;
+  if (top < gap) {
+    top = loupe.clientY + gap;
+  }
+  left = Math.min(Math.max(gap, left), window.innerWidth - LOUPE_SIZE - gap);
+  top = Math.min(Math.max(gap, top), window.innerHeight - LOUPE_SIZE - gap);
+  return { left, top };
+}
+
+function CropGrid() {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0">
+      <span className="absolute top-1/3 right-0 left-0 h-px bg-[var(--background-elevated)]/55" />
+      <span className="absolute top-2/3 right-0 left-0 h-px bg-[var(--background-elevated)]/55" />
+      <span className="absolute top-0 bottom-0 left-1/3 w-px bg-[var(--background-elevated)]/55" />
+      <span className="absolute top-0 bottom-0 left-2/3 w-px bg-[var(--background-elevated)]/55" />
+    </div>
   );
 }
 
