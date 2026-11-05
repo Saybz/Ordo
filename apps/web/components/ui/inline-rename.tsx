@@ -21,6 +21,8 @@ type InlineRenameProps = {
   displayClassName?: string;
   renameLabel?: string;
   showIcon?: boolean;
+  /** Classes sur le bouton crayon (ex. `hidden md:flex` si Renommer est dans un ⋮ mobile). */
+  iconClassName?: string;
 };
 
 /**
@@ -37,6 +39,7 @@ export function InlineRename({
   displayClassName = 'font-medium text-[var(--text-primary)]',
   renameLabel = 'Renommer',
   showIcon = true,
+  iconClassName = '',
 }: InlineRenameProps) {
   if (editing) {
     return (
@@ -53,7 +56,7 @@ export function InlineRename({
 
   const label = (
     <span
-      className={`min-w-0 ${showIcon ? 'flex-1' : 'block w-full'} ${displayClassName}`}
+      className={`min-w-0 ${showIcon ? 'truncate' : 'block w-full'} ${displayClassName}`}
     >
       {value}
     </span>
@@ -63,7 +66,8 @@ export function InlineRename({
     <span
       className={
         showIcon
-          ? 'group/rename flex min-w-0 items-center gap-1'
+          ? /* w-fit : crayon collé au titre, pas poussé en bout de ligne. */
+            'group/rename inline-flex max-w-full min-w-0 items-center gap-1'
           : /* block : laisse line-clamp / truncate agir (flex casse le clamp). */
             'group/rename block w-full min-w-0'
       }
@@ -71,7 +75,7 @@ export function InlineRename({
       {href ? (
         <Link
           href={href}
-          className={`min-w-0 hover:text-[var(--text-brand)] ${showIcon ? '' : 'block w-full'}`}
+          className={`min-w-0 hover:text-[var(--text-brand)] ${showIcon ? 'min-w-0 truncate' : 'block w-full'}`}
         >
           {label}
         </Link>
@@ -87,7 +91,7 @@ export function InlineRename({
             e.stopPropagation();
             onStart();
           }}
-          className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[var(--icon-default)] opacity-70 hover:bg-[var(--background-subtle)] hover:opacity-100 md:opacity-0 md:group-hover/rename:opacity-100"
+          className={`flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[var(--icon-default)] opacity-70 hover:bg-[var(--background-subtle)] hover:opacity-100 md:opacity-0 md:group-hover/rename:opacity-100 ${iconClassName}`}
         >
           <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
         </button>

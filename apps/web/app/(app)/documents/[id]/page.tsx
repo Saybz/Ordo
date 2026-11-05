@@ -13,7 +13,6 @@ import {
   Trash2,
 } from 'lucide-react';
 import { InlineRename } from '@/components/ui/inline-rename';
-import { RowMenu } from '@/components/ui/row-menu';
 import {
   documentPaths,
   type AlerteSummary,
@@ -25,7 +24,10 @@ import { AddToDemarchePicker } from '@/components/demarches/add-to-demarche-pick
 import { ComparePicker } from '@/components/documents/compare-picker';
 import { DeleteDocumentDialog } from '@/components/documents/delete-document-dialog';
 import { DocumentDescribePrompt } from '@/components/documents/document-describe-prompt';
-import { DocumentLocationDialog } from '@/components/documents/document-row-actions';
+import {
+  DocumentLocationDialog,
+  DocumentRowActions,
+} from '@/components/documents/document-row-actions';
 import { RangementBand } from '@/components/documents/rangement-band';
 import { DocumentNoticeBand } from '@/components/documents/document-notice-band';
 import { DocumentPreview } from '@/components/documents/document-preview';
@@ -464,9 +466,10 @@ export default function DocumentDetailPage() {
                       tapHaptic();
                       setRenamingTitle(false);
                     }}
-                    displayClassName="block truncate text-lg font-semibold text-[var(--text-primary)] md:text-xl"
+                    displayClassName="truncate text-lg font-semibold text-[var(--text-primary)] md:text-xl"
                     renameLabel="Renommer le document"
                     showIcon={!renamingTitle}
+                    iconClassName="hidden md:inline-flex"
                   />
                 </h1>
                 {doc.title.trim() !== doc.originalFilename.trim() ? (
@@ -516,50 +519,27 @@ export default function DocumentDetailPage() {
                 </DeskButton>
               </div>
               <div className="shrink-0 md:hidden">
-                <RowMenu
-                  label={`Actions pour ${doc.title}`}
-                  items={[
-                    {
-                      label: doc.favori
-                        ? 'Retirer des favoris'
-                        : 'Ajouter aux favoris',
-                      icon: (
-                        <Star
-                          className={
-                            doc.favori
-                              ? 'h-4 w-4 shrink-0 fill-[var(--status-warning-accent)] text-[var(--status-warning-accent)]'
-                              : 'h-4 w-4 shrink-0'
-                          }
-                          strokeWidth={1.75}
-                          aria-hidden
-                        />
-                      ),
-                      onSelect: () => void onToggleFavori(),
-                    },
-                    {
-                      label: 'Télécharger',
-                      icon: (
-                        <Download
-                          className="h-4 w-4 shrink-0"
-                          strokeWidth={1.75}
-                          aria-hidden
-                        />
-                      ),
-                      onSelect: () => void onDownload(),
-                    },
-                    {
-                      label: 'Supprimer',
-                      icon: (
-                        <Trash2
-                          className="h-4 w-4 shrink-0"
-                          strokeWidth={1.75}
-                          aria-hidden
-                        />
-                      ),
-                      onSelect: () => setDeleting(true),
-                      tone: 'danger',
-                    },
-                  ]}
+                <DocumentRowActions
+                  variant="detail"
+                  doc={doc}
+                  folders={folders}
+                  onRename={() => setRenamingTitle(true)}
+                  onChanged={async () => {
+                    if (!id) return;
+                    try {
+                      setDoc(await getDocument(id));
+                    } catch {
+                      router.push(
+                        doc.folderId
+                          ? `/folders/${doc.folderId}`
+                          : '/documents',
+                      );
+                    }
+                  }}
+                  fileCare={{
+                    onToggleFavori: () => void onToggleFavori(),
+                    onDownload: () => void onDownload(),
+                  }}
                 />
               </div>
             </div>
@@ -649,10 +629,11 @@ export default function DocumentDetailPage() {
               />
             ) : null}
 
-            {/* Mobile / tablette : En bref avant les actions métier. Desktop xl : colonne. */}
+            {/* En bref replié avant les pages (faits / Page N proches) ; ouvert dès xl. */}
             {doc.notice ? (
               <aside className="xl:hidden">
                 <DocumentNoticeBand
+                  collapsible
                   documentId={doc.id}
                   notice={doc.notice}
                   ignoringFactId={ignoringFactId}
@@ -677,49 +658,48 @@ export default function DocumentDetailPage() {
               </aside>
             ) : null}
 
+            {/* Tablette / desktop : chips. Mobile : même actions dans le ⋮ du titre. */}
             <div
               role="group"
               aria-label="Actions sur ce document"
-              className="flex flex-col gap-2 sm:flex-row sm:flex-wrap"
+              className="hidden flex-wrap gap-2 md:flex"
             >
-              {doc.folderId == null && !doc.rangement ? (
-                <button
-                  type="button"
-                  onClick={() => void onChooseRangement()}
-                  className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] sm:w-auto"
-                >
-                  <FolderInput
-                    aria-hidden
-                    className="h-4 w-4 shrink-0"
-                    strokeWidth={1.75}
-                  />
-                  Ranger dans un dossier…
-                </button>
-              ) : null}
+              <button
+                type="button"
+                onClick={() => void onChooseRangement()}
+                className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]"
+              >
+                <FolderInput
+                  aria-hidden
+                  className="h-4 w-4 shrink-0"
+                  strokeWidth={1.75}
+                />
+                Déplacer…
+              </button>
               <button
                 type="button"
                 onClick={() => setDemarcheOpen(true)}
-                className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] sm:w-auto"
+                className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]"
               >
                 <Flag
                   aria-hidden
                   className="h-4 w-4 shrink-0"
                   strokeWidth={1.75}
                 />
-                Ajouter à une Démarche…
+                Démarche…
               </button>
               {doc.readingStatus === 'pret' && doc.notice ? (
                 <button
                   type="button"
                   onClick={() => setCompareOpen(true)}
-                  className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] sm:w-auto"
+                  className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]"
                 >
                   <GitCompare
                     aria-hidden
                     className="h-4 w-4 shrink-0"
                     strokeWidth={1.75}
                   />
-                  Comparer avec…
+                  Comparer…
                 </button>
               ) : null}
             </div>
