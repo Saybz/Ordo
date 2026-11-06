@@ -26,10 +26,12 @@ describe('DocumentsController', () => {
   };
   const documentSearch = { search: jest.fn() };
   const comparisons = { compare: jest.fn() };
+  const demoLlmQuota = { consume: jest.fn().mockResolvedValue(undefined) };
   const controller = new DocumentsController(
     documents as never,
     documentSearch as never,
     comparisons as never,
+    demoLlmQuota as never,
   );
   const user = {
     id: 'u1',

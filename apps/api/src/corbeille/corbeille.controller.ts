@@ -13,6 +13,7 @@ import {
   type CorbeillePurgeResponse,
   type DocumentSummary,
 } from '@ordo/shared-types';
+import { assertDemoAllowsWrite } from '../auth/demo-not-allowed';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { SessionGuard } from '../auth/session.guard';
 import { CorbeillePurgeService } from './corbeille-purge.service';
@@ -37,6 +38,7 @@ export class CorbeilleController {
   @HttpCode(200)
   @UseGuards(SessionGuard)
   empty(@CurrentUser() user: AuthUser): Promise<CorbeillePurgeResponse> {
+    assertDemoAllowsWrite(user);
     return this.purge.emptyForOwner(user.id);
   }
 
@@ -47,6 +49,7 @@ export class CorbeilleController {
     @CurrentUser() user: AuthUser,
     @Param('id') id: string,
   ): Promise<DocumentSummary> {
+    assertDemoAllowsWrite(user);
     return this.corbeille.restore(user.id, id);
   }
 

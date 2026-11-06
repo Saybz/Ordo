@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module';
 import { DemarchesModule } from '../demarches/demarches.module';
+import { DemoModule } from '../demo/demo.module';
 import { DocumentsModule } from '../documents/documents.module';
 import { EmbeddingsModule } from '../embeddings/embeddings.module';
 import { ANSWER_MODEL, UnavailableAnswerModel } from './answer-model';
@@ -12,7 +13,13 @@ import { HttpChatAnswerModel } from './http-chat-answer.model';
 import { loadLlmConfig } from './llm-config';
 
 @Module({
-  imports: [AuthModule, EmbeddingsModule, DocumentsModule, DemarchesModule],
+  imports: [
+    AuthModule,
+    EmbeddingsModule,
+    DocumentsModule,
+    DemarchesModule,
+    DemoModule,
+  ],
   controllers: [AskController],
   providers: [
     AskService,

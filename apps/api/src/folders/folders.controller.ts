@@ -15,6 +15,7 @@ import {
   type FolderDetail,
   type FolderSummary,
 } from '@ordo/shared-types';
+import { assertDemoAllowsWrite } from '../auth/demo-not-allowed';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { SessionGuard } from '../auth/session.guard';
 import { CreateFolderDto } from './dto/create-folder.dto';
@@ -31,6 +32,7 @@ export class FoldersController {
     @CurrentUser() user: AuthUser,
     @Body() body: CreateFolderDto,
   ): Promise<FolderSummary> {
+    assertDemoAllowsWrite(user);
     return this.folders.create(user.id, body);
   }
 
@@ -53,6 +55,7 @@ export class FoldersController {
     @Param('id') id: string,
     @Body() body: UpdateFolderDto,
   ): Promise<FolderSummary> {
+    assertDemoAllowsWrite(user);
     return this.folders.update(user.id, id, body);
   }
 
@@ -62,6 +65,7 @@ export class FoldersController {
     @CurrentUser() user: AuthUser,
     @Param('id') id: string,
   ): Promise<void> {
+    assertDemoAllowsWrite(user);
     await this.folders.delete(user.id, id);
   }
 }

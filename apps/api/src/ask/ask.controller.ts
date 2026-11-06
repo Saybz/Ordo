@@ -9,6 +9,7 @@ import {
 } from '@ordo/shared-types';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { SessionGuard } from '../auth/session.guard';
+import { DemoLlmQuotaService } from '../demo/demo-llm-quota.service';
 import { AskActionsService } from './ask-actions.service';
 import { AskService } from './ask.service';
 import { AskConfirmDto } from './dto/ask-confirm.dto';
@@ -21,23 +22,26 @@ export class AskController {
   constructor(
     private readonly askService: AskService,
     private readonly askActions: AskActionsService,
+    private readonly demoLlmQuota: DemoLlmQuotaService,
   ) {}
 
   @Post(askPath)
   @HttpCode(200)
-  ask(
+  async ask(
     @CurrentUser() user: AuthUser,
     @Body() body: AskDto,
   ): Promise<AskResponse> {
+    await this.demoLlmQuota.consume(user);
     return this.askService.ask(user.id, body.question);
   }
 
   @Post(askActionPaths.propose)
   @HttpCode(200)
-  propose(
+  async propose(
     @CurrentUser() user: AuthUser,
     @Body() body: AskProposeDto,
   ): Promise<AskProposeResponse> {
+    await this.demoLlmQuota.consume(user);
     return this.askActions.propose(user.id, body.question, body.context);
   }
 
@@ -47,6 +51,6 @@ export class AskController {
     @CurrentUser() user: AuthUser,
     @Body() body: AskConfirmDto,
   ): Promise<AskConfirmResponse> {
-    return this.askActions.confirm(user.id, body);
+    return this.askActions.confirm(user, body);
   }
 }
