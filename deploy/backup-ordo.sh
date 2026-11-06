@@ -22,7 +22,7 @@ echo "==> pg_dump"
   >"$WORKDIR/pg-$STAMP.dump"
 
 echo "==> minio volume"
-VOL="$("${COMPOSE[@]}" volume ls -q | grep -E 'minio_data$' | head -n1 || true)"
+VOL="$(docker volume ls -q | grep -E '(^|_)minio_data$' | head -n1 || true)"
 if [[ -z "$VOL" ]]; then
   echo "Volume minio_data introuvable" >&2
   exit 1
