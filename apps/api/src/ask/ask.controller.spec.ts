@@ -3,9 +3,11 @@ import { AskController } from './ask.controller';
 describe('AskController', () => {
   const askService = { ask: jest.fn() };
   const askActions = { propose: jest.fn(), confirm: jest.fn() };
+  const demoLlmQuota = { consume: jest.fn().mockResolvedValue(undefined) };
   const controller = new AskController(
     askService as never,
     askActions as never,
+    demoLlmQuota as never,
   );
   const user = {
     id: 'u1',
@@ -46,7 +48,7 @@ describe('AskController', () => {
       proposalId: 'tok',
       chosenDocumentId: 'd2',
     });
-    expect(askActions.confirm).toHaveBeenCalledWith('u1', {
+    expect(askActions.confirm).toHaveBeenCalledWith(user, {
       proposalId: 'tok',
       chosenDocumentId: 'd2',
     });

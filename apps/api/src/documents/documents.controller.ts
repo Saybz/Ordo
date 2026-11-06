@@ -32,6 +32,7 @@ import { assertDemoAllowsWrite } from '../auth/demo-not-allowed';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { SessionGuard } from '../auth/session.guard';
 import { ComparisonsService } from '../comparisons/comparisons.service';
+import { DemoLlmQuotaService } from '../demo/demo-llm-quota.service';
 import { DocumentSearchService } from './document-search.service';
 import { CompareDocumentsDto } from './dto/compare-documents.dto';
 import { CopyDocumentDto } from './dto/copy-document.dto';
@@ -46,6 +47,7 @@ export class DocumentsController {
     private readonly documents: DocumentsService,
     private readonly documentSearch: DocumentSearchService,
     private readonly comparisons: ComparisonsService,
+    private readonly demoLlmQuota: DemoLlmQuotaService,
   ) {}
 
   @Post(documentPaths.root)
@@ -120,6 +122,7 @@ export class DocumentsController {
   rattraperNotices(
     @CurrentUser() user: AuthUser,
   ): Promise<NoticeRattrapageResponse> {
+    assertDemoAllowsWrite(user);
     return this.documents.rattraperNotices(user.id);
   }
 
@@ -128,6 +131,7 @@ export class DocumentsController {
   rattraperRangements(
     @CurrentUser() user: AuthUser,
   ): Promise<RangementRattrapageResponse> {
+    assertDemoAllowsWrite(user);
     return this.documents.rattraperRangements(user.id);
   }
 
@@ -145,6 +149,7 @@ export class DocumentsController {
     @Param('id') id: string,
     @Body() body: UpdateDocumentDto,
   ): Promise<DocumentSummary> {
+    assertDemoAllowsWrite(user);
     return this.documents.update(user.id, id, body);
   }
 
@@ -154,6 +159,7 @@ export class DocumentsController {
     @Param('id') id: string,
     @Body() body: CopyDocumentDto,
   ): Promise<DocumentSummary> {
+    assertDemoAllowsWrite(user);
     return this.documents.copy(user.id, id, body);
   }
 
@@ -163,6 +169,7 @@ export class DocumentsController {
     @CurrentUser() user: AuthUser,
     @Param('id') id: string,
   ): Promise<void> {
+    assertDemoAllowsWrite(user);
     return this.documents.remove(user.id, id);
   }
 
@@ -181,6 +188,7 @@ export class DocumentsController {
     @CurrentUser() user: AuthUser,
     @Param('id') id: string,
   ): Promise<DocumentSummary> {
+    assertDemoAllowsWrite(user);
     return this.documents.reread(user.id, id);
   }
 
@@ -190,16 +198,18 @@ export class DocumentsController {
     @CurrentUser() user: AuthUser,
     @Param('id') id: string,
   ): Promise<DocumentDetail> {
+    assertDemoAllowsWrite(user);
     return this.documents.decrire(user.id, id);
   }
 
   @Post(documentPaths.comparer(':id'))
   @HttpCode(200)
-  compare(
+  async compare(
     @CurrentUser() user: AuthUser,
     @Param('id') id: string,
     @Body() body: CompareDocumentsDto,
   ): Promise<Comparison> {
+    await this.demoLlmQuota.consume(user);
     return this.comparisons.compare(user.id, id, body.documentId);
   }
 
@@ -209,6 +219,7 @@ export class DocumentsController {
     @CurrentUser() user: AuthUser,
     @Param('id') id: string,
   ): Promise<DocumentDetail> {
+    assertDemoAllowsWrite(user);
     return this.documents.redecrire(user.id, id);
   }
 
@@ -219,6 +230,7 @@ export class DocumentsController {
     @Param('id') id: string,
     @Param('factId') factId: string,
   ): Promise<DocumentDetail> {
+    assertDemoAllowsWrite(user);
     return this.documents.ignorerFait(user.id, id, factId);
   }
 

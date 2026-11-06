@@ -1,6 +1,7 @@
 import {
   ConflictException,
   ForbiddenException,
+  Inject,
   Injectable,
   NotFoundException,
   UnauthorizedException,
@@ -8,21 +9,28 @@ import {
 import { toAuthUser, type AuthUser, type UserRole } from '@ordo/shared-types';
 import * as argon2 from 'argon2';
 import { PrismaService } from '../prisma/prisma.service';
+import { SESSION_CONFIG, type SessionConfig } from '../sessions/session.tokens';
 import { SessionsService } from '../sessions/sessions.service';
 import { demoUserEmail, isRegisterOpen } from './auth-config';
 import type { LoginDto } from './dto/login.dto';
 import type { RegisterDto } from './dto/register.dto';
+
+export type AuthSessionResult = {
+  user: AuthUser;
+  sessionId: string;
+  /** TTL cookie / Redis (défaut perso si omis). */
+  ttlSeconds: number;
+};
 
 @Injectable()
 export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly sessions: SessionsService,
+    @Inject(SESSION_CONFIG) private readonly sessionConfig: SessionConfig,
   ) {}
 
-  async register(
-    dto: RegisterDto,
-  ): Promise<{ user: AuthUser; sessionId: string }> {
+  async register(dto: RegisterDto): Promise<AuthSessionResult> {
     if (!isRegisterOpen()) {
       throw new ForbiddenException('Registration is closed');
     }
@@ -43,11 +51,12 @@ export class AuthService {
       },
     });
 
-    const sessionId = await this.sessions.create(user.id);
-    return { user: this.publicUser(user), sessionId };
+    const ttlSeconds = this.sessionConfig.ttlSeconds;
+    const sessionId = await this.sessions.create(user.id, ttlSeconds);
+    return { user: this.publicUser(user), sessionId, ttlSeconds };
   }
 
-  async login(dto: LoginDto): Promise<{ user: AuthUser; sessionId: string }> {
+  async login(dto: LoginDto): Promise<AuthSessionResult> {
     const email = dto.email.trim().toLowerCase();
     const user = await this.prisma.user.findUnique({ where: { email } });
     if (!user) {
@@ -59,15 +68,16 @@ export class AuthService {
       throw new UnauthorizedException('Invalid email or password');
     }
 
-    const sessionId = await this.sessions.create(user.id);
-    return { user: this.publicUser(user), sessionId };
+    const ttlSeconds = this.sessionConfig.ttlSeconds;
+    const sessionId = await this.sessions.create(user.id, ttlSeconds);
+    return { user: this.publicUser(user), sessionId, ttlSeconds };
   }
 
   /**
    * Ouvre une session sur le compte démo seedé (ORDO_DEMO_EMAIL).
-   * Pas de mot de passe : réservé à la vitrine publique.
+   * Pas de mot de passe : réservé à la vitrine publique. TTL court.
    */
-  async loginDemo(): Promise<{ user: AuthUser; sessionId: string }> {
+  async loginDemo(): Promise<AuthSessionResult> {
     const email = demoUserEmail();
     if (!email) {
       throw new NotFoundException('Demo account is not configured');
@@ -78,8 +88,9 @@ export class AuthService {
       throw new NotFoundException('Demo account is not ready');
     }
 
-    const sessionId = await this.sessions.create(user.id);
-    return { user: this.publicUser(user), sessionId };
+    const ttlSeconds = this.sessionConfig.demoTtlSeconds;
+    const sessionId = await this.sessions.create(user.id, ttlSeconds);
+    return { user: this.publicUser(user), sessionId, ttlSeconds };
   }
 
   async logout(sessionId: string | undefined): Promise<void> {

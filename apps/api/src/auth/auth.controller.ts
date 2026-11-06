@@ -31,8 +31,8 @@ export class AuthController {
     @Body() body: RegisterDto,
     @Res({ passthrough: true }) res: Response,
   ): Promise<AuthUser> {
-    const { user, sessionId } = await this.auth.register(body);
-    this.setSessionCookie(res, sessionId);
+    const { user, sessionId, ttlSeconds } = await this.auth.register(body);
+    this.setSessionCookie(res, sessionId, ttlSeconds);
     return user;
   }
 
@@ -42,8 +42,8 @@ export class AuthController {
     @Body() body: LoginDto,
     @Res({ passthrough: true }) res: Response,
   ): Promise<AuthUser> {
-    const { user, sessionId } = await this.auth.login(body);
-    this.setSessionCookie(res, sessionId);
+    const { user, sessionId, ttlSeconds } = await this.auth.login(body);
+    this.setSessionCookie(res, sessionId, ttlSeconds);
     return user;
   }
 
@@ -51,8 +51,8 @@ export class AuthController {
   @HttpCode(200)
   @UseGuards(DemoLoginThrottleGuard)
   async demo(@Res({ passthrough: true }) res: Response): Promise<AuthUser> {
-    const { user, sessionId } = await this.auth.loginDemo();
-    this.setSessionCookie(res, sessionId);
+    const { user, sessionId, ttlSeconds } = await this.auth.loginDemo();
+    this.setSessionCookie(res, sessionId, ttlSeconds);
     return user;
   }
 
@@ -79,12 +79,16 @@ export class AuthController {
     return user;
   }
 
-  private setSessionCookie(res: Response, sessionId: string): void {
+  private setSessionCookie(
+    res: Response,
+    sessionId: string,
+    ttlSeconds: number,
+  ): void {
     res.cookie(this.sessionConfig.cookieName, sessionId, {
       httpOnly: true,
       sameSite: 'lax',
       secure: this.sessionConfig.secureCookie,
-      maxAge: this.sessionConfig.ttlSeconds * 1000,
+      maxAge: ttlSeconds * 1000,
       path: '/',
     });
   }

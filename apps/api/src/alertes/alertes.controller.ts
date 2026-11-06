@@ -12,6 +12,7 @@ import {
   type AlerteSummary,
   type AuthUser,
 } from '@ordo/shared-types';
+import { assertDemoAllowsWrite } from '../auth/demo-not-allowed';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { SessionGuard } from '../auth/session.guard';
 import { AlertesService } from './alertes.service';
@@ -27,6 +28,7 @@ export class AlertesController {
     @CurrentUser() user: AuthUser,
     @Body() body: CreateAlerteDto,
   ): Promise<AlerteSummary> {
+    assertDemoAllowsWrite(user);
     return this.alertes.create(user.id, body);
   }
 
@@ -42,6 +44,7 @@ export class AlertesController {
     @CurrentUser() user: AuthUser,
     @Param('id') id: string,
   ): Promise<AlerteSummary> {
+    assertDemoAllowsWrite(user);
     return this.alertes.dismiss(user.id, id);
   }
 }

@@ -28,10 +28,13 @@ User SSH typique : `ubuntu` (sinon `debian` / mail de livraison).
 - [x] `PermitRootLogin no` ; `PasswordAuthentication no` (souvent déjà dans `sshd_config.d/60-cloudimg-settings.conf`)
 - [x] `ufw` : OpenSSH + 80 + 443
 - [x] Docker Engine + Compose plugin
-- [ ] fail2ban vérifié (`sudo fail2ban-client status sshd`)
+- [x] fail2ban actif (`sshd` jail ; `sudo fail2ban-client status sshd`)
 - [x] DNS `A ordo` → IP VPS
 - [x] Deploy Ordo (#95)
-- [ ] Comptes figés + seed démo (`ORDO_*`, `AUTH_OPEN_REGISTER=false`)
+- [x] Comptes figés + seed démo (`ORDO_*`, `AUTH_OPEN_REGISTER=false`)
+- [x] Démo : TTL session court + quota LLM + écritures structurelles bloquées
+- [ ] 2ᵉ clé SSH dans `authorized_keys` (voir ci-dessous)
+- [ ] Backup chiffré quotidien hors VPS (`docs/ops/backup.md`)
 
 ## Commandes (ordre)
 
@@ -184,13 +187,49 @@ ollama pull nomic-embed-text
 
 Renseigner `ORDO_LLM_*` / `ORDO_EMBEDDING_*` dans `.env`, puis `docker compose -f docker-compose.prod.yml up -d api`.
 
-### Backup (minimal)
+### Backup chiffré
 
-Volumes Docker : `postgres_data`, `minio_data`, `redis_data`, `caddy_data`.  
-Snapshot VPS OVH + éventuellement `docker compose … exec postgres pg_dump`.
+Voir [`docs/ops/backup.md`](./backup.md) : `deploy/backup-ordo.sh` + age + cron + `scp` hors machine.  
+Snapshot OVH en complément, pas en remplacement.
+
+### 2ᵉ clé SSH (accès de secours)
+
+Sur un second appareil (ou une clé de secours stockée hors ligne) :
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/ordo_vps_backup -C "ordo-vps-backup"
+ssh-copy-id -i ~/.ssh/ordo_vps_backup.pub ubuntu@IP_DU_VPS
+# Vérifier une connexion avec -i ~/.ssh/ordo_vps_backup avant de ranger la clé
+```
+
+Garder **au moins deux** lignes dans `~/.ssh/authorized_keys` sur le VPS.
+
+### Rotation `PURGE_SECRET`
+
+Utilisé par le cron Corbeille + reset démo (`X-Ordo-Purge-Secret`).
+
+```bash
+cd /opt/ordo
+NEW=$(openssl rand -hex 32)
+# remplacer PURGE_SECRET=… dans .env (ne pas committer)
+docker compose -f docker-compose.prod.yml up -d api purge
+# vérifier le cron /etc qui POST /internal/… avec le nouveau secret
+```
+
+### Démo (garde-fous prod)
+
+| Contrôle                   | Valeur typique                       |
+| -------------------------- | ------------------------------------ |
+| `DEMO_SESSION_TTL_SECONDS` | `7200` (2 h)                         |
+| `DEMO_LLM_DAILY_LIMIT`     | `40` (Ask + Comparer / jour)         |
+| Mutations bibliothèque     | interdites (`assertDemoAllowsWrite`) |
+| Import / Boîte / Scanner   | déjà interdits                       |
+
+Perso : `SESSION_TTL_SECONDS` (ex. 7 j), `/login-perso`.
 
 ## Ne pas faire
 
 - Installer Node / Postgres / Redis / MinIO sur l’hôte (hors Ollama optionnel)
 - Exposer les ports data sur Internet
 - Committer des secrets (`.env` reste local / sur le serveur seulement)
+- Une seule clé SSH sans secours

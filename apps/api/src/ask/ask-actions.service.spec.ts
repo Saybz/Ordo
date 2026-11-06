@@ -2,6 +2,12 @@ import { GoneException } from '@nestjs/common';
 import { AskActionsService } from './ask-actions.service';
 
 describe('AskActionsService', () => {
+  const persoUser = {
+    id: 'u1',
+    email: 'ada@example.com',
+    displayName: 'Ada',
+    role: 'perso' as const,
+  };
   const ask = { ask: jest.fn() };
   const store = { save: jest.fn(), take: jest.fn() };
   const search = { search: jest.fn() };
@@ -162,7 +168,7 @@ describe('AskActionsService', () => {
       .mockResolvedValueOnce({ id: 'd2' });
 
     await expect(
-      service().confirm('u1', { proposalId: 'tok' }),
+      service().confirm(persoUser, { proposalId: 'tok' }),
     ).resolves.toEqual({
       kind: 'done',
       action: 'comparer',
@@ -174,7 +180,7 @@ describe('AskActionsService', () => {
   it('rejects an expired or foreign proposal', async () => {
     store.take.mockResolvedValue(null);
     await expect(
-      service().confirm('u1', { proposalId: 'gone' }),
+      service().confirm(persoUser, { proposalId: 'gone' }),
     ).rejects.toBeInstanceOf(GoneException);
   });
 
@@ -189,7 +195,7 @@ describe('AskActionsService', () => {
     demarches.addDocument.mockResolvedValue({});
 
     await expect(
-      service().confirm('u1', { proposalId: 'tok' }),
+      service().confirm(persoUser, { proposalId: 'tok' }),
     ).resolves.toEqual({
       kind: 'done',
       action: 'creer_demarche',
