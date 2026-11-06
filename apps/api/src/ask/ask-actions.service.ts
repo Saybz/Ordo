@@ -10,7 +10,9 @@ import type {
   AskConfirmResponse,
   AskContext,
   AskProposeResponse,
+  AuthUser,
 } from '@ordo/shared-types';
+import { assertDemoAllowsWrite } from '../auth/demo-not-allowed';
 import { DemarchesService } from '../demarches/demarches.service';
 import { DocumentSearchService } from '../documents/document-search.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -79,9 +81,10 @@ export class AskActionsService {
   }
 
   async confirm(
-    ownerId: string,
+    user: AuthUser,
     body: AskConfirmRequest,
   ): Promise<AskConfirmResponse> {
+    const ownerId = user.id;
     const stored = await this.store.take(body.proposalId.trim());
     if (!stored || stored.userId !== ownerId) {
       throw new GoneException(
@@ -108,6 +111,7 @@ export class AskActionsService {
       };
     }
 
+    assertDemoAllowsWrite(user);
     const name = (
       body.demarcheName?.trim() ||
       stored.demarcheName ||

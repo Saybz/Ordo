@@ -140,6 +140,7 @@ Les phases sont définies dans [`phases.mjs`](./phases.mjs) (miroir Notion : une
 | [077-propose-rangement-bilan.md](./077-propose-rangement-bilan.md)   | Mes documents : bilan après Proposer un dossier                              | polish hors ticket                                     |
 | [078-fiche-mobile-chrome.md](./078-fiche-mobile-chrome.md)           | Fiche Document : chrome mobile allégé (En bref replié)                       | polish hors ticket                                     |
 | [079-folder-picker.md](./079-folder-picker.md)                       | Sélecteur de dossier : recherche + parcours par niveaux                      | polish hors ticket                                     |
+| [080-prod-hardening-demo.md](./080-prod-hardening-demo.md)           | Durcissement prod : démo bornée, backups, fail2ban, secrets                  | polish hors ticket                                     |
 
 ## Template
 

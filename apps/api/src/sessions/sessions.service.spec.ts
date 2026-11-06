@@ -6,6 +6,7 @@ describe('SessionsService', () => {
     redisUrl: 'redis://localhost:6379',
     cookieName: 'ordo_session',
     ttlSeconds: 604800,
+    demoTtlSeconds: 7200,
     secureCookie: false,
   };
 
@@ -18,7 +19,7 @@ describe('SessionsService', () => {
     return new SessionsService(redis as never, config);
   }
 
-  it('creates a session with TTL and returns an opaque id', async () => {
+  it('creates a session with TTL payload and returns an opaque id', async () => {
     const redis = {
       set: jest.fn().mockResolvedValue('OK'),
       get: jest.fn(),
@@ -27,21 +28,23 @@ describe('SessionsService', () => {
     };
     const sessions = createService(redis);
 
-    const sessionId = await sessions.create('user-1');
+    const sessionId = await sessions.create('user-1', 7200);
 
     expect(sessionId.length).toBeGreaterThan(20);
     expect(redis.set).toHaveBeenCalledWith(
       `session:${sessionId}`,
-      'user-1',
+      JSON.stringify({ u: 'user-1', t: 7200 }),
       'EX',
-      604800,
+      7200,
     );
   });
 
-  it('reads, slides, and destroys a session', async () => {
+  it('reads, slides with stored TTL, and destroys a session', async () => {
     const redis = {
       set: jest.fn(),
-      get: jest.fn().mockResolvedValue('user-1'),
+      get: jest
+        .fn()
+        .mockResolvedValue(JSON.stringify({ u: 'user-1', t: 7200 })),
       expire: jest.fn().mockResolvedValue(1),
       del: jest.fn().mockResolvedValue(1),
     };
@@ -52,7 +55,20 @@ describe('SessionsService', () => {
     await sessions.destroy('abc');
 
     expect(redis.get).toHaveBeenCalledWith('session:abc');
-    expect(redis.expire).toHaveBeenCalledWith('session:abc', 604800);
+    expect(redis.expire).toHaveBeenCalledWith('session:abc', 7200);
     expect(redis.del).toHaveBeenCalledWith('session:abc');
+  });
+
+  it('accepts legacy plain userId payloads', async () => {
+    const redis = {
+      set: jest.fn(),
+      get: jest.fn().mockResolvedValue('user-legacy'),
+      expire: jest.fn().mockResolvedValue(1),
+      del: jest.fn(),
+    };
+    const sessions = createService(redis);
+    await expect(sessions.getUserId('old')).resolves.toBe('user-legacy');
+    await sessions.touch('old');
+    expect(redis.expire).toHaveBeenCalledWith('session:old', 604800);
   });
 });

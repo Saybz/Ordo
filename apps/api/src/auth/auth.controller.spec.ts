@@ -6,6 +6,7 @@ describe('AuthController', () => {
     redisUrl: 'redis://localhost:6379',
     cookieName: 'ordo_session',
     ttlSeconds: 604800,
+    demoTtlSeconds: 7200,
     secureCookie: false,
   };
 
@@ -36,6 +37,7 @@ describe('AuthController', () => {
         role: 'perso',
       },
       sessionId: 'sess-1',
+      ttlSeconds: 604800,
     });
 
     const user = await controller.register(
@@ -72,6 +74,7 @@ describe('AuthController', () => {
         role: 'perso',
       },
       sessionId: 'sess-2',
+      ttlSeconds: 604800,
     });
 
     await controller.login(

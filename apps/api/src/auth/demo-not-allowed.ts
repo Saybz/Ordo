@@ -1,11 +1,14 @@
 import { ForbiddenException } from '@nestjs/common';
 import type { AuthUser } from '@ordo/shared-types';
 
-/** Garde métier : le compte démo n’importe pas et n’utilise pas la Boîte. */
+/**
+ * Garde métier : la démo reste lecture + vitrine (Ask / Comparer / ouvrir / ranger).
+ * Pas d’import, Boîte, ni mutation structurelle (déplacer, supprimer, dossiers…).
+ */
 export function assertDemoAllowsWrite(user: AuthUser): void {
   if (user.role === 'demo') {
     throw new ForbiddenException(
-      'La démo n’accepte pas d’import ni de connexion Boîte.',
+      'La démo est en lecture et vitrine seulement (pas de modification de la bibliothèque).',
     );
   }
 }

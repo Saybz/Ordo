@@ -15,6 +15,7 @@ import {
   type DemarcheDetail,
   type DemarcheSummary,
 } from '@ordo/shared-types';
+import { assertDemoAllowsWrite } from '../auth/demo-not-allowed';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { SessionGuard } from '../auth/session.guard';
 import { AddDemarcheDocumentDto } from './dto/add-demarche-document.dto';
@@ -32,6 +33,7 @@ export class DemarchesController {
     @CurrentUser() user: AuthUser,
     @Body() body: CreateDemarcheDto,
   ): Promise<DemarcheSummary> {
+    assertDemoAllowsWrite(user);
     return this.demarches.create(user.id, body);
   }
 
@@ -54,6 +56,7 @@ export class DemarchesController {
     @Param('id') id: string,
     @Body() body: UpdateDemarcheDto,
   ): Promise<DemarcheSummary> {
+    assertDemoAllowsWrite(user);
     return this.demarches.update(user.id, id, body);
   }
 
@@ -63,6 +66,7 @@ export class DemarchesController {
     @CurrentUser() user: AuthUser,
     @Param('id') id: string,
   ): Promise<void> {
+    assertDemoAllowsWrite(user);
     await this.demarches.delete(user.id, id);
   }
 
@@ -72,6 +76,7 @@ export class DemarchesController {
     @Param('id') id: string,
     @Body() body: AddDemarcheDocumentDto,
   ): Promise<DemarcheDetail> {
+    assertDemoAllowsWrite(user);
     return this.demarches.addDocument(user.id, id, body);
   }
 
@@ -81,6 +86,7 @@ export class DemarchesController {
     @Param('id') id: string,
     @Param('documentId') documentId: string,
   ): Promise<DemarcheDetail> {
+    assertDemoAllowsWrite(user);
     return this.demarches.removeDocument(user.id, id, documentId);
   }
 }

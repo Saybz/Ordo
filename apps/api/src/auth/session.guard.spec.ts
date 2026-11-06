@@ -15,6 +15,7 @@ describe('SessionGuard', () => {
     redisUrl: 'redis://localhost:6379',
     cookieName: 'ordo_session',
     ttlSeconds: 604800,
+    demoTtlSeconds: 7200,
     secureCookie: false,
   };
 

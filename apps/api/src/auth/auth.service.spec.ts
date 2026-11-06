@@ -23,8 +23,19 @@ describe('AuthService', () => {
     create: jest.fn(),
     destroy: jest.fn(),
   };
+  const sessionConfig = {
+    redisUrl: 'redis://localhost:6379',
+    cookieName: 'ordo_session',
+    ttlSeconds: 604800,
+    demoTtlSeconds: 7200,
+    secureCookie: false,
+  };
 
-  const service = new AuthService(prisma as never, sessions as never);
+  const service = new AuthService(
+    prisma as never,
+    sessions as never,
+    sessionConfig,
+  );
   const prevRegister = process.env.AUTH_OPEN_REGISTER;
   const prevDemo = process.env.ORDO_DEMO_EMAIL;
 
@@ -68,6 +79,7 @@ describe('AuthService', () => {
         role: 'perso',
       },
     });
+    expect(sessions.create).toHaveBeenCalledWith('u1', 604800);
     expect(result).toEqual({
       user: {
         id: 'u1',
@@ -76,6 +88,7 @@ describe('AuthService', () => {
         role: 'perso',
       },
       sessionId: 'sess-1',
+      ttlSeconds: 604800,
     });
     expect(result.user).not.toHaveProperty('passwordHash');
   });
@@ -155,7 +168,9 @@ describe('AuthService', () => {
     sessions.create.mockResolvedValue('sess-demo');
 
     const result = await service.loginDemo();
+    expect(sessions.create).toHaveBeenCalledWith('demo1', 7200);
     expect(result.sessionId).toBe('sess-demo');
+    expect(result.ttlSeconds).toBe(7200);
     expect(result.user.role).toBe('demo');
   });
 
