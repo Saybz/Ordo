@@ -4,10 +4,12 @@ import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useState } from 'react';
 import type { Comparison } from '@ordo/shared-types';
+import { DemoLimitNotice } from '@/components/ask/demo-limit-notice';
 import { ComparisonView } from '@/components/documents/comparison-view';
 
 import { ComparisonSkeleton } from '@/components/ui/skeleton';
 import { compareDocuments } from '@/lib/api/documents';
+import { demoLimitFromError, type DemoLimitInfo } from '@/lib/demo-limit';
 import { useWhen } from '@/lib/use-when';
 
 export default function CompareDocumentPage() {
@@ -24,6 +26,7 @@ function CompareDocument() {
   const id = params.id;
   const otherId = searchParams.get('avec');
   const [comparison, setComparison] = useState<Comparison | null>(null);
+  const [limit, setLimit] = useState<DemoLimitInfo | null>(null);
   const [phase, setPhase] = useState<'loading' | 'ready' | 'error' | 'missing'>(
     otherId ? 'loading' : 'missing',
   );
@@ -32,10 +35,12 @@ function CompareDocument() {
     if (!id || !otherId) return;
     setPhase('loading');
     setComparison(null);
+    setLimit(null);
     try {
       setComparison(await compareDocuments(id, otherId));
       setPhase('ready');
-    } catch {
+    } catch (err) {
+      setLimit(demoLimitFromError(err));
       setPhase('error');
     }
   }, [id, otherId]);
@@ -73,18 +78,22 @@ function CompareDocument() {
             <ComparisonSkeleton />
           </div>
         ) : phase === 'error' || !comparison ? (
-          <div role="alert">
-            <p className="text-sm text-[var(--status-error)]">
-              Ordo n’a pas pu comparer ces documents.
-            </p>
-            <button
-              type="button"
-              onClick={() => void load()}
-              className="mt-4 inline-flex h-10 cursor-pointer items-center rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]"
-            >
-              Relancer
-            </button>
-          </div>
+          limit ? (
+            <DemoLimitNotice limit={limit} onRetry={() => void load()} />
+          ) : (
+            <div role="alert">
+              <p className="text-sm text-[var(--status-error)]">
+                Ordo n’a pas pu comparer ces documents.
+              </p>
+              <button
+                type="button"
+                onClick={() => void load()}
+                className="mt-4 inline-flex h-10 cursor-pointer items-center rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]"
+              >
+                Relancer
+              </button>
+            </div>
+          )
         ) : (
           <ComparisonView comparison={comparison} />
         )}

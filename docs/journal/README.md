@@ -141,6 +141,8 @@ Les phases sont définies dans [`phases.mjs`](./phases.mjs) (miroir Notion : une
 | [078-fiche-mobile-chrome.md](./078-fiche-mobile-chrome.md)           | Fiche Document : chrome mobile allégé (En bref replié)                       | polish hors ticket                                     |
 | [079-folder-picker.md](./079-folder-picker.md)                       | Sélecteur de dossier : recherche + parcours par niveaux                      | polish hors ticket                                     |
 | [080-prod-hardening-demo.md](./080-prod-hardening-demo.md)           | Durcissement prod : démo bornée, backups, fail2ban, secrets                  | polish hors ticket                                     |
+| [081-demo-llm-ip-throttle.md](./081-demo-llm-ip-throttle.md)         | Démo : rate-limit IP Ask / Comparer (rafale Redis)                           | polish hors ticket                                     |
+| [082-demo-limit-ux.md](./082-demo-limit-ux.md)                       | Démo : message rassurant + délai (Ask mobile inclus)                         | polish hors ticket                                     |
 
 ## Template
 

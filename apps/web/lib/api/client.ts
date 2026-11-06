@@ -23,6 +23,29 @@ function messageFromBody(status: number, body: unknown): string {
   return `Erreur serveur (${status}).`;
 }
 
+function codeFromBody(body: unknown): string | undefined {
+  if (!body || typeof body !== 'object' || !('code' in body)) return undefined;
+  const code = (body as { code: unknown }).code;
+  return typeof code === 'string' && code.length > 0 ? code : undefined;
+}
+
+function retryAfterFrom(
+  body: unknown,
+  header: string | null,
+): number | undefined {
+  if (body && typeof body === 'object' && 'retryAfterSeconds' in body) {
+    const n = Number(
+      (body as { retryAfterSeconds: unknown }).retryAfterSeconds,
+    );
+    if (Number.isFinite(n) && n > 0) return Math.floor(n);
+  }
+  if (header) {
+    const n = Number(header);
+    if (Number.isFinite(n) && n > 0) return Math.floor(n);
+  }
+  return undefined;
+}
+
 /**
  * Appel HTTP vers l’API avec cookie de session (`credentials: 'include'`).
  * Le web ne parle qu’à l’API — pas à MinIO / Postgres.
@@ -65,7 +88,10 @@ export async function apiFetch<T>(
   }
 
   if (!res.ok) {
-    throw new ApiError(res.status, messageFromBody(res.status, parsed));
+    throw new ApiError(res.status, messageFromBody(res.status, parsed), {
+      code: codeFromBody(parsed),
+      retryAfterSeconds: retryAfterFrom(parsed, res.headers.get('Retry-After')),
+    });
   }
 
   return parsed as T;
