@@ -218,14 +218,14 @@ docker compose -f docker-compose.prod.yml up -d api purge
 
 ### Démo (garde-fous prod)
 
-| Contrôle                   | Valeur typique                       |
-| -------------------------- | ------------------------------------ |
-| `DEMO_SESSION_TTL_SECONDS`   | `7200` (2 h)                              |
-| `DEMO_LLM_DAILY_LIMIT`       | `40` (Ask + Comparer / jour)              |
-| `DEMO_LLM_IP_LIMIT`          | `8` (Ask + Comparer / IP / fenêtre)       |
-| `DEMO_LLM_IP_WINDOW_SECONDS` | `60`                                      |
-| Mutations bibliothèque       | interdites (`assertDemoAllowsWrite`)      |
-| Import / Boîte / Scanner     | déjà interdits                            |
+| Contrôle                     | Valeur typique                       |
+| ---------------------------- | ------------------------------------ |
+| `DEMO_SESSION_TTL_SECONDS`   | `7200` (2 h)                         |
+| `DEMO_LLM_DAILY_LIMIT`       | `40` (Ask + Comparer / jour)         |
+| `DEMO_LLM_IP_LIMIT`          | `8` (Ask + Comparer / IP / fenêtre)  |
+| `DEMO_LLM_IP_WINDOW_SECONDS` | `60`                                 |
+| Mutations bibliothèque       | interdites (`assertDemoAllowsWrite`) |
+| Import / Boîte / Scanner     | déjà interdits                       |
 
 Perso : `SESSION_TTL_SECONDS` (ex. 7 j), `/login-perso`.
 
