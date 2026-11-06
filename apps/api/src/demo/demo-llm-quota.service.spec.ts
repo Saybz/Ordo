@@ -36,11 +36,15 @@ describe('DemoLlmQuotaService', () => {
 
     await expect(service.consume(demo)).resolves.toBeUndefined();
     await expect(service.consume(demo)).resolves.toBeUndefined();
-    const err = await service.consume(demo).catch((e) => e);
-    expect(err).toBeInstanceOf(HttpException);
-    expect((err as HttpException).getResponse()).toMatchObject({
-      code: 'demo_llm_daily',
-    });
+    try {
+      await service.consume(demo);
+      throw new Error('expected HttpException');
+    } catch (err: unknown) {
+      expect(err).toBeInstanceOf(HttpException);
+      expect((err as HttpException).getResponse()).toMatchObject({
+        code: 'demo_llm_daily',
+      });
+    }
     expect(redis.expire).toHaveBeenCalledTimes(1);
 
     delete process.env.DEMO_LLM_DAILY_LIMIT;

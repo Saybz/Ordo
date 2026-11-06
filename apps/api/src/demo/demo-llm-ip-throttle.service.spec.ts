@@ -42,12 +42,16 @@ describe('DemoLlmIpThrottleService', () => {
 
     await expect(service.consume(demo, '9.9.9.9')).resolves.toBeUndefined();
     await expect(service.consume(demo, '9.9.9.9')).resolves.toBeUndefined();
-    const err = await service.consume(demo, '9.9.9.9').catch((e) => e);
-    expect(err).toBeInstanceOf(HttpException);
-    expect((err as HttpException).getResponse()).toMatchObject({
-      code: 'demo_llm_ip',
-      retryAfterSeconds: 47,
-    });
+    try {
+      await service.consume(demo, '9.9.9.9');
+      throw new Error('expected HttpException');
+    } catch (err: unknown) {
+      expect(err).toBeInstanceOf(HttpException);
+      expect((err as HttpException).getResponse()).toMatchObject({
+        code: 'demo_llm_ip',
+        retryAfterSeconds: 47,
+      });
+    }
 
     expect(redis.incr).toHaveBeenCalledWith('demo-llm-ip:9.9.9.9');
     expect(redis.expire).toHaveBeenCalledWith('demo-llm-ip:9.9.9.9', 60);
