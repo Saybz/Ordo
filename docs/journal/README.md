@@ -141,6 +141,7 @@ Les phases sont définies dans [`phases.mjs`](./phases.mjs) (miroir Notion : une
 | [078-fiche-mobile-chrome.md](./078-fiche-mobile-chrome.md)           | Fiche Document : chrome mobile allégé (En bref replié)                       | polish hors ticket                                     |
 | [079-folder-picker.md](./079-folder-picker.md)                       | Sélecteur de dossier : recherche + parcours par niveaux                      | polish hors ticket                                     |
 | [080-prod-hardening-demo.md](./080-prod-hardening-demo.md)           | Durcissement prod : démo bornée, backups, fail2ban, secrets                  | polish hors ticket                                     |
+| [083-demarches-title-link.md](./083-demarches-title-link.md)         | Démarches : titre nav + liste dense (retard, échéances)                      | polish hors ticket                                     |
 
 ## Template
 

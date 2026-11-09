@@ -10,6 +10,7 @@ import {
   type DemarcheCategory,
 } from '@/components/demarches/demarche-category-tabs';
 import { CreateDemarcheDialog } from '@/components/demarches/demarche-dialogs';
+import { DEMARCHE_LIST_GRID_MD } from '@/components/demarches/demarche-list-grid';
 import { DemarcheListCard } from '@/components/demarches/demarche-list-card';
 import {
   useRegisterPageRefresh,
@@ -35,13 +36,19 @@ export default function DemarchesPage() {
 function DemarchesPageFallback() {
   return (
     <>
-      <h1 className="mb-2 hidden text-2xl font-semibold text-[var(--text-primary)] md:block md:text-3xl">
-        Démarches
-      </h1>
-      <p className="mb-8 max-w-3xl text-sm text-[var(--text-secondary)]">
-        Objectifs que vous menez. Elles rassemblent des documents sans les
-        déplacer.
-      </p>
+      <header className="mb-5 max-w-3xl">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0">
+            <h1 className="hidden text-2xl font-semibold tracking-tight text-[var(--text-primary)] md:block md:text-3xl">
+              Démarches
+            </h1>
+            <p className="mt-1 max-w-xl text-sm text-[var(--text-secondary)] md:mt-1.5">
+              Objectifs que vous menez. Elles rassemblent des documents sans les
+              déplacer.
+            </p>
+          </div>
+        </div>
+      </header>
       <DemarchesListSkeleton />
     </>
   );
@@ -94,7 +101,21 @@ function DemarchesContent() {
       enCours.filter((d) => demarcheDueUrgency(d.dueOn) === 'overdue').length,
     [enCours],
   );
-  const visible = category === 'en_cours' ? enCours : terminees;
+
+  const { overdue, rest } = useMemo(() => {
+    if (category !== 'en_cours') {
+      return { overdue: [] as DemarcheSummary[], rest: terminees };
+    }
+    const late: DemarcheSummary[] = [];
+    const other: DemarcheSummary[] = [];
+    for (const d of enCours) {
+      if (demarcheDueUrgency(d.dueOn) === 'overdue') late.push(d);
+      else other.push(d);
+    }
+    return { overdue: late, rest: other };
+  }, [category, enCours, terminees]);
+
+  const visibleCount = overdue.length + rest.length;
 
   useRegisterPageRefresh(() => {
     void refreshQuiet();
@@ -115,23 +136,27 @@ function DemarchesContent() {
 
   return (
     <>
-      <div className="mb-2 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-        <h1 className="hidden text-2xl font-semibold text-[var(--text-primary)] md:block md:text-3xl">
-          Démarches
-        </h1>
-        <button
-          type="button"
-          className={`${btnPrimary} w-full justify-center sm:ml-auto sm:w-auto`}
-          onClick={() => setCreateOpen(true)}
-        >
-          <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-          Nouvelle démarche
-        </button>
-      </div>
-      <p className="mb-6 max-w-3xl text-sm text-[var(--text-secondary)]">
-        Objectifs que vous menez. Elles rassemblent des documents sans les
-        déplacer.
-      </p>
+      <header className="mb-5 max-w-3xl">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0">
+            <h1 className="hidden text-2xl font-semibold tracking-tight text-[var(--text-primary)] md:block md:text-3xl">
+              Démarches
+            </h1>
+            <p className="mt-1 max-w-xl text-sm text-[var(--text-secondary)] md:mt-1.5">
+              Objectifs que vous menez. Elles rassemblent des documents sans les
+              déplacer.
+            </p>
+          </div>
+          <button
+            type="button"
+            className={`${btnPrimary} w-full shrink-0 justify-center sm:w-auto`}
+            onClick={() => setCreateOpen(true)}
+          >
+            <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+            Nouvelle démarche
+          </button>
+        </div>
+      </header>
 
       {state === 'loading' ? (
         <DemarchesListSkeleton />
@@ -148,14 +173,14 @@ function DemarchesContent() {
         </p>
       ) : items.length === 0 ? (
         <EmptyState
-          message="Aucune démarche pour le moment."
+          message="Créez une démarche pour regrouper des documents autour d’un objectif — sans les déplacer."
           action={{
             label: 'Nouvelle démarche',
             onClick: () => setCreateOpen(true),
           }}
         />
       ) : (
-        <div className="flex max-w-3xl flex-col gap-4">
+        <div className="flex max-w-3xl flex-col gap-3">
           <DemarcheCategoryTabs
             value={category}
             enCoursCount={enCours.length}
@@ -164,25 +189,47 @@ function DemarchesContent() {
             onChange={setCategory}
           />
 
-          {visible.length === 0 ? (
-            <p className="text-sm text-[var(--text-tertiary)]">
-              {category === 'en_cours'
-                ? 'Aucune démarche en cours.'
-                : 'Aucune démarche terminée.'}
-            </p>
+          {visibleCount === 0 ? (
+            <EmptyState
+              message={
+                category === 'en_cours'
+                  ? 'Rien en cours. Créez une démarche ou rouvrez-en une terminée.'
+                  : 'Aucune démarche terminée pour l’instant.'
+              }
+              action={
+                category === 'en_cours'
+                  ? {
+                      label: 'Nouvelle démarche',
+                      onClick: () => setCreateOpen(true),
+                    }
+                  : undefined
+              }
+            />
           ) : (
-            <ul
-              role="tabpanel"
-              className="divide-y divide-[var(--border-default)] overflow-hidden rounded-2xl border border-[var(--border-default)] bg-[var(--background-elevated)]"
-            >
-              {visible.map((item) => (
-                <DemarcheListCard
-                  key={item.id}
-                  item={item}
-                  onChanged={(next) => onItemChanged(item.id, next)}
+            <div className="flex flex-col gap-4">
+              {overdue.length > 0 ? (
+                <DemarcheListSection
+                  title="En retard"
+                  items={overdue}
+                  onItemChanged={onItemChanged}
+                  showHeaders
                 />
-              ))}
-            </ul>
+              ) : null}
+              {rest.length > 0 ? (
+                <DemarcheListSection
+                  title={
+                    overdue.length > 0
+                      ? category === 'en_cours'
+                        ? 'Autres en cours'
+                        : undefined
+                      : undefined
+                  }
+                  items={rest}
+                  onItemChanged={onItemChanged}
+                  showHeaders={overdue.length === 0}
+                />
+              ) : null}
+            </div>
           )}
         </div>
       )}
@@ -197,5 +244,51 @@ function DemarchesContent() {
         }}
       />
     </>
+  );
+}
+
+function DemarcheListSection({
+  title,
+  items,
+  onItemChanged,
+  showHeaders,
+}: {
+  title?: string;
+  items: DemarcheSummary[];
+  onItemChanged: (id: string, next: DemarcheSummary | null) => void;
+  showHeaders: boolean;
+}) {
+  return (
+    <section className="min-w-0">
+      {title ? (
+        <h2 className="mb-2 px-0.5 text-xs font-semibold tracking-wide text-[var(--text-tertiary)] uppercase">
+          {title}
+        </h2>
+      ) : null}
+      <ul
+        role="tabpanel"
+        className="divide-y divide-[var(--border-default)] overflow-hidden rounded-2xl border border-[var(--border-default)] bg-[var(--background-elevated)]"
+      >
+        {showHeaders ? (
+          <li
+            aria-hidden
+            className={`hidden border-b border-[var(--border-default)] bg-[var(--background-subtle)]/60 py-2 text-[10px] font-medium tracking-wide text-[var(--text-tertiary)] uppercase ${DEMARCHE_LIST_GRID_MD}`}
+          >
+            <span aria-hidden />
+            <span>Nom</span>
+            <span>Docs</span>
+            <span className="text-right">Échéance</span>
+            <span aria-hidden />
+          </li>
+        ) : null}
+        {items.map((item) => (
+          <DemarcheListCard
+            key={item.id}
+            item={item}
+            onChanged={(next) => onItemChanged(item.id, next)}
+          />
+        ))}
+      </ul>
+    </section>
   );
 }
