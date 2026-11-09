@@ -8,13 +8,14 @@ import {
   Patch,
   Post,
   Query,
+  Req,
   Res,
   StreamableFile,
   UploadedFile,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
 import {
   documentPaths,
@@ -32,7 +33,9 @@ import { assertDemoAllowsWrite } from '../auth/demo-not-allowed';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { SessionGuard } from '../auth/session.guard';
 import { ComparisonsService } from '../comparisons/comparisons.service';
+import { DemoLlmIpThrottleService } from '../demo/demo-llm-ip-throttle.service';
 import { DemoLlmQuotaService } from '../demo/demo-llm-quota.service';
+import { clientIp } from '../http/client-ip';
 import { DocumentSearchService } from './document-search.service';
 import { CompareDocumentsDto } from './dto/compare-documents.dto';
 import { CopyDocumentDto } from './dto/copy-document.dto';
@@ -48,6 +51,7 @@ export class DocumentsController {
     private readonly documentSearch: DocumentSearchService,
     private readonly comparisons: ComparisonsService,
     private readonly demoLlmQuota: DemoLlmQuotaService,
+    private readonly demoLlmIp: DemoLlmIpThrottleService,
   ) {}
 
   @Post(documentPaths.root)
@@ -208,7 +212,9 @@ export class DocumentsController {
     @CurrentUser() user: AuthUser,
     @Param('id') id: string,
     @Body() body: CompareDocumentsDto,
+    @Req() req: Request,
   ): Promise<Comparison> {
+    await this.demoLlmIp.consume(user, clientIp(req));
     await this.demoLlmQuota.consume(user);
     return this.comparisons.compare(user.id, id, body.documentId);
   }

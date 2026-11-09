@@ -8,8 +8,10 @@ import { ActionProposalCard } from '@/components/ask/action-proposal-card';
 import { AnswerCard } from '@/components/ask/answer-card';
 import { AskSources } from '@/components/ask/ask-sources';
 import { ClarifyCard } from '@/components/ask/clarify-card';
+import { DemoLimitNotice } from '@/components/ask/demo-limit-notice';
 import { proposeAsk } from '@/lib/api/ask';
 import { rememberAskQuestion } from '@/lib/ask-history';
+import { demoLimitFromError, type DemoLimitInfo } from '@/lib/demo-limit';
 import { useWhen } from '@/lib/use-when';
 
 export type AskSessionState = 'idle' | 'loading' | 'ready' | 'error';
@@ -24,6 +26,7 @@ export function useAskSession(
   );
   const [result, setResult] = useState<AskProposeResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [limit, setLimit] = useState<DemoLimitInfo | null>(null);
   const latest = useRef(0);
   const documentId = context?.documentId;
   const folderId = context?.folderId;
@@ -38,6 +41,7 @@ export function useAskSession(
     }
     setState('loading');
     setError(null);
+    setLimit(null);
     const ctx = {
       ...(documentId ? { documentId } : {}),
       ...(folderId ? { folderId } : {}),
@@ -53,6 +57,8 @@ export function useAskSession(
       setState('ready');
     } catch (err) {
       if (request !== latest.current) return;
+      const demoLimit = demoLimitFromError(err);
+      setLimit(demoLimit);
       setError(err instanceof Error ? err.message : 'Erreur');
       setState('error');
     }
@@ -64,7 +70,7 @@ export function useAskSession(
     if (question) rememberAskQuestion(question, localStorage);
   }, [question]);
 
-  return { state, result, error, reload: load };
+  return { state, result, error, limit, reload: load };
 }
 
 type AskSessionBodyProps = {
@@ -72,6 +78,7 @@ type AskSessionBodyProps = {
   state: AskSessionState;
   result: AskProposeResponse | null;
   error: string | null;
+  limit?: DemoLimitInfo | null;
   onRetry: () => void;
   onCancelAction: () => void;
   onActionDone: (href: string, message: string) => void;
@@ -87,6 +94,7 @@ export function AskSessionBody({
   state,
   result,
   error,
+  limit,
   onRetry,
   onCancelAction,
   onActionDone,
@@ -100,6 +108,9 @@ export function AskSessionBody({
   }
 
   if (state === 'error') {
+    if (limit) {
+      return <DemoLimitNotice limit={limit} onRetry={onRetry} />;
+    }
     return (
       <div
         role="alert"

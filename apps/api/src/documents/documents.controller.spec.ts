@@ -27,11 +27,13 @@ describe('DocumentsController', () => {
   const documentSearch = { search: jest.fn() };
   const comparisons = { compare: jest.fn() };
   const demoLlmQuota = { consume: jest.fn().mockResolvedValue(undefined) };
+  const demoLlmIp = { consume: jest.fn().mockResolvedValue(undefined) };
   const controller = new DocumentsController(
     documents as never,
     documentSearch as never,
     comparisons as never,
     demoLlmQuota as never,
+    demoLlmIp as never,
   );
   const user = {
     id: 'u1',
@@ -39,6 +41,7 @@ describe('DocumentsController', () => {
     displayName: 'Ada',
     role: 'perso' as const,
   };
+  const req = { headers: {}, ip: '127.0.0.1' } as never;
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -131,7 +134,8 @@ describe('DocumentsController', () => {
 
   it('compares two Documents for the current user', async () => {
     comparisons.compare.mockResolvedValue({ documents: [], lines: [] });
-    await controller.compare(user, 'd1', { documentId: 'd2' });
+    await controller.compare(user, 'd1', { documentId: 'd2' }, req);
+    expect(demoLlmIp.consume).toHaveBeenCalled();
     expect(comparisons.compare).toHaveBeenCalledWith('u1', 'd1', 'd2');
   });
 

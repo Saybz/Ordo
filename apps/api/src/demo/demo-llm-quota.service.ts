@@ -1,7 +1,8 @@
-import { HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import type { AuthUser } from '@ordo/shared-types';
 import type Redis from 'ioredis';
 import { REDIS_CLIENT } from '../sessions/redis.constants';
+import { secondsUntilUtcMidnight, throwDemoLlmLimit } from './demo-llm-limit';
 
 const DEFAULT_DAILY_LIMIT = 40;
 
@@ -24,10 +25,12 @@ export class DemoLlmQuotaService {
       await this.redis.expire(key, 60 * 60 * 26);
     }
     if (count > limit) {
-      throw new HttpException(
-        'Quota démo atteint pour aujourd’hui. Réessayez demain, ou ouvrez un compte perso.',
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
+      throwDemoLlmLimit({
+        code: 'demo_llm_daily',
+        message:
+          'Quota démo atteint pour aujourd’hui. Réessayez demain, ou ouvrez un compte perso.',
+        retryAfterSeconds: secondsUntilUtcMidnight(),
+      });
     }
   }
 }

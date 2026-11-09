@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
 import { AskForm } from '@/components/ask/ask-form';
+import { DemoLimitHint } from '@/components/ask/demo-limit-notice';
 import { AskSessionBody, useAskSession } from '@/components/ask/ask-session';
 import { useAuth } from '@/components/auth-provider';
 import { useToast } from '@/components/ui/toast-provider';
@@ -24,11 +25,12 @@ function DemanderResult() {
   const params = useSearchParams();
   const question = params.get('q')?.trim() ?? '';
   const context = askContextFromSearchParams((key) => params.get(key));
-  const { state, result, error, reload } = useAskSession(
+  const { state, result, error, limit, reload } = useAskSession(
     question,
     context,
     Boolean(user),
   );
+  const isDemo = user?.role === 'demo';
 
   function clearResult() {
     router.replace('/demander', { scroll: false });
@@ -43,6 +45,11 @@ function DemanderResult() {
         <p className="mb-3 text-xs text-[var(--text-tertiary)]">
           Contexte : document ouvert — vous pouvez dire « ce document ».
         </p>
+      ) : null}
+      {isDemo ? (
+        <div className="mb-3">
+          <DemoLimitHint />
+        </div>
       ) : null}
       <div className="mb-6">
         <AskForm
@@ -60,6 +67,7 @@ function DemanderResult() {
           state={state}
           result={result}
           error={error}
+          limit={limit}
           onRetry={() => void reload()}
           onCancelAction={clearResult}
           onActionDone={(href, message) => {

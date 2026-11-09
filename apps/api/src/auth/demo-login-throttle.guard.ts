@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import type { Request } from 'express';
 import type Redis from 'ioredis';
+import { clientIp } from '../http/client-ip';
 import { REDIS_CLIENT } from '../sessions/redis.constants';
 
 const WINDOW_SECONDS = 60;
@@ -34,12 +35,4 @@ export class DemoLoginThrottleGuard implements CanActivate {
     }
     return true;
   }
-}
-
-function clientIp(req: Request): string {
-  const forwarded = req.headers['x-forwarded-for'];
-  if (typeof forwarded === 'string' && forwarded.length > 0) {
-    return forwarded.split(',')[0]?.trim() || 'unknown';
-  }
-  return req.ip || req.socket.remoteAddress || 'unknown';
 }

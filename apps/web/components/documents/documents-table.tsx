@@ -610,7 +610,7 @@ export function DocumentsTable({
 
   if (layout === 'grid') {
     return (
-      <div className="ordo-list-stagger grid grid-cols-3 gap-x-3 gap-y-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-9">
+      <div className="ordo-list-stagger grid grid-cols-[repeat(auto-fill,minmax(5.5rem,5.5rem))] justify-start gap-x-3 gap-y-3">
         {folders.map((f) => {
           const startRename = () => {
             if (!renameEnabled) return;
