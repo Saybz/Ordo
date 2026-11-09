@@ -5,15 +5,18 @@ import { useCallback, useState, type ReactNode } from 'react';
 import {
   Clock,
   FolderInput,
+  GitCompareArrows,
   TriangleAlert,
   type LucideIcon,
 } from 'lucide-react';
 import type {
   AlerteSummary,
+  ComparisonProposal,
   DocumentARanger,
   DocumentSummary,
 } from '@ordo/shared-types';
 import { useAuth } from '@/components/auth-provider';
+import { ComparisonProposalCard } from '@/components/comparisons/comparison-proposal-card';
 import { RecentRow } from '@/components/documents/recent-row';
 import { FindingCard } from '@/components/findings/finding-card';
 import {
@@ -24,12 +27,14 @@ import { ContentReveal } from '@/components/ui/content-reveal';
 import { EmptyState } from '@/components/ui/empty-state';
 import { HomeSkeleton, SkeletonBone } from '@/components/ui/skeleton';
 import { dismissAlerte, listOpenAlertes } from '@/lib/api/alertes';
+import { listComparisonProposals } from '@/lib/api/comparisons';
 import { listARanger, listDocuments } from '@/lib/api/documents';
 import { usePollWhile } from '@/lib/use-poll-while';
 import { useWhen } from '@/lib/use-when';
 
 const RECENTS_HOME = 3;
 const ALERTES_HOME = 3;
+const COMPARE_HOME = 2;
 
 /** Icône + titre + « Voir tout » sur une seule ligne (même axe vertical). */
 function SectionHeading({
@@ -68,6 +73,9 @@ export function HomePage() {
   const [alertes, setAlertes] = useState<AlerteSummary[]>([]);
   const [recents, setRecents] = useState<DocumentSummary[]>([]);
   const [aRanger, setARanger] = useState<DocumentARanger[]>([]);
+  const [compareProposals, setCompareProposals] = useState<
+    ComparisonProposal[]
+  >([]);
   const [titles, setTitles] = useState<Record<string, string>>({});
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [error, setError] = useState<string | null>(null);
@@ -76,13 +84,15 @@ export function HomePage() {
     setState('loading');
     setError(null);
     try {
-      const [open, docs, proposed] = await Promise.all([
+      const [open, docs, proposed, comparisons] = await Promise.all([
         listOpenAlertes(),
         listDocuments(),
         listARanger(),
+        listComparisonProposals(),
       ]);
       setAlertes(sortAlertes(open));
       setARanger(proposed);
+      setCompareProposals(comparisons.proposals.slice(0, COMPARE_HOME));
       setRecents(docs.slice(0, RECENTS_HOME));
       const map: Record<string, string> = {};
       for (const d of docs) map[d.id] = d.title;
@@ -96,13 +106,15 @@ export function HomePage() {
 
   const refreshQuiet = useCallback(async () => {
     try {
-      const [docs, open, proposed] = await Promise.all([
+      const [docs, open, proposed, comparisons] = await Promise.all([
         listDocuments(),
         listOpenAlertes(),
         listARanger(),
+        listComparisonProposals(),
       ]);
       setAlertes(sortAlertes(open));
       setARanger(proposed);
+      setCompareProposals(comparisons.proposals.slice(0, COMPARE_HOME));
       setRecents(docs.slice(0, RECENTS_HOME));
       const map: Record<string, string> = {};
       for (const d of docs) map[d.id] = d.title;
@@ -230,6 +242,38 @@ export function HomePage() {
                           {document.rangement.nouveau ? ' · nouveau' : ''}
                         </span>
                       </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+
+            {compareProposals.length > 0 ? (
+              <section className="min-w-0">
+                <div className="mb-4">
+                  <SectionHeading icon={GitCompareArrows}>
+                    À comparer
+                  </SectionHeading>
+                </div>
+                <ul className="ordo-list-stagger flex flex-col gap-3">
+                  {compareProposals.map((proposal) => (
+                    <li
+                      key={`${proposal.documentA.id}:${proposal.documentB.id}`}
+                    >
+                      <ComparisonProposalCard
+                        proposal={proposal}
+                        onDismissed={() => {
+                          setCompareProposals((prev) =>
+                            prev.filter(
+                              (p) =>
+                                !(
+                                  p.documentA.id === proposal.documentA.id &&
+                                  p.documentB.id === proposal.documentB.id
+                                ),
+                            ),
+                          );
+                        }}
+                      />
                     </li>
                   ))}
                 </ul>

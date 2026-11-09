@@ -12,8 +12,13 @@ import {
   RotateCcw,
   Trash2,
 } from 'lucide-react';
-import type { DemarcheDetail, FolderSummary } from '@ordo/shared-types';
+import type {
+  ComparisonProposal,
+  DemarcheDetail,
+  FolderSummary,
+} from '@ordo/shared-types';
 import { useAuth } from '@/components/auth-provider';
+import { ComparisonProposalCard } from '@/components/comparisons/comparison-proposal-card';
 import { AddDocumentsToDemarchePicker } from '@/components/demarches/add-documents-to-demarche-picker';
 import {
   DeleteDemarcheDialog,
@@ -30,6 +35,7 @@ import {
 import { DemarcheDueDot } from '@/components/shell/demarche-due-dot';
 import { RowMenu } from '@/components/ui/row-menu';
 import { dismissAlerte } from '@/lib/api/alertes';
+import { listComparisonProposals } from '@/lib/api/comparisons';
 import {
   deleteDemarche,
   getDemarche,
@@ -136,6 +142,22 @@ function DemarcheBody({
     null,
   );
   const [addDocsOpen, setAddDocsOpen] = useState(false);
+  const [compareProposals, setCompareProposals] = useState<
+    ComparisonProposal[]
+  >([]);
+
+  const loadCompareProposals = useCallback(async () => {
+    try {
+      const { proposals } = await listComparisonProposals({
+        demarcheId: detail.id,
+      });
+      setCompareProposals(proposals);
+    } catch {
+      setCompareProposals([]);
+    }
+  }, [detail.id]);
+
+  useWhen(Boolean(detail.id), loadCompareProposals);
 
   async function onDismiss(alerteId: string) {
     try {
@@ -285,6 +307,34 @@ function DemarcheBody({
                   alerte={alerte}
                   documentTitle={titles[alerte.documentId]}
                   onDismiss={onDismiss}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {compareProposals.length > 0 ? (
+        <section className="mb-8 max-w-2xl">
+          <h2 className="mb-3 text-sm font-medium tracking-wide text-[var(--text-tertiary)] uppercase">
+            À comparer
+          </h2>
+          <ul className="ordo-list-stagger flex flex-col gap-3">
+            {compareProposals.map((proposal) => (
+              <li key={`${proposal.documentA.id}:${proposal.documentB.id}`}>
+                <ComparisonProposalCard
+                  proposal={proposal}
+                  onDismissed={() => {
+                    setCompareProposals((prev) =>
+                      prev.filter(
+                        (p) =>
+                          !(
+                            p.documentA.id === proposal.documentA.id &&
+                            p.documentB.id === proposal.documentB.id
+                          ),
+                      ),
+                    );
+                  }}
                 />
               </li>
             ))}
