@@ -64,6 +64,7 @@ Référence visuelle : screenshots dans `screens/` + liens dans `figma.md`. Pas 
 - Ordinateur : tableau, noms collés au défilement. Libellé, valeur, **Page N**. Tablette et téléphone : une carte par écart, titre du Document sur la valeur.
 - Un côté vide est un tiret. **Page N** et **Aperçu** ouvrent la lecture par-dessus. Fermer ramène à la liste. Pas la fiche.
 - « Comparaison en cours… » · « Aucun écart cité » · « Ordo n'a pas pu comparer ces documents. » et Relancer. Rien n'est gardé.
+- **À comparer** (propositions, hors maquette) : l’API rapproche deux Documents prêts avec Notice du **même type**, proches dans le temps et le contexte (titre, résumé, émetteur, boost Démarche). Pas d’appel modèle. Accueil : jusqu’à deux cartes après « À ranger ». Fiche Démarche : paires dont au moins un Document est lié. Carte AI : raison · deux titres · **Comparer** (lien lecture ponctuelle) · **Écarter** (Redis, ~90 j). Le web n’infère pas.
 
 ## Demander à Ordo (#44 / #92, hors maquette)
 
@@ -90,7 +91,7 @@ Référence visuelle : screenshots dans `screens/` + liens dans `figma.md`. Pas 
 - Page `/demarches` : bouton **Nouvelle démarche** (même dialogue) ; query `nouvelle=1` ouvre le dialogue puis nettoie l’URL.
 - Rail tablette : une icône Flag vers `/demarches`, même point agrégé.
 - `/demarches` : bascule **En cours / Terminées** (compteurs ; badge rouge si échéances dépassées ; track `w-fit`, sélection `--status-success-subtle` comme la bottom nav) ; liste `max-w-3xl`. En cours : bloc **En retard** puis le reste. Échéances courtes (`Dépassée · 3 j`). Un signal d’urgence (bord + texte), pas de point. `md+` : en-têtes Nom / Docs / Échéance, **Terminer** au survol, ⋮. Docs vides : « — ».
-- Page Démarche : fil « ← Démarches », nom + point, date relative, **Terminer** / **Rouvrir**, menu ⋮ (Renommer, Date limite…, Supprimer avec confirmation : aucun Document n’est touché). Alertes ouvertes en cartes Finding. Documents en lignes habituelles (Emplacement en sous-titre), **Ajouter des documents** (recherche, cases à cocher, validation groupée ; déjà présents signalés), ⋮ **Retirer de la démarche** sans confirmation.
+- Page Démarche : fil « ← Démarches », nom + point, date relative, **Terminer** / **Rouvrir**, menu ⋮ (Renommer, Date limite…, Supprimer avec confirmation : aucun Document n’est touché). Alertes ouvertes en cartes Finding. Bloc **À comparer** (propositions filtrées sur la Démarche) s’il y en a. Documents en lignes habituelles (Emplacement en sous-titre), **Ajouter des documents** (recherche, cases à cocher, validation groupée ; déjà présents signalés), ⋮ **Retirer de la démarche** sans confirmation.
 - Fiche Document : **Ajouter à une Démarche…** — fenêtre avec les en cours (déjà liées cochées), champ **Nouvelle démarche**, bandeau après ajout avec lien vers la Démarche.
 - Rien sur l’accueil. Onglets mobiles inchangés.
 

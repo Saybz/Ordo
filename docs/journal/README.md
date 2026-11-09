@@ -144,6 +144,7 @@ Les phases sont définies dans [`phases.mjs`](./phases.mjs) (miroir Notion : une
 | [081-demo-llm-ip-throttle.md](./081-demo-llm-ip-throttle.md)         | Démo : rate-limit IP Ask / Comparer (rafale Redis)                           | polish hors ticket                                     |
 | [082-demo-limit-ux.md](./082-demo-limit-ux.md)                       | Démo : message rassurant + délai (Ask mobile inclus)                         | polish hors ticket                                     |
 | [083-demarches-title-link.md](./083-demarches-title-link.md)         | Démarches : titre nav + liste dense (retard, échéances)                      | polish hors ticket                                     |
+| [084-compare-proposals.md](./084-compare-proposals.md)               | Proposer Comparer : type, contexte, temporalité (accueil + démarche)         | polish hors ticket                                     |
 
 ## Template
 

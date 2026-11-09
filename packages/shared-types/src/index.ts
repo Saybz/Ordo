@@ -378,6 +378,46 @@ export type CompareDocumentsRequest = {
   documentId: string;
 };
 
+/**
+ * Propositions de comparaison (même type + contexte / temporalité).
+ * Calculées côté API ; le web n'infère pas.
+ */
+export const comparisonPaths = {
+  proposals: 'comparisons/proposals',
+  ecarter: 'comparisons/proposals/ecarter',
+} as const;
+
+/** Un côté d'une proposition — pas le fichier. */
+export type ComparisonProposalDocument = {
+  id: string;
+  title: string;
+  type: string;
+};
+
+/**
+ * Paire à proposer : `documentA` est l'ancre (souvent le plus récent),
+ * `href` ouvre la lecture ponctuelle Comparer.
+ */
+export type ComparisonProposal = {
+  documentA: ComparisonProposalDocument;
+  documentB: ComparisonProposalDocument;
+  /** Type Notice partagé (libellé d'origine de A). */
+  type: string;
+  /** Phrase courte pour la carte. */
+  reason: string;
+  href: string;
+};
+
+export type ComparisonProposalsResponse = {
+  proposals: ComparisonProposal[];
+};
+
+/** Écarter une paire (ne plus la proposer). */
+export type EcarterComparisonProposalRequest = {
+  documentId: string;
+  otherId: string;
+};
+
 export type DocumentDownloadResponse = {
   url: string;
   expiresAt: string;
