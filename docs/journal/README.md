@@ -143,6 +143,7 @@ Les phases sont définies dans [`phases.mjs`](./phases.mjs) (miroir Notion : une
 | [080-prod-hardening-demo.md](./080-prod-hardening-demo.md)           | Durcissement prod : démo bornée, backups, fail2ban, secrets                  | polish hors ticket                                     |
 | [081-demo-llm-ip-throttle.md](./081-demo-llm-ip-throttle.md)         | Démo : rate-limit IP Ask / Comparer (rafale Redis)                           | polish hors ticket                                     |
 | [082-demo-limit-ux.md](./082-demo-limit-ux.md)                       | Démo : message rassurant + délai (Ask mobile inclus)                         | polish hors ticket                                     |
+| [083-demarches-title-link.md](./083-demarches-title-link.md)         | Démarches : titre nav + liste dense (retard, échéances)                      | polish hors ticket                                     |
 
 ## Template
 
