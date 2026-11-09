@@ -61,7 +61,7 @@ Référence visuelle : screenshots dans `screens/` + liens dans `figma.md`. Pas 
 - Depuis la fiche, **Comparer avec…** seulement si le Document est prêt et a une Notice.
 - Fenêtre : recherche par titre. Proposés : les autres Documents prêts qui ont une Notice. **Annuler**, × ou le fond ferme sans comparer.
 - Vue à part. Le Document de départ est le premier : à gauche dès `lg`, en haut en dessous. Chaque Document a **Aperçu** et son type. Un titre trop long est coupé pour que le bouton reste dans l'écran.
-- Ordinateur : tableau, noms collés au défilement. Libellé, valeur, **Page N**. Tablette et téléphone : une carte par écart, titre du Document sur la valeur.
+- Ordinateur : tableau ; noms des deux Documents dans l’entête sticky (sous « Comparaison »), alignés sur les colonnes. Libellé, valeur, **Page N**. Tablette et téléphone : une carte par écart, titre du Document sur la valeur.
 - Un côté vide est un tiret. **Page N** et **Aperçu** ouvrent la lecture par-dessus. Fermer ramène à la liste. Pas la fiche.
 - « Comparaison en cours… » · « Aucun écart cité » · « Ordo n'a pas pu comparer ces documents. » et Relancer. Rien n'est gardé.
 - **À comparer** (propositions, hors maquette) : l’API rapproche deux Documents prêts avec Notice du **même type**, proches dans le temps et le contexte (titre, résumé, émetteur, boost Démarche). Pas d’appel modèle. Accueil : jusqu’à deux cartes après « À ranger ». Fiche Démarche : paires dont au moins un Document est lié. Carte AI : raison · deux titres · **Comparer** (lien lecture ponctuelle) · **Écarter** (Redis, ~90 j). Le web n’infère pas.
