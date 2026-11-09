@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   daysUntilDue,
   demarcheDueDotLabel,
+  demarcheDueListLabel,
   demarcheDuePageLabel,
   demarcheDueUrgency,
   demarcheListUrgency,
@@ -68,6 +69,16 @@ describe('demarcheDuePageLabel', () => {
     );
     assert.equal(demarcheDuePageLabel('2026-10-28', noon), 'dans 12 jours');
     assert.equal(demarcheDuePageLabel(null, noon), null);
+  });
+});
+
+describe('demarcheDueListLabel', () => {
+  it('keeps list deadlines short', () => {
+    assert.equal(demarcheDueListLabel('2026-10-13', noon), 'Dépassée · 3 j');
+    assert.equal(demarcheDueListLabel('2026-10-16', noon), 'Aujourd’hui');
+    assert.equal(demarcheDueListLabel('2026-10-17', noon), 'Demain');
+    assert.equal(demarcheDueListLabel('2026-11-10', noon), 'Dans 25 j');
+    assert.equal(demarcheDueListLabel(null, noon), 'Sans date');
   });
 });
 

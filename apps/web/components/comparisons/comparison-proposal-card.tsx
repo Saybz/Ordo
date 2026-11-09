@@ -52,11 +52,15 @@ export function ComparisonProposalCard({
       </p>
       <ul className="mt-2 space-y-1 text-xs text-[var(--text-secondary)]">
         <li className="truncate">
-          <span className="text-[var(--text-tertiary)]">{proposal.type} · </span>
+          <span className="text-[var(--text-tertiary)]">
+            {proposal.type} ·{' '}
+          </span>
           {proposal.documentA.title}
         </li>
         <li className="truncate">
-          <span className="text-[var(--text-tertiary)]">{proposal.type} · </span>
+          <span className="text-[var(--text-tertiary)]">
+            {proposal.type} ·{' '}
+          </span>
           {proposal.documentB.title}
         </li>
       </ul>

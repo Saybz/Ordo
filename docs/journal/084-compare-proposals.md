@@ -1,4 +1,4 @@
-# Tranche 081 — Proposer Comparer (type, contexte, temporalité)
+# Tranche 084 — Proposer Comparer (type, contexte, temporalité)
 
 > **Métadonnées**  
 > **Date** — 2026-11-09  

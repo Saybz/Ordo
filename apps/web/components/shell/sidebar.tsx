@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { ChevronRight } from 'lucide-react';
 import type { DemarcheSummary } from '@ordo/shared-types';
 import { useAuth } from '@/components/auth-provider';
 import { CreateDemarcheSidebarButton } from '@/components/demarches/create-demarche-sidebar-button';
@@ -179,9 +180,32 @@ function DemarchesSection({
         }
       >
         <div className="group flex shrink-0 items-center gap-1 px-2 pt-1 pb-0.5">
-          <p className="min-w-0 flex-1 px-1 text-[10px] font-medium tracking-wide text-[var(--text-tertiary)] uppercase">
-            Démarches
-          </p>
+          <Link
+            href="/demarches"
+            aria-current={pathname === '/demarches' ? 'page' : undefined}
+            aria-label="Toutes les démarches"
+            title="Toutes les démarches"
+            onClick={onNavigate}
+            className={`flex min-w-0 flex-1 items-center gap-1 rounded-lg px-1 py-1 transition-colors ${
+              pathname === '/demarches'
+                ? 'bg-[var(--background-selected)] text-[var(--text-brand)]'
+                : 'text-[var(--text-tertiary)] hover:bg-[var(--background-selected)]/60 hover:text-[var(--text-secondary)]'
+            }`}
+          >
+            <span className="min-w-0 truncate text-[10px] font-medium tracking-wide uppercase">
+              Démarches
+            </span>
+            <span
+              className={`flex shrink-0 items-center gap-0.5 text-[10px] font-medium normal-case tracking-normal ${
+                pathname === '/demarches'
+                  ? 'text-[var(--text-brand)]'
+                  : 'text-[var(--text-brand)]/80 group-hover:text-[var(--text-brand)]'
+              }`}
+            >
+              Toutes
+              <ChevronRight aria-hidden className="h-3 w-3" strokeWidth={2} />
+            </span>
+          </Link>
           <CreateDemarcheSidebarButton
             alwaysVisible={variant === 'full'}
             onNavigate={onNavigate}
@@ -213,18 +237,6 @@ function DemarchesSection({
             );
           })}
         </div>
-        <Link
-          href="/demarches"
-          aria-current={pathname === '/demarches' ? 'page' : undefined}
-          onClick={onNavigate}
-          className={`shrink-0 rounded-xl px-3 py-2 text-sm ${
-            pathname === '/demarches'
-              ? 'bg-[var(--background-selected)] font-medium text-[var(--text-brand)]'
-              : 'text-[var(--text-tertiary)] hover:bg-[var(--background-selected)]/60 hover:text-[var(--text-secondary)]'
-          }`}
-        >
-          Toutes les démarches
-        </Link>
       </div>
     </div>
   );
