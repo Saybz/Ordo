@@ -47,9 +47,12 @@ function CompareDocument() {
 
   useWhen(Boolean(id && otherId), load);
 
+  const columnTitles =
+    phase === 'ready' && comparison ? comparison.documents : null;
+
   return (
     <>
-      <div className="sticky -top-[calc(1.5rem+1px)] z-20 -mx-4 -mt-6 mb-6 border-b border-[var(--border-default)] bg-[var(--background-default)] px-4 py-3 md:-top-8 md:-mx-6 md:-mt-8 md:px-6 lg:-top-10 lg:-mx-10 lg:-mt-10 lg:px-10">
+      <div className="sticky -top-[calc(1.5rem+1px)] z-20 -mx-4 -mt-6 mb-6 border-b border-[var(--border-default)] bg-[var(--background-default)] px-4 pt-3 md:-top-8 md:-mx-6 md:-mt-8 md:px-6 lg:-top-10 lg:-mx-10 lg:-mt-10 lg:px-10">
         <div className="mx-auto w-full max-w-6xl">
           <p className="text-sm text-[var(--text-tertiary)]">
             <Link
@@ -62,6 +65,17 @@ function CompareDocument() {
           <h1 className="mt-1 text-lg font-semibold text-[var(--text-primary)] md:text-xl">
             Comparaison
           </h1>
+          {columnTitles ? (
+            <div className="mt-3 hidden grid-cols-[minmax(8rem,14rem)_1fr_1fr] gap-4 border-t border-[var(--border-default)] pt-2 pb-2 text-xs font-medium text-[var(--text-tertiary)] lg:grid">
+              <span className="sr-only">Écart</span>
+              <span className="col-start-2 truncate">
+                {columnTitles[0].title}
+              </span>
+              <span className="truncate">{columnTitles[1].title}</span>
+            </div>
+          ) : (
+            <div className="pb-3" />
+          )}
         </div>
       </div>
 
