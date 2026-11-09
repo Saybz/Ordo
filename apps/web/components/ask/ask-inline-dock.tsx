@@ -15,6 +15,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { Search, X } from 'lucide-react';
 import type { AskContext } from '@ordo/shared-types';
 import { AskHistoryField } from '@/components/ask/ask-history-field';
+import { DemoLimitHint } from '@/components/ask/demo-limit-notice';
 import { AskSessionBody, useAskSession } from '@/components/ask/ask-session';
 import { OrdoMark } from '@/components/brand/ordo-mark';
 import { useAuth } from '@/components/auth-provider';
@@ -122,11 +123,12 @@ function AskInlineDock({
   const titleId = useId();
   const [draft, setDraft] = useState(initialQuestion);
   const inputHostRef = useRef<HTMLDivElement>(null);
-  const { state, result, error, reload } = useAskSession(
+  const { state, result, error, limit, reload } = useAskSession(
     initialQuestion,
     context,
     Boolean(user),
   );
+  const isDemo = user?.role === 'demo';
 
   useEffect(() => {
     const t = window.setTimeout(() => {
@@ -216,6 +218,7 @@ function AskInlineDock({
               Contexte : démarche ouverte.
             </p>
           ) : null}
+          {isDemo ? <DemoLimitHint /> : null}
           <form
             onSubmit={onSubmit}
             role="search"
@@ -251,6 +254,7 @@ function AskInlineDock({
             state={state}
             result={result}
             error={error}
+            limit={limit}
             onRetry={() => void reload()}
             onCancelAction={onClose}
             onLeave={onClose}
