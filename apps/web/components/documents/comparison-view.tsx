@@ -48,33 +48,26 @@ export function ComparisonView({ comparison }: { comparison: Comparison }) {
         </p>
       ) : (
         <>
-          <div className="mt-8 hidden lg:block">
-            <div className="sticky top-[4.75rem] z-10 grid grid-cols-[minmax(8rem,14rem)_1fr_1fr] gap-4 border-b border-[var(--border-default)] bg-[var(--background-default)] py-2 text-xs font-medium text-[var(--text-tertiary)]">
-              <span className="sr-only">Écart</span>
-              <span className="col-start-2 truncate">{first.title}</span>
-              <span className="truncate">{second.title}</span>
-            </div>
-            <ul>
-              {comparison.lines.map((line) => (
-                <li
-                  key={lineKey(line)}
-                  className="grid grid-cols-[minmax(8rem,14rem)_1fr_1fr] gap-4 border-b border-[var(--border-default)] py-3"
-                >
-                  <p className="text-sm font-medium text-[var(--text-primary)]">
-                    {line.label}
-                  </p>
-                  <SideValue
-                    side={line.first}
-                    onOpen={(page) => setReading({ document: first, page })}
-                  />
-                  <SideValue
-                    side={line.second}
-                    onOpen={(page) => setReading({ document: second, page })}
-                  />
-                </li>
-              ))}
-            </ul>
-          </div>
+          <ul className="mt-8 hidden lg:block">
+            {comparison.lines.map((line) => (
+              <li
+                key={lineKey(line)}
+                className="grid grid-cols-[minmax(8rem,14rem)_1fr_1fr] gap-4 border-b border-[var(--border-default)] py-3"
+              >
+                <p className="text-sm font-medium text-[var(--text-primary)]">
+                  {line.label}
+                </p>
+                <SideValue
+                  side={line.first}
+                  onOpen={(page) => setReading({ document: first, page })}
+                />
+                <SideValue
+                  side={line.second}
+                  onOpen={(page) => setReading({ document: second, page })}
+                />
+              </li>
+            ))}
+          </ul>
 
           <ul className="mt-6 flex min-w-0 flex-col gap-3 lg:hidden">
             {comparison.lines.map((line) => (
