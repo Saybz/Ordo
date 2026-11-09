@@ -12,7 +12,11 @@ type DemarcheCategoryTabsProps = {
   onChange: (value: DemarcheCategory) => void;
 };
 
-/** Bascule En cours / Terminées avec compteurs. */
+/**
+ * Bascule En cours / Terminées avec compteurs.
+ * Track en `w-fit` (pas de barre vide sur desktop) ; sélection = brand light
+ * comme la pastille de la bottom nav.
+ */
 export function DemarcheCategoryTabs({
   value,
   enCoursCount,
@@ -24,7 +28,7 @@ export function DemarcheCategoryTabs({
     <div
       role="tablist"
       aria-label="Catégorie de démarches"
-      className="inline-flex w-full rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] p-1 sm:w-auto"
+      className="inline-flex w-fit max-w-full rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] p-1"
     >
       <CategoryTab
         selected={value === 'en_cours'}
@@ -72,9 +76,9 @@ function CategoryTab({
       aria-selected={selected}
       title={hint}
       onClick={onSelect}
-      className={`flex min-h-9 flex-1 cursor-pointer items-center justify-center gap-2 rounded-[10px] px-3.5 text-sm transition-colors sm:flex-none ${
+      className={`flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-[10px] px-3.5 text-sm transition-colors sm:px-4 ${
         selected
-          ? 'bg-[var(--background-selected)] font-medium text-[var(--text-brand)]'
+          ? 'bg-[var(--status-success-subtle)] font-medium text-[var(--text-brand)]'
           : 'text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] hover:text-[var(--text-primary)]'
       }`}
     >

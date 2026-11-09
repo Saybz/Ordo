@@ -86,6 +86,26 @@ export function demarcheDuePageLabel(
   return `dans ${days} jours`;
 }
 
+/**
+ * Libellé court pour la liste `/demarches` (évite la troncature).
+ * Ex. `Dépassée · 3 j`, `Dans 25 j`, `Sans date`.
+ */
+export function demarcheDueListLabel(
+  dueOn: string | null,
+  now: Date = new Date(),
+): string {
+  if (!dueOn) return 'Sans date';
+  const days = daysUntilDue(dueOn, now);
+  if (days === null) return 'Sans date';
+  if (days < 0) {
+    const ago = -days;
+    return `Dépassée · ${ago} j`;
+  }
+  if (days === 0) return 'Aujourd’hui';
+  if (days === 1) return 'Demain';
+  return `Dans ${days} j`;
+}
+
 /** Urgence la plus grave parmi des dates (rail tablette). */
 export function demarcheListUrgency(
   dueOns: Array<string | null>,
