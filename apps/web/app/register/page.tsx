@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '@/components/auth-provider';
@@ -82,11 +83,15 @@ export default function RegisterPage() {
           </h1>
         </div>
 
-        <p className="mb-6 text-sm text-[var(--text-secondary)]">
+        <p className="mb-2 text-sm text-[var(--text-secondary)]">
           Créer un espace personnel
           {user?.role === 'demo' ? (
             <> · vous quittez la démo en créant un compte</>
           ) : null}
+        </p>
+        <p className="mb-6 text-xs leading-relaxed text-[var(--text-tertiary)]">
+          Accès limité pour l’instant : l’inscription n’est possible qu’avec une
+          clé d’invitation.
         </p>
 
         <form
@@ -179,6 +184,16 @@ export default function RegisterPage() {
             {submitting ? '…' : 'Créer mon compte'}
           </button>
         </form>
+
+        <p className="mt-6 text-center text-sm text-[var(--text-secondary)]">
+          Déjà un compte ?{' '}
+          <Link
+            href="/login-perso"
+            className="font-medium text-[var(--text-brand)] hover:underline"
+          >
+            Se connecter
+          </Link>
+        </p>
       </div>
     </main>
   );
