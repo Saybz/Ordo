@@ -133,8 +133,31 @@ function MoveFolderDialogBody({
   }
 
   return (
-    <Modal open title="Déplacer le dossier" onClose={onClose}>
-      <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+    <Modal
+      open
+      title="Déplacer le dossier"
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className={btnSecondary} onClick={onClose}>
+            Annuler
+          </button>
+          <button
+            type="submit"
+            form="ordo-move-folder"
+            className={btnPrimary}
+            disabled={pending || samePlace}
+          >
+            {pending ? 'Déplacement…' : 'Déplacer'}
+          </button>
+        </>
+      }
+    >
+      <form
+        id="ordo-move-folder"
+        onSubmit={(e) => void handleSubmit(e)}
+        className="space-y-4"
+      >
         <p className="text-sm text-[var(--text-secondary)]">
           Choisissez le dossier parent. Vous ne pouvez pas le déplacer dans
           lui-même ni dans un de ses sous-dossiers.
@@ -152,18 +175,6 @@ function MoveFolderDialogBody({
             {error}
           </p>
         ) : null}
-        <div className="sticky bottom-0 -mx-5 flex justify-end gap-2 border-t border-[var(--border-default)] bg-[var(--background-elevated)] px-5 pt-3 pb-1 sm:-mx-6 sm:px-6">
-          <button type="button" className={btnSecondary} onClick={onClose}>
-            Annuler
-          </button>
-          <button
-            type="submit"
-            className={btnPrimary}
-            disabled={pending || samePlace}
-          >
-            {pending ? 'Déplacement…' : 'Déplacer'}
-          </button>
-        </div>
       </form>
     </Modal>
   );
