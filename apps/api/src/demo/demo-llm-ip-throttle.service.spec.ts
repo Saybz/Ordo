@@ -11,7 +11,7 @@ describe('DemoLlmIpThrottleService', () => {
   const demo = {
     id: 'd1',
     email: 'demo@b.c',
-    displayName: 'Camille',
+    displayName: 'Sarah',
     role: 'demo' as const,
   };
   const perso = {
