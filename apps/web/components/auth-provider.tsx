@@ -24,8 +24,8 @@ type AuthState = {
 
 const AuthContext = createContext<AuthState | null>(null);
 
-/** Vitrine + login perso. `/login` redirige vers `/`. */
-const PUBLIC_PATHS = new Set(['/', '/login-perso']);
+/** Vitrine + login / register perso. `/login` redirige vers `/`. */
+const PUBLIC_PATHS = new Set(['/', '/login-perso', '/register']);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -63,9 +63,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const isPublic = PUBLIC_PATHS.has(pathname);
     if (!user && !isPublic) {
       router.replace('/');
-    } else if (user?.role === 'perso' && pathname === '/login-perso') {
+    } else if (
+      user?.role === 'perso' &&
+      (pathname === '/login-perso' || pathname === '/register')
+    ) {
       // Déjà en perso → accueil. Une session démo doit pouvoir ouvrir
-      // /login-perso pour basculer (sinon on croit que « login perso = démo »).
+      // /login-perso ou /register pour basculer.
       router.replace('/');
     }
   }, [loading, user, pathname, router]);

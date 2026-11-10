@@ -16,7 +16,10 @@ import type { DocumentSummary, FolderSummary } from '@ordo/shared-types';
 import { AddToDemarchePicker } from '@/components/demarches/add-to-demarche-picker';
 import { ComparePicker } from '@/components/documents/compare-picker';
 import { DeleteDocumentDialog } from '@/components/documents/delete-document-dialog';
-import { FolderPicker } from '@/components/folders/folder-picker';
+import {
+  FolderPicker,
+  type FolderCreateMode,
+} from '@/components/folders/folder-picker';
 import { Modal } from '@/components/ui/modal';
 import { RowMenu } from '@/components/ui/row-menu';
 import { useToast } from '@/components/ui/toast-provider';
@@ -248,11 +251,13 @@ export function DocumentLocationDialog({
   const [target, setTarget] = useState<string | null>(doc.folderId);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [createMode, setCreateMode] = useState<FolderCreateMode | null>(null);
   const labels = copy[mode];
   const submit = submitLabel ?? labels.submit;
   const pendingText = pendingLabel ?? labels.pending;
   const hintText = hint ?? labels.hint;
   const samePlace = mode === 'move' && target === doc.folderId;
+  const pickerCreating = createMode != null;
 
   async function handleCreateFolder(name: string, parentId: string | null) {
     setPending(true);
@@ -302,8 +307,43 @@ export function DocumentLocationDialog({
     }
   }
 
-  const form = (
-    <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+  const actions = createMode ? (
+    <>
+      <button
+        type="button"
+        className={btnSecondary}
+        onClick={createMode.exit}
+        disabled={createMode.pending}
+      >
+        Retour
+      </button>
+      <button
+        type="button"
+        className={btnPrimary}
+        disabled={!createMode.canSubmit || createMode.pending}
+        onClick={createMode.submit}
+      >
+        {createMode.pending ? 'Création…' : 'Créer'}
+      </button>
+    </>
+  ) : (
+    <>
+      <button type="button" className={btnSecondary} onClick={onClose}>
+        Annuler
+      </button>
+      <button
+        type="submit"
+        form={embedded ? undefined : 'ordo-document-location'}
+        className={btnPrimary}
+        disabled={pending || samePlace}
+      >
+        {pending ? pendingText : submit}
+      </button>
+    </>
+  );
+
+  const body = (
+    <div className="flex flex-col gap-3">
       <p className="truncate text-sm font-medium text-[var(--text-primary)]">
         {doc.title}
       </p>
@@ -314,33 +354,39 @@ export function DocumentLocationDialog({
         currentId={doc.folderId}
         markCurrent={markCurrent && mode === 'move'}
         onCreateFolder={handleCreateFolder}
-        createPending={pending}
+        createPending={pending && pickerCreating}
+        onCreateModeChange={setCreateMode}
       />
-      <p className="text-xs text-[var(--text-tertiary)]">{hintText}</p>
+      {pickerCreating ? null : (
+        <p className="text-xs text-[var(--text-tertiary)]">{hintText}</p>
+      )}
       {error ? (
         <p className="text-sm text-[var(--status-error)]" role="alert">
           {error}
         </p>
       ) : null}
-      <div className="sticky bottom-0 -mx-5 flex justify-end gap-2 border-t border-[var(--border-default)] bg-[var(--background-elevated)] px-5 pt-3 pb-1 sm:-mx-6 sm:px-6">
-        <button type="button" className={btnSecondary} onClick={onClose}>
-          Annuler
-        </button>
-        <button
-          type="submit"
-          className={btnPrimary}
-          disabled={pending || samePlace}
-        >
-          {pending ? pendingText : submit}
-        </button>
-      </div>
-    </form>
+    </div>
   );
 
-  if (embedded) return form;
+  if (embedded) {
+    return (
+      <form
+        onSubmit={(e) => void handleSubmit(e)}
+        className="flex min-h-0 flex-1 flex-col"
+      >
+        <div className="min-h-0 flex-1 overflow-y-auto">{body}</div>
+        <div className="mt-3 flex shrink-0 justify-end gap-2 border-t border-[var(--border-default)] pt-3">
+          {actions}
+        </div>
+      </form>
+    );
+  }
+
   return (
-    <Modal open title={labels.title} onClose={onClose}>
-      {form}
+    <Modal open title={labels.title} onClose={onClose} footer={actions}>
+      <form id="ordo-document-location" onSubmit={(e) => void handleSubmit(e)}>
+        {body}
+      </form>
     </Modal>
   );
 }

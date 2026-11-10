@@ -17,6 +17,7 @@ describe('AuthService', () => {
     user: {
       findUnique: jest.fn(),
       create: jest.fn(),
+      count: jest.fn(),
     },
   };
   const sessions = {
@@ -38,11 +39,16 @@ describe('AuthService', () => {
   );
   const prevRegister = process.env.AUTH_OPEN_REGISTER;
   const prevDemo = process.env.ORDO_DEMO_EMAIL;
+  const prevInvite = process.env.AUTH_REGISTER_INVITE;
+  const prevMax = process.env.AUTH_MAX_PERSO_USERS;
 
   beforeEach(() => {
     jest.clearAllMocks();
     process.env.AUTH_OPEN_REGISTER = 'true';
     process.env.ORDO_DEMO_EMAIL = 'demo@ordo.test';
+    delete process.env.AUTH_REGISTER_INVITE;
+    delete process.env.AUTH_MAX_PERSO_USERS;
+    prisma.user.count.mockResolvedValue(0);
   });
 
   afterAll(() => {
@@ -50,6 +56,10 @@ describe('AuthService', () => {
     else process.env.AUTH_OPEN_REGISTER = prevRegister;
     if (prevDemo === undefined) delete process.env.ORDO_DEMO_EMAIL;
     else process.env.ORDO_DEMO_EMAIL = prevDemo;
+    if (prevInvite === undefined) delete process.env.AUTH_REGISTER_INVITE;
+    else process.env.AUTH_REGISTER_INVITE = prevInvite;
+    if (prevMax === undefined) delete process.env.AUTH_MAX_PERSO_USERS;
+    else process.env.AUTH_MAX_PERSO_USERS = prevMax;
   });
 
   it('registers a user, hashes the password, and opens a session', async () => {
@@ -102,6 +112,68 @@ describe('AuthService', () => {
         displayName: 'Ada',
       }),
     ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('registers with a valid invite when registration is closed', async () => {
+    process.env.AUTH_OPEN_REGISTER = 'false';
+    process.env.AUTH_REGISTER_INVITE = 'friend-key';
+    process.env.AUTH_MAX_PERSO_USERS = '5';
+    prisma.user.count.mockResolvedValue(1);
+    prisma.user.findUnique.mockResolvedValue(null);
+    (argon2.hash as jest.Mock).mockResolvedValue('hash-1');
+    prisma.user.create.mockResolvedValue({
+      id: 'u2',
+      email: 'ami@example.com',
+      displayName: 'Ami',
+      passwordHash: 'hash-1',
+      role: 'perso',
+    });
+    sessions.create.mockResolvedValue('sess-invite');
+
+    const result = await service.register({
+      email: 'ami@example.com',
+      password: 'password1',
+      displayName: 'Ami',
+      invite: 'friend-key',
+    });
+
+    expect(prisma.user.count).toHaveBeenCalledWith({
+      where: { role: 'perso' },
+    });
+    expect(result.sessionId).toBe('sess-invite');
+    expect(result.user.email).toBe('ami@example.com');
+  });
+
+  it('rejects register with a wrong invite', async () => {
+    process.env.AUTH_OPEN_REGISTER = 'false';
+    process.env.AUTH_REGISTER_INVITE = 'friend-key';
+    await expect(
+      service.register({
+        email: 'ami@example.com',
+        password: 'password1',
+        displayName: 'Ami',
+        invite: 'wrong',
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.user.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects register when perso user cap is reached', async () => {
+    process.env.AUTH_OPEN_REGISTER = 'false';
+    process.env.AUTH_REGISTER_INVITE = 'friend-key';
+    process.env.AUTH_MAX_PERSO_USERS = '2';
+    prisma.user.count.mockResolvedValue(2);
+    await expect(
+      service.register({
+        email: 'ami@example.com',
+        password: 'password1',
+        displayName: 'Ami',
+        invite: 'friend-key',
+      }),
+    ).rejects.toMatchObject({
+      message: 'Registration is full',
+    });
+    expect(prisma.user.create).not.toHaveBeenCalled();
   });
 
   it('rejects duplicate email on register', async () => {

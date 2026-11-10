@@ -17,6 +17,7 @@ import { CurrentUser } from './current-user.decorator';
 import { DemoLoginThrottleGuard } from './demo-login-throttle.guard';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { RegisterThrottleGuard } from './register-throttle.guard';
 import { SessionGuard } from './session.guard';
 
 @Controller()
@@ -27,6 +28,7 @@ export class AuthController {
   ) {}
 
   @Post(authPaths.register)
+  @UseGuards(RegisterThrottleGuard)
   async register(
     @Body() body: RegisterDto,
     @Res({ passthrough: true }) res: Response,

@@ -405,7 +405,7 @@ function LibraryTile({
         className="top-0 right-0"
       />
       <div
-        className={`group relative flex w-full max-w-[5.5rem] flex-col items-center gap-1.5 ${renaming ? '' : 'cursor-pointer'} ${drag && !renaming ? 'cursor-grab active:cursor-grabbing' : ''} ${isSource ? 'ordo-library-dragging-source__face' : ''}`}
+        className={`group relative flex w-full flex-col items-center gap-1.5 ${renaming ? '' : 'cursor-pointer'} ${drag && !renaming ? 'cursor-grab active:cursor-grabbing' : ''} ${isSource ? 'ordo-library-dragging-source__face' : ''}`}
       >
         {!renaming ? (
           <Link
@@ -610,7 +610,7 @@ export function DocumentsTable({
 
   if (layout === 'grid') {
     return (
-      <div className="ordo-list-stagger grid grid-cols-[repeat(auto-fill,minmax(5.5rem,5.5rem))] justify-start gap-x-3 gap-y-3">
+      <div className="ordo-list-stagger grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-x-3 gap-y-3">
         {folders.map((f) => {
           const startRename = () => {
             if (!renameEnabled) return;

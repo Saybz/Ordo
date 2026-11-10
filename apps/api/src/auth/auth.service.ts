@@ -11,7 +11,11 @@ import * as argon2 from 'argon2';
 import { PrismaService } from '../prisma/prisma.service';
 import { SESSION_CONFIG, type SessionConfig } from '../sessions/session.tokens';
 import { SessionsService } from '../sessions/sessions.service';
-import { demoUserEmail, isRegisterOpen } from './auth-config';
+import {
+  canRegisterWithInvite,
+  demoUserEmail,
+  maxPersoUsers,
+} from './auth-config';
 import type { LoginDto } from './dto/login.dto';
 import type { RegisterDto } from './dto/register.dto';
 
@@ -31,8 +35,18 @@ export class AuthService {
   ) {}
 
   async register(dto: RegisterDto): Promise<AuthSessionResult> {
-    if (!isRegisterOpen()) {
+    if (!canRegisterWithInvite(dto.invite)) {
       throw new ForbiddenException('Registration is closed');
+    }
+
+    const max = maxPersoUsers();
+    if (max !== null) {
+      const persoCount = await this.prisma.user.count({
+        where: { role: 'perso' },
+      });
+      if (persoCount >= max) {
+        throw new ForbiddenException('Registration is full');
+      }
     }
 
     const email = dto.email.trim().toLowerCase();
