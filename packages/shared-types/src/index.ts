@@ -159,6 +159,8 @@ export type RegisterRequest = {
   email: string;
   password: string;
   displayName: string;
+  /** Code d’invitation quand AUTH_OPEN_REGISTER n’est pas true. */
+  invite?: string;
 };
 
 export type LoginRequest = {
