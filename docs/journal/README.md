@@ -146,6 +146,7 @@ Les phases sont définies dans [`phases.mjs`](./phases.mjs) (miroir Notion : une
 | [083-demarches-title-link.md](./083-demarches-title-link.md)         | Démarches : titre nav + liste dense (retard, échéances)                      | polish hors ticket                                     |
 | [084-compare-proposals.md](./084-compare-proposals.md)               | Proposer Comparer : type, contexte, temporalité (accueil + démarche)         | polish hors ticket                                     |
 | [085-invite-register.md](./085-invite-register.md)                   | Inscription privée : clé d’invitation + plafond perso                        | polish hors ticket                                     |
+| [086-demo-login-credit.md](./086-demo-login-credit.md)               | Connexion depuis la démo / landing + crédit auteur                           | polish hors ticket                                     |
 
 ## Template
 

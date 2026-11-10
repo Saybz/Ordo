@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import Link from 'next/link';
 import type { DemarcheSummary } from '@ordo/shared-types';
 import { AskInlineProvider } from '@/components/ask/ask-inline-dock';
 import { useAuth } from '@/components/auth-provider';
@@ -182,6 +183,13 @@ export function AppShell({ children }: { children: ReactNode }) {
               <p className="shrink-0 border-b border-[var(--border-default)] bg-[var(--background-subtle)] px-4 py-2 text-center text-xs text-[var(--text-secondary)] md:px-6">
                 Mode démo — données fictives, réinitialisées chaque jour · pas
                 d’import
+                {' · '}
+                <Link
+                  href="/login-perso"
+                  className="font-medium text-[var(--text-brand)] hover:underline"
+                >
+                  Se connecter
+                </Link>
               </p>
             ) : null}
             <MobileDrawer

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '@/components/auth-provider';
@@ -9,7 +10,7 @@ import { LoadingScreen } from '@/components/ui/ordo-loader';
 import * as authApi from '@/lib/api/auth';
 import { ApiError } from '@/lib/api/client';
 
-/** Entrée discrète du compte perso — non liée depuis la vitrine. */
+/** Connexion compte perso — aussi depuis la vitrine / la démo (PWA). */
 export default function LoginPersoPage() {
   const { setUser, loading, user } = useAuth();
   const router = useRouter();
@@ -62,11 +63,15 @@ export default function LoginPersoPage() {
           </h1>
         </div>
 
-        <p className="mb-6 text-sm text-[var(--text-secondary)]">
+        <p className="mb-2 text-sm text-[var(--text-secondary)]">
           Espace personnel
           {user?.role === 'demo' ? (
             <> · vous quittez la démo en vous connectant</>
           ) : null}
+        </p>
+        <p className="mb-6 text-xs leading-relaxed text-[var(--text-tertiary)]">
+          L’accès est limité pour l’instant. Pour créer un compte, il faut une
+          clé d’invitation.
         </p>
 
         <form
@@ -131,6 +136,16 @@ export default function LoginPersoPage() {
             {submitting ? '…' : 'Se connecter'}
           </button>
         </form>
+
+        <p className="mt-6 text-center text-sm text-[var(--text-secondary)]">
+          Vous avez une clé ?{' '}
+          <Link
+            href="/register"
+            className="font-medium text-[var(--text-brand)] hover:underline"
+          >
+            Créer un compte
+          </Link>
+        </p>
       </div>
     </main>
   );
