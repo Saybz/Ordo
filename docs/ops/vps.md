@@ -148,12 +148,15 @@ docker compose -f docker-compose.prod.yml logs -f api   # migrate + listen
 
 Attendu : Caddy obtient un certificat Let’s Encrypt ; https://ORDO_DOMAIN répond ; `/ordo-api/health` via le site → `{"status":"ok"}`.
 
-### Comptes figés (démo + perso)
+### Comptes (démo + perso + amis invités)
 
 Dans `.env` sur le VPS (voir `.env.production.example`) :
 
 ```bash
 AUTH_OPEN_REGISTER=false
+# openssl rand -base64 24 → coller ici ; retirer ou rotator une fois les amis inscrits
+AUTH_REGISTER_INVITE=…
+AUTH_MAX_PERSO_USERS=5      # toi + quelques amis (role=perso uniquement)
 ORDO_SEED_ON_BOOT=true
 ORDO_DEMO_EMAIL=demo@ordo.local
 ORDO_PERSO_EMAIL=…          # votre email
@@ -163,8 +166,12 @@ ORDO_PERSO_PASSWORD=…       # secret long
 Au démarrage API (`ORDO_SEED_ON_BOOT=true`) : crée/maj le compte perso, wipe+seed le compte démo.  
 Cron 03:10 UTC : `POST /internal/demo/reset` (même header `X-Ordo-Purge-Secret`).
 
+Inscription amie : envoyer hors bande `https://ORDO_DOMAIN/register` + la clé ; ensuite `/login-perso`.  
+Sans clé (ou plafond atteint) : `POST /auth/register` reste fermé. Pas de lien depuis la vitrine.
+
 - Vitrine publique : `https://ORDO_DOMAIN/` → **Essayer la démo**
 - Compte perso (non lié) : `https://ORDO_DOMAIN/login-perso`
+- Invitation (non liée) : `https://ORDO_DOMAIN/register`
 
 ### Mises à jour suivantes
 
