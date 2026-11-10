@@ -61,7 +61,7 @@ export class DemoSeedService {
     const email =
       process.env.ORDO_DEMO_EMAIL?.trim().toLowerCase() || 'demo@ordo.local';
     const displayName =
-      process.env.ORDO_DEMO_DISPLAY_NAME?.trim() || 'Camille (démo)';
+      process.env.ORDO_DEMO_DISPLAY_NAME?.trim() || 'Sarah';
 
     const existing = await this.prisma.user.findFirst({
       where: { role: 'demo' },

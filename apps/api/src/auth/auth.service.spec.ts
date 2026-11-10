@@ -161,7 +161,7 @@ describe('AuthService', () => {
     prisma.user.findUnique.mockResolvedValue({
       id: 'demo1',
       email: 'demo@ordo.test',
-      displayName: 'Camille (démo)',
+      displayName: 'Sarah',
       passwordHash: 'x',
       role: 'demo',
     });
