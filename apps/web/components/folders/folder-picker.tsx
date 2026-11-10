@@ -1,6 +1,14 @@
 'use client';
 
-import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { ChevronRight, Folder, Search } from 'lucide-react';
 import type { FolderSummary } from '@ordo/shared-types';
 import {
@@ -20,8 +28,30 @@ const SLIDE_X = '0.85rem';
 
 type SlideDir = 'forward' | 'back';
 
+/** Mode création exposé au parent (pied de modale Retour / Créer). */
+export type FolderCreateMode = {
+  exit: () => void;
+  submit: () => void;
+  canSubmit: boolean;
+  pending: boolean;
+};
+
 function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function animatePanel(
+  el: HTMLElement,
+  from: Keyframe,
+  to: Keyframe,
+  duration: number,
+): Animation {
+  el.getAnimations().forEach((a) => a.cancel());
+  return el.animate([from, to], {
+    duration,
+    easing: SLIDE_EASE,
+    fill: 'both',
+  });
 }
 
 type FolderPickerProps = {
@@ -40,11 +70,17 @@ type FolderPickerProps = {
     parentId: string | null,
   ) => void | Promise<void>;
   createPending?: boolean;
+  /**
+   * `null` = parcours ; sinon actions pour le pied (Retour / Créer).
+   * Remplace l’ancien booléen pour éviter une double rangée de boutons.
+   */
+  onCreateModeChange?: (mode: FolderCreateMode | null) => void;
 };
 
 /**
  * Navigateur de dossiers : recherche + parcours par niveaux + fil d’Ariane.
  * La destination = le niveau affiché (pas un `<select>` plat).
+ * Créer un dossier = mode du panneau (remplace la liste), pas un bloc sous la liste.
  */
 export function FolderPicker({
   folders,
@@ -55,9 +91,11 @@ export function FolderPicker({
   markCurrent = true,
   onCreateFolder,
   createPending = false,
+  onCreateModeChange,
 }: FolderPickerProps) {
   const listId = useId();
   const searchId = useId();
+  const nameId = useId();
   const browseId = value;
   const [query, setQuery] = useState('');
   const [creating, setCreating] = useState(false);
@@ -67,6 +105,11 @@ export function FolderPicker({
   const [slideDir, setSlideDir] = useState<SlideDir | null>(null);
   const [prevValue, setPrevValue] = useState(value);
   const listRef = useRef<HTMLUListElement>(null);
+  const createPanelRef = useRef<HTMLDivElement>(null);
+  const nameInputRef = useRef<HTMLInputElement>(null);
+  const exitCreateLock = useRef(false);
+  /** Après fermeture du formulaire : entrée légère de la liste (pas le slide niveau). */
+  const listEnterFromCreate = useRef(false);
 
   // Ajuste le sens du slide quand `value` change (goTo ou création) — pattern React props→state.
   if (value !== prevValue) {
@@ -78,20 +121,49 @@ export function FolderPicker({
 
   // WAAPI : fiable au changement de niveau (les classes CSS + setState sautent souvent l’anim).
   useLayoutEffect(() => {
-    if (searching || slideDir == null) return;
+    if (searching || creating || slideDir == null) return;
+    if (listEnterFromCreate.current) return;
     const el = listRef.current;
     if (!el || prefersReducedMotion()) return;
 
     const fromX = slideDir === 'forward' ? SLIDE_X : `-${SLIDE_X}`;
-    el.getAnimations().forEach((a) => a.cancel());
-    el.animate(
-      [
-        { opacity: 0, transform: `translateX(${fromX})` },
-        { opacity: 1, transform: 'translateX(0)' },
-      ],
-      { duration: SLIDE_MS, easing: SLIDE_EASE, fill: 'both' },
+    animatePanel(
+      el,
+      { opacity: 0, transform: `translateX(${fromX})` },
+      { opacity: 1, transform: 'translateX(0)' },
+      SLIDE_MS,
     );
-  }, [browseId, slideDir, searching]);
+  }, [browseId, slideDir, searching, creating]);
+
+  // Ouverture formulaire (avant) / retour liste (arrière) — même slide que les dossiers.
+  useLayoutEffect(() => {
+    if (prefersReducedMotion()) {
+      if (creating) nameInputRef.current?.focus();
+      return;
+    }
+    if (creating) {
+      const el = createPanelRef.current;
+      if (!el) return;
+      animatePanel(
+        el,
+        { opacity: 0, transform: `translateX(${SLIDE_X})` },
+        { opacity: 1, transform: 'translateX(0)' },
+        SLIDE_MS,
+      );
+      nameInputRef.current?.focus();
+      return;
+    }
+    if (!listEnterFromCreate.current) return;
+    listEnterFromCreate.current = false;
+    const el = listRef.current;
+    if (!el) return;
+    animatePanel(
+      el,
+      { opacity: 0, transform: `translateX(-${SLIDE_X})` },
+      { opacity: 1, transform: 'translateX(0)' },
+      SLIDE_MS,
+    );
+  }, [creating]);
 
   const ancestors = useMemo(
     () => (browseId ? buildFolderAncestors(folders, browseId) : []),
@@ -115,20 +187,30 @@ export function FolderPicker({
     markCurrent &&
     (currentId === browseId || (currentId == null && browseId == null));
 
-  function goTo(folderId: string | null) {
-    if (folderId != null && blockedIds?.has(folderId)) return;
-    if (folderId === browseId) {
-      setQuery('');
-      return;
+  const exitCreate = useCallback(async () => {
+    if (!creating || exitCreateLock.current) return;
+    exitCreateLock.current = true;
+    const el = createPanelRef.current;
+    if (el && !prefersReducedMotion()) {
+      try {
+        await animatePanel(
+          el,
+          { opacity: 1, transform: 'translateX(0)' },
+          { opacity: 0, transform: `translateX(${SLIDE_X})` },
+          SLIDE_MS,
+        ).finished;
+      } catch {
+        /* annulée */
+      }
     }
-    onChange(folderId);
-    setQuery('');
+    listEnterFromCreate.current = true;
     setCreating(false);
     setNewName('');
     setCreateError(null);
-  }
+    exitCreateLock.current = false;
+  }, [creating]);
 
-  async function handleCreate() {
+  const handleCreate = useCallback(async () => {
     if (!onCreateFolder) return;
     const name = newName.trim();
     if (!name) {
@@ -138,98 +220,159 @@ export function FolderPicker({
     setCreateError(null);
     try {
       await onCreateFolder(name, browseId);
-      setCreating(false);
-      setNewName('');
+      await exitCreate();
     } catch (err) {
       setCreateError(
         err instanceof Error ? err.message : 'Impossible de créer le dossier',
       );
     }
+  }, [onCreateFolder, newName, browseId, exitCreate]);
+
+  useEffect(() => {
+    if (!creating) {
+      onCreateModeChange?.(null);
+      return;
+    }
+    onCreateModeChange?.({
+      exit: () => void exitCreate(),
+      submit: () => void handleCreate(),
+      canSubmit: newName.trim().length > 0 && !createPending,
+      pending: createPending,
+    });
+  }, [
+    creating,
+    newName,
+    createPending,
+    exitCreate,
+    handleCreate,
+    onCreateModeChange,
+  ]);
+
+  function goTo(folderId: string | null) {
+    if (folderId != null && blockedIds?.has(folderId)) return;
+    if (folderId === browseId) {
+      setQuery('');
+      return;
+    }
+    onChange(folderId);
+    setQuery('');
+    void exitCreate();
   }
 
+  const canCreate = Boolean(onCreateFolder) && !searching;
+
   return (
-    <div className="space-y-3">
-      <div>
-        <label
-          htmlFor={searchId}
-          className="text-sm text-[var(--text-secondary)]"
-        >
-          Chercher un dossier
-        </label>
-        <div className="relative mt-1.5">
-          <Search
-            aria-hidden
-            className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--icon-default)]"
-            strokeWidth={1.75}
-          />
-          <input
-            id={searchId}
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') e.preventDefault();
-            }}
-            placeholder="Nom ou chemin…"
-            autoComplete="off"
-            enterKeyHint="search"
-            className="w-full rounded-xl border border-[var(--border-default)] bg-[var(--background-subtle)] py-3 pr-3 pl-9 text-base text-[var(--text-primary)] outline-none focus:border-[var(--action-primary)] sm:py-2.5 sm:text-sm"
-          />
+    <div className="flex flex-col gap-3">
+      {!creating ? (
+        <div>
+          <label
+            htmlFor={searchId}
+            className="text-xs font-medium tracking-wide text-[var(--text-tertiary)] uppercase"
+          >
+            Chercher un dossier
+          </label>
+          <div className="relative mt-1.5">
+            <Search
+              aria-hidden
+              className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--icon-default)]"
+              strokeWidth={1.75}
+            />
+            <input
+              id={searchId}
+              type="search"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                if (e.target.value.trim().length >= 1) void exitCreate();
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') e.preventDefault();
+              }}
+              placeholder="Nom ou chemin…"
+              autoComplete="off"
+              enterKeyHint="search"
+              className="w-full rounded-xl border border-[var(--border-default)] bg-[var(--background-subtle)] py-3 pr-3 pl-9 text-base text-[var(--text-primary)] outline-none focus:border-[var(--action-primary)] sm:py-2.5 sm:text-sm"
+            />
+          </div>
         </div>
-      </div>
+      ) : null}
 
       {!searching ? (
-        <nav aria-label="Emplacement" className="min-w-0">
-          <ol className="flex flex-wrap items-center gap-x-1 gap-y-1 text-xs text-[var(--text-tertiary)]">
-            <li>
-              <button
-                type="button"
-                onClick={() => goTo(null)}
-                className={`cursor-pointer rounded px-1 py-0.5 hover:bg-[var(--background-subtle)] hover:text-[var(--text-brand)] ${
-                  browseId == null
-                    ? 'font-medium text-[var(--text-primary)]'
-                    : ''
-                }`}
-              >
-                Mes documents
-              </button>
-            </li>
-            {ancestors.map((folder) => (
-              <li key={folder.id} className="flex min-w-0 items-center gap-1">
-                <span aria-hidden>/</span>
+        <div className="flex min-w-0 items-center justify-between gap-2">
+          <nav aria-label="Emplacement" className="min-w-0 flex-1">
+            <ol className="flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs text-[var(--text-tertiary)]">
+              <li>
                 <button
                   type="button"
-                  onClick={() => goTo(folder.id)}
-                  className="cursor-pointer truncate rounded px-1 py-0.5 hover:bg-[var(--background-subtle)] hover:text-[var(--text-brand)]"
+                  onClick={() => goTo(null)}
+                  disabled={creating}
+                  className={`cursor-pointer rounded px-1 py-0.5 hover:bg-[var(--background-subtle)] hover:text-[var(--text-brand)] disabled:cursor-default disabled:opacity-60 ${
+                    browseId == null
+                      ? 'font-medium text-[var(--text-primary)]'
+                      : ''
+                  }`}
                 >
-                  {folder.name}
+                  Mes documents
                 </button>
               </li>
-            ))}
-            {browseFolder ? (
-              <li className="flex min-w-0 items-center gap-1">
-                <span aria-hidden>/</span>
-                <span
-                  className="truncate px-1 py-0.5 font-medium text-[var(--text-primary)]"
-                  aria-current="location"
-                >
-                  {browseFolder.name}
-                </span>
-              </li>
-            ) : null}
-          </ol>
-        </nav>
+              {ancestors.map((folder) => (
+                <li key={folder.id} className="flex min-w-0 items-center gap-1">
+                  <span aria-hidden>/</span>
+                  <button
+                    type="button"
+                    onClick={() => goTo(folder.id)}
+                    disabled={creating}
+                    className="cursor-pointer truncate rounded px-1 py-0.5 hover:bg-[var(--background-subtle)] hover:text-[var(--text-brand)] disabled:cursor-default disabled:opacity-60"
+                  >
+                    {folder.name}
+                  </button>
+                </li>
+              ))}
+              {browseFolder ? (
+                <li className="flex min-w-0 items-center gap-1">
+                  <span aria-hidden>/</span>
+                  <span
+                    className="truncate px-1 py-0.5 font-medium text-[var(--text-primary)]"
+                    aria-current="location"
+                  >
+                    {browseFolder.name}
+                  </span>
+                </li>
+              ) : null}
+            </ol>
+          </nav>
+          {canCreate && !creating ? (
+            <button
+              type="button"
+              onClick={() => setCreating(true)}
+              className="shrink-0 cursor-pointer rounded-lg px-2 py-1 text-xs font-medium text-[var(--text-brand)] hover:bg-[var(--background-subtle)]"
+            >
+              Nouveau dossier
+            </button>
+          ) : null}
+        </div>
       ) : null}
 
       <div
         className="overflow-hidden rounded-2xl border border-[var(--border-default)] bg-[var(--background-default)]"
         role="region"
         aria-label={
-          searching ? 'Résultats de recherche' : `Contenu de ${placeLabel}`
+          creating
+            ? `Nouveau dossier dans ${placeLabel}`
+            : searching
+              ? 'Résultats de recherche'
+              : `Contenu de ${placeLabel}`
         }
       >
-        <p className="border-b border-[var(--border-default)] px-3 py-2 text-xs text-[var(--text-tertiary)]">
-          {searching ? (
+        <p className="border-b border-[var(--border-default)] px-3 py-2.5 text-xs text-[var(--text-tertiary)]">
+          {creating ? (
+            <>
+              Nouveau dossier dans{' '}
+              <span className="font-medium text-[var(--text-secondary)]">
+                {placeLabel}
+              </span>
+            </>
+          ) : searching ? (
             <>
               {hits.length === 0
                 ? 'Aucun dossier'
@@ -247,163 +390,145 @@ export function FolderPicker({
         </p>
 
         <div className={`${LIST_HEIGHT} overflow-hidden`}>
-          <ul
-            ref={listRef}
-            id={listId}
-            className={`${LIST_HEIGHT} overflow-y-auto overscroll-contain`}
-          >
-            {searching ? (
-              hits.length === 0 ? (
+          {creating ? (
+            <div
+              ref={createPanelRef}
+              className={`${LIST_HEIGHT} flex flex-col justify-center gap-2 px-4 py-4`}
+            >
+              <label
+                htmlFor={nameId}
+                className="block text-xs font-medium tracking-wide text-[var(--text-tertiary)] uppercase"
+              >
+                Nom du dossier
+                <input
+                  ref={nameInputRef}
+                  id={nameId}
+                  className="mt-1.5 w-full rounded-xl border border-[var(--border-default)] bg-[var(--background-subtle)] px-3 py-2.5 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--action-primary)]"
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  maxLength={200}
+                  autoComplete="off"
+                  placeholder="Ex. Impôts 2026"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') {
+                      e.stopPropagation();
+                      void exitCreate();
+                    }
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      void handleCreate();
+                    }
+                  }}
+                />
+              </label>
+              {createError ? (
+                <p className="text-sm text-[var(--status-error)]" role="alert">
+                  {createError}
+                </p>
+              ) : (
+                <p className="text-xs text-[var(--text-tertiary)]">
+                  Le dossier sera créé ici, puis sélectionné comme destination.
+                </p>
+              )}
+            </div>
+          ) : (
+            <ul
+              ref={listRef}
+              id={listId}
+              className={`${LIST_HEIGHT} overflow-y-auto overscroll-contain`}
+            >
+              {searching ? (
+                hits.length === 0 ? (
+                  <li className="flex h-full items-center justify-center px-3 py-6 text-center text-sm text-[var(--text-tertiary)]">
+                    Aucun dossier ne correspond.
+                  </li>
+                ) : (
+                  hits.map((hit) => {
+                    const isCurrent = markCurrent && hit.id === currentId;
+                    return (
+                      <li
+                        key={hit.id}
+                        className="border-b border-[var(--border-default)] last:border-b-0"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => goTo(hit.id)}
+                          className="flex min-h-11 w-full cursor-pointer items-start gap-2 px-3 py-3 text-left hover:bg-[var(--background-subtle)]"
+                        >
+                          <Folder
+                            aria-hidden
+                            className="mt-0.5 h-4 w-4 shrink-0 text-[var(--action-primary)]"
+                            strokeWidth={1.75}
+                          />
+                          <span className="min-w-0">
+                            <span className="block text-sm font-medium text-[var(--text-primary)]">
+                              {hit.name}
+                              {isCurrent ? (
+                                <span className="font-normal text-[var(--text-tertiary)]">
+                                  {' '}
+                                  — actuel
+                                </span>
+                              ) : null}
+                            </span>
+                            <span className="block truncate text-xs text-[var(--text-tertiary)]">
+                              {hit.label}
+                            </span>
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })
+                )
+              ) : children.length === 0 ? (
                 <li className="flex h-full items-center justify-center px-3 py-6 text-center text-sm text-[var(--text-tertiary)]">
-                  Aucun dossier ne correspond.
+                  Aucun sous-dossier. Vous pouvez ranger ici.
                 </li>
               ) : (
-                hits.map((hit) => {
-                  const isCurrent = markCurrent && hit.id === currentId;
+                children.map((folder) => {
+                  const hasChildren = folders.some(
+                    (f) => f.parentId === folder.id && !blockedIds?.has(f.id),
+                  );
+                  const isCurrent = markCurrent && folder.id === currentId;
                   return (
                     <li
-                      key={hit.id}
+                      key={folder.id}
                       className="border-b border-[var(--border-default)] last:border-b-0"
                     >
                       <button
                         type="button"
-                        onClick={() => goTo(hit.id)}
-                        className="flex min-h-11 w-full cursor-pointer items-start gap-2 px-3 py-3 text-left hover:bg-[var(--background-subtle)]"
+                        onClick={() => goTo(folder.id)}
+                        className="flex min-h-11 w-full cursor-pointer items-center gap-2 px-3 py-3 text-left hover:bg-[var(--background-subtle)]"
                       >
                         <Folder
                           aria-hidden
-                          className="mt-0.5 h-4 w-4 shrink-0 text-[var(--action-primary)]"
+                          className="h-4 w-4 shrink-0 text-[var(--action-primary)]"
                           strokeWidth={1.75}
                         />
-                        <span className="min-w-0">
-                          <span className="block text-sm font-medium text-[var(--text-primary)]">
-                            {hit.name}
-                            {isCurrent ? (
-                              <span className="font-normal text-[var(--text-tertiary)]">
-                                {' '}
-                                — actuel
-                              </span>
-                            ) : null}
-                          </span>
-                          <span className="block truncate text-xs text-[var(--text-tertiary)]">
-                            {hit.label}
-                          </span>
+                        <span className="min-w-0 flex-1 truncate text-sm font-medium text-[var(--text-primary)]">
+                          {folder.name}
+                          {isCurrent ? (
+                            <span className="font-normal text-[var(--text-tertiary)]">
+                              {' '}
+                              — actuel
+                            </span>
+                          ) : null}
                         </span>
+                        {hasChildren ? (
+                          <ChevronRight
+                            aria-hidden
+                            className="h-4 w-4 shrink-0 text-[var(--icon-default)]"
+                            strokeWidth={1.75}
+                          />
+                        ) : null}
                       </button>
                     </li>
                   );
                 })
-              )
-            ) : children.length === 0 ? (
-              <li className="flex h-full items-center justify-center px-3 py-6 text-center text-sm text-[var(--text-tertiary)]">
-                Aucun sous-dossier. Vous pouvez ranger ici.
-              </li>
-            ) : (
-              children.map((folder) => {
-                const hasChildren = folders.some(
-                  (f) => f.parentId === folder.id && !blockedIds?.has(f.id),
-                );
-                const isCurrent = markCurrent && folder.id === currentId;
-                return (
-                  <li
-                    key={folder.id}
-                    className="border-b border-[var(--border-default)] last:border-b-0"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => goTo(folder.id)}
-                      className="flex min-h-11 w-full cursor-pointer items-center gap-2 px-3 py-3 text-left hover:bg-[var(--background-subtle)]"
-                    >
-                      <Folder
-                        aria-hidden
-                        className="h-4 w-4 shrink-0 text-[var(--action-primary)]"
-                        strokeWidth={1.75}
-                      />
-                      <span className="min-w-0 flex-1 truncate text-sm font-medium text-[var(--text-primary)]">
-                        {folder.name}
-                        {isCurrent ? (
-                          <span className="font-normal text-[var(--text-tertiary)]">
-                            {' '}
-                            — actuel
-                          </span>
-                        ) : null}
-                      </span>
-                      {hasChildren ? (
-                        <ChevronRight
-                          aria-hidden
-                          className="h-4 w-4 shrink-0 text-[var(--icon-default)]"
-                          strokeWidth={1.75}
-                        />
-                      ) : null}
-                    </button>
-                  </li>
-                );
-              })
-            )}
-          </ul>
+              )}
+            </ul>
+          )}
         </div>
       </div>
-
-      {onCreateFolder && !searching ? (
-        creating ? (
-          <div className="space-y-2 rounded-xl border border-[var(--border-default)] p-3">
-            <p className="text-xs text-[var(--text-tertiary)]">
-              Dans {placeLabel}
-            </p>
-            <label className="block text-sm text-[var(--text-secondary)]">
-              Nom du dossier
-              <input
-                className="mt-1.5 w-full rounded-xl border border-[var(--border-default)] bg-[var(--background-subtle)] px-3 py-2.5 text-sm outline-none focus:border-[var(--action-primary)]"
-                value={newName}
-                onChange={(e) => setNewName(e.target.value)}
-                maxLength={200}
-                autoFocus
-                onKeyDown={(e) => {
-                  if (e.key === 'Escape') {
-                    setCreating(false);
-                    setNewName('');
-                    setCreateError(null);
-                  }
-                }}
-              />
-            </label>
-            {createError ? (
-              <p className="text-sm text-[var(--status-error)]" role="alert">
-                {createError}
-              </p>
-            ) : null}
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                className="cursor-pointer rounded-xl border border-[var(--border-default)] px-3 py-2 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]"
-                onClick={() => {
-                  setCreating(false);
-                  setNewName('');
-                  setCreateError(null);
-                }}
-              >
-                Annuler
-              </button>
-              <button
-                type="button"
-                className="cursor-pointer rounded-xl bg-[var(--action-primary)] px-3 py-2 text-sm font-medium text-[var(--text-on-brand)] hover:bg-[var(--action-primary-hover)] disabled:opacity-60"
-                disabled={createPending || newName.trim().length === 0}
-                onClick={() => void handleCreate()}
-              >
-                {createPending ? 'Création…' : 'Créer'}
-              </button>
-            </div>
-          </div>
-        ) : (
-          <button
-            type="button"
-            className="cursor-pointer text-sm font-medium text-[var(--text-brand)] hover:underline"
-            onClick={() => setCreating(true)}
-          >
-            Nouveau dossier ici
-          </button>
-        )
-      ) : null}
 
       {/* Valeur pour les lecteurs d’écran / formulaires. */}
       <input type="hidden" name="folderId" value={value ?? ROOT_ID} readOnly />
