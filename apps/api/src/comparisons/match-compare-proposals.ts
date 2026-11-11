@@ -322,7 +322,7 @@ function displayIssuer(normalized: string): string {
   return normalized
     .split(/\s+/)
     .map((w) =>
-      w.length <= 3 ? w.toUpperCase() : w[0]!.toUpperCase() + w.slice(1),
+      w.length <= 3 ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1),
     )
     .join(' ');
 }
