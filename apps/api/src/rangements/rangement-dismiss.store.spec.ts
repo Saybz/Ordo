@@ -14,9 +14,7 @@ describe('RangementDismissStore', () => {
   });
 
   it('lists blocked keys for the owner', async () => {
-    redis.smembers.mockResolvedValue([
-      rangementDismissKey('Avis', ['Impôts']),
-    ]);
+    redis.smembers.mockResolvedValue([rangementDismissKey('Avis', ['Impôts'])]);
 
     await expect(store.listBlocked('u1')).resolves.toEqual(
       new Set([rangementDismissKey('Avis', ['Impôts'])]),
