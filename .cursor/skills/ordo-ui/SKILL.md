@@ -40,7 +40,7 @@ Login, register, upload : composer avec tokens + composants DS (bouton, champ). 
 
 ## Responsive
 
-Maquettes = ordinateur seulement. Mobile et tablette suivent `docs/design/responsive.md` (seuils `md` / `lg`, onglets en bas, tableau en cartes, actions dans ⋮). Un écran n’est terminé que vérifié à 375 / 768 / 1280 px, captures dans la PR.
+Maquettes = ordinateur seulement. Mobile, tablette et **grands écrans** suivent `docs/design/responsive.md` (seuils `md` / `lg`, `pageMeasure` ultrawide, onglets en bas, tableau en cartes, actions dans ⋮). Un écran n’est terminé que vérifié à 375 / 768 / 1280 px (coup d’œil ≥ 1920 si `pageMeasure`), captures dans la PR.
 
 ## Pendant l’implémentation
 

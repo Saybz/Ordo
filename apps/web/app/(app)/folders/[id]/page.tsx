@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useMemo, useState } from 'react';
-import { FolderInput, FolderPlus, Pencil, Search, Trash2 } from 'lucide-react';
+import { FolderInput, FolderPlus, Pencil, Trash2 } from 'lucide-react';
 import type { FolderDetail, FolderSummary } from '@ordo/shared-types';
 import { useAuth } from '@/components/auth-provider';
 import { DocumentRowActions } from '@/components/documents/document-row-actions';
@@ -13,6 +13,7 @@ import {
   LibraryDropTarget,
 } from '@/components/documents/library-dnd';
 import { LibraryLayoutToggle } from '@/components/documents/library-layout-toggle';
+import { LibrarySearchToolbar } from '@/components/documents/library-search-toolbar';
 import { LibraryViewControls } from '@/components/documents/library-view-controls';
 import { FolderRowActions } from '@/components/folders/folder-row-actions';
 import { ImportButton } from '@/components/documents/import-button';
@@ -50,11 +51,9 @@ import {
   buildFolderAncestors,
   documentLocationLabel,
 } from '@/lib/folders-tree';
+import { pageMeasure } from '@/lib/page-measure';
 import { usePollWhile } from '@/lib/use-poll-while';
 import { useWhen } from '@/lib/use-when';
-
-const btnSecondary =
-  'inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-4 py-2.5 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]';
 
 export default function FolderDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -152,7 +151,7 @@ function FolderDetailContent({ id }: { id: string }) {
   const ready = state === 'ready' && folder != null;
 
   return (
-    <>
+    <div className={pageMeasure.library}>
       <LibraryDndProvider allFolders={allFolders} onMoved={refreshQuiet}>
         {/* Fil : « Documents » toujours réel ; le reste skeleton tant que les noms manquent. */}
         <nav
@@ -232,10 +231,12 @@ function FolderDetailContent({ id }: { id: string }) {
               type="button"
               onClick={() => setCreateChildOpen(true)}
               disabled={!id}
-              className={btnSecondary}
+              aria-label="Créer un dossier"
+              title="Créer un dossier"
+              className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] text-[var(--icon-default)] hover:bg-[var(--background-subtle)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-60 md:h-auto md:w-auto md:gap-2 md:px-3 md:py-2.5 md:text-sm md:font-medium md:text-[var(--text-secondary)]"
             >
               <FolderPlus className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-              Créer un dossier
+              <span className="hidden md:inline">Créer un dossier</span>
             </button>
             <div className="ml-auto shrink-0 sm:ml-0">
               <LibraryLayoutToggle layout={layout} onChange={setLayout} />
@@ -294,29 +295,19 @@ function FolderDetailContent({ id }: { id: string }) {
           </div>
         </div>
 
-        <div className="mb-4 flex flex-col gap-2 lg:mb-6 lg:flex-row lg:items-center lg:gap-3">
-          <div className="flex min-w-0 items-center gap-2 lg:contents">
-            <label className="flex min-w-0 flex-1 items-center gap-2 rounded-full border border-[var(--border-default)] bg-[var(--background-elevated)] px-4 py-2.5 text-sm lg:w-80 lg:max-w-sm lg:flex-none lg:shrink-0">
-              <Search
-                aria-hidden
-                className="h-4 w-4 shrink-0 text-[var(--icon-default)]"
-                strokeWidth={1.75}
-              />
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Rechercher dans ce dossier…"
-                className="w-full min-w-0 bg-transparent outline-none focus:outline-none"
-              />
-            </label>
+        <LibrarySearchToolbar
+          value={query}
+          onChange={setQuery}
+          placeholder="Rechercher dans ce dossier…"
+          trailing={
             <LibraryViewControls
               filter={docFilter}
               sort={sort}
               onFilterChange={setDocFilter}
               onSortChange={setSort}
             />
-          </div>
-        </div>
+          }
+        />
 
         {state === 'loading' ? (
           <DocumentsTableSkeleton />
@@ -428,6 +419,6 @@ function FolderDetailContent({ id }: { id: string }) {
           />
         </>
       ) : null}
-    </>
+    </div>
   );
 }

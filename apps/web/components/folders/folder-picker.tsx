@@ -228,25 +228,26 @@ export function FolderPicker({
     }
   }, [onCreateFolder, newName, browseId, exitCreate]);
 
+  /** Refs : évite une boucle si le parent recrée onCreateFolder / callbacks à chaque render. */
+  const onCreateModeChangeRef = useRef(onCreateModeChange);
+  const exitCreateRef = useRef(exitCreate);
+  const handleCreateRef = useRef(handleCreate);
+  onCreateModeChangeRef.current = onCreateModeChange;
+  exitCreateRef.current = exitCreate;
+  handleCreateRef.current = handleCreate;
+
   useEffect(() => {
     if (!creating) {
-      onCreateModeChange?.(null);
+      onCreateModeChangeRef.current?.(null);
       return;
     }
-    onCreateModeChange?.({
-      exit: () => void exitCreate(),
-      submit: () => void handleCreate(),
+    onCreateModeChangeRef.current?.({
+      exit: () => void exitCreateRef.current(),
+      submit: () => void handleCreateRef.current(),
       canSubmit: newName.trim().length > 0 && !createPending,
       pending: createPending,
     });
-  }, [
-    creating,
-    newName,
-    createPending,
-    exitCreate,
-    handleCreate,
-    onCreateModeChange,
-  ]);
+  }, [creating, newName, createPending]);
 
   function goTo(folderId: string | null) {
     if (folderId != null && blockedIds?.has(folderId)) return;

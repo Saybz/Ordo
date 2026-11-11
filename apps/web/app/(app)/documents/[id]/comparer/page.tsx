@@ -9,6 +9,7 @@ import { NavBackLink } from '@/components/shell/nav-back-link';
 import { ComparisonSkeleton } from '@/components/ui/skeleton';
 import { compareDocuments } from '@/lib/api/documents';
 import { demoLimitFromError, type DemoLimitInfo } from '@/lib/demo-limit';
+import { pageMeasure } from '@/lib/page-measure';
 import { useWhen } from '@/lib/use-when';
 
 export default function CompareDocumentPage() {
@@ -52,7 +53,7 @@ function CompareDocument() {
   return (
     <>
       <div className="sticky -top-[calc(1.5rem+1px)] z-20 -mx-4 -mt-6 mb-6 border-b border-[var(--border-default)] bg-[var(--background-default)] px-4 pt-3 md:-top-8 md:-mx-6 md:-mt-8 md:px-6 lg:-top-10 lg:-mx-10 lg:-mt-10 lg:px-10">
-        <div className="mx-auto w-full max-w-6xl">
+        <div className={`mx-auto ${pageMeasure.list}`}>
           <p className="text-sm text-[var(--text-tertiary)]">
             <NavBackLink
               fallbackHref={`/documents/${id}`}
@@ -77,7 +78,7 @@ function CompareDocument() {
         </div>
       </div>
 
-      <div className="mx-auto w-full max-w-6xl">
+      <div className={`mx-auto ${pageMeasure.list}`}>
         {phase === 'missing' ? (
           <p className="text-sm text-[var(--text-secondary)]">
             Choisis un document à comparer.

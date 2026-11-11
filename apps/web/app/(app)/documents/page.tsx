@@ -2,14 +2,15 @@
 
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useMemo, useRef, useState } from 'react';
-import { FolderPlus, Search } from 'lucide-react';
+import { FolderPlus } from 'lucide-react';
 import type { DocumentSummary, FolderSummary } from '@ordo/shared-types';
 import { useAuth } from '@/components/auth-provider';
-import { OrdoMark } from '@/components/brand/ordo-mark';
 import { DocumentRowActions } from '@/components/documents/document-row-actions';
 import { DocumentsTable } from '@/components/documents/documents-table';
 import { LibraryDndProvider } from '@/components/documents/library-dnd';
 import { LibraryLayoutToggle } from '@/components/documents/library-layout-toggle';
+import { LibraryOrdoActions } from '@/components/documents/library-ordo-actions';
+import { LibrarySearchToolbar } from '@/components/documents/library-search-toolbar';
 import { LibraryViewControls } from '@/components/documents/library-view-controls';
 import { FolderRowActions } from '@/components/folders/folder-row-actions';
 import { FolderNameDialog } from '@/components/folders/folder-dialogs';
@@ -41,6 +42,7 @@ import {
   type ProposeRangementResult,
   type ProposeSnapshotItem,
 } from '@/lib/propose-rangement-result';
+import { pageMeasure } from '@/lib/page-measure';
 import { useDocumentSearch } from '@/lib/use-document-search';
 import { usePollWhile } from '@/lib/use-poll-while';
 import { useWhen } from '@/lib/use-when';
@@ -73,6 +75,7 @@ function DocumentsContent() {
   const describeAllStarted = useRef<number | null>(null);
   const describeAllSeen = useRef<{ count: number; at: number } | null>(null);
   const [sansRangementCount, setSansRangementCount] = useState(0);
+  const [aRangerCount, setARangerCount] = useState(0);
   const [proposeAllPending, setProposeAllPending] = useState(false);
   const [proposeAllError, setProposeAllError] = useState<string | null>(null);
   const [proposeResult, setProposeResult] =
@@ -126,6 +129,7 @@ function DocumentsContent() {
         listDocuments({ location: 'root' }),
       ]);
       setSansRangementCount(pending.length);
+      setARangerCount(aRanger.length);
       setDocs(rootDocs);
       const result = buildProposeRangementResult(
         snapshot,
@@ -142,6 +146,15 @@ function DocumentsContent() {
       setProposeAllError(
         err instanceof Error ? err.message : 'Bilan impossible',
       );
+    }
+  }, []);
+
+  const refreshARangerCount = useCallback(async () => {
+    try {
+      const aRanger = await listARanger();
+      setARangerCount(aRanger.length);
+    } catch {
+      // garde le compteur affiché
     }
   }, []);
 
@@ -180,11 +193,12 @@ function DocumentsContent() {
       setState('ready');
       void refreshSansNotice();
       void refreshSansRangement();
+      void refreshARangerCount();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erreur');
       setState('error');
     }
-  }, [refreshSansNotice, refreshSansRangement]);
+  }, [refreshSansNotice, refreshSansRangement, refreshARangerCount]);
 
   const refreshQuiet = useCallback(async () => {
     try {
@@ -196,10 +210,11 @@ function DocumentsContent() {
       setAllFolders(f);
       await refreshSansNotice();
       await refreshSansRangement();
+      await refreshARangerCount();
     } catch {
       // garde l'état affiché
     }
-  }, [refreshSansNotice, refreshSansRangement]);
+  }, [refreshSansNotice, refreshSansRangement, refreshARangerCount]);
 
   useWhen(Boolean(user), load);
   usePollWhile(
@@ -322,77 +337,108 @@ function DocumentsContent() {
   useRegisterPageRefresh(() => {
     void refreshQuiet();
   });
+  const ordoActions = [
+    ...(sansNoticeCount > 0
+      ? [
+          {
+            id: 'describe',
+            label:
+              sansNoticeCount === 1
+                ? 'Décrire · 1'
+                : `Décrire · ${sansNoticeCount}`,
+            labelMd:
+              sansNoticeCount === 1
+                ? 'Décrire 1 document'
+                : `Décrire ${sansNoticeCount} documents`,
+            pending: describeAllPending,
+            pendingLabel: 'Description…',
+            onClick: () => void onDescribeAll(),
+          },
+        ]
+      : []),
+    ...(sansRangementCount > 0
+      ? [
+          {
+            id: 'propose',
+            label:
+              sansRangementCount === 1
+                ? 'Ranger · 1'
+                : `Ranger · ${sansRangementCount}`,
+            labelMd:
+              sansRangementCount === 1
+                ? 'Proposer un dossier'
+                : `Proposer un dossier pour ${sansRangementCount} documents`,
+            pending: proposeAllPending,
+            pendingLabel: 'Proposition…',
+            onClick: () => void onProposeAll(),
+          },
+        ]
+      : []),
+    ...(aRangerCount > 0
+      ? [
+          {
+            id: 'a-ranger',
+            label:
+              aRangerCount === 1
+                ? 'À ranger · 1'
+                : `À ranger · ${aRangerCount}`,
+            labelMd:
+              aRangerCount === 1
+                ? '1 document à ranger'
+                : `${aRangerCount} documents à ranger`,
+            href: '/a-ranger',
+          },
+        ]
+      : []),
+  ];
+
   return (
-    <>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3 lg:mb-6 lg:gap-4">
+    <div className={pageMeasure.library}>
+      <div className="mb-3 flex items-center justify-between gap-3 lg:mb-4">
         <h1 className="hidden text-2xl font-semibold text-[var(--text-primary)] md:block md:text-3xl">
           Mes documents
         </h1>
-        <div className="flex w-full flex-wrap items-center gap-2 md:w-auto">
-          {sansNoticeCount > 0 ? (
-            <button
-              type="button"
-              onClick={() => void onDescribeAll()}
-              disabled={describeAllPending}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-4 py-2.5 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              <OrdoMark
-                size={16}
-                className={
-                  describeAllPending
-                    ? 'animate-pulse text-[var(--action-primary)]'
-                    : undefined
-                }
-              />
-              {describeAllPending
-                ? 'Description en cours…'
-                : sansNoticeCount === 1
-                  ? 'Décrire 1 document'
-                  : `Décrire ${sansNoticeCount} documents`}
-            </button>
-          ) : null}
-          {sansRangementCount > 0 ? (
-            <button
-              type="button"
-              onClick={() => void onProposeAll()}
-              disabled={proposeAllPending}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-4 py-2.5 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              <OrdoMark
-                size={16}
-                className={
-                  proposeAllPending
-                    ? 'animate-pulse text-[var(--action-primary)]'
-                    : undefined
-                }
-              />
-              {proposeAllPending
-                ? 'Proposition en cours…'
-                : sansRangementCount === 1
-                  ? 'Proposer un dossier'
-                  : `Proposer un dossier pour ${sansRangementCount} documents`}
-            </button>
-          ) : null}
-          <button
-            type="button"
-            onClick={() => setCreateOpen(true)}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-4 py-2.5 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]"
-          >
-            <FolderPlus className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-            Créer un dossier
-          </button>
-          <div className="ml-auto shrink-0">
-            <LibraryLayoutToggle layout={layout} onChange={setLayout} />
-          </div>
+        <div className="hidden md:block md:ml-auto">
+          <LibraryLayoutToggle layout={layout} onChange={setLayout} />
         </div>
       </div>
+
+      <LibrarySearchToolbar
+        value={query}
+        onChange={setQuery}
+        placeholder="Rechercher dans mes documents…"
+        trailing={
+          <>
+            <button
+              type="button"
+              onClick={() => setCreateOpen(true)}
+              aria-label="Créer un dossier"
+              title="Créer un dossier"
+              className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] text-[var(--icon-default)] hover:bg-[var(--background-subtle)] hover:text-[var(--text-primary)] md:h-auto md:w-auto md:gap-2 md:px-3 md:py-2.5 md:text-sm md:font-medium md:text-[var(--text-secondary)]"
+            >
+              <FolderPlus className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+              <span className="hidden md:inline">Créer un dossier</span>
+            </button>
+            <LibraryViewControls
+              filter={docFilter}
+              sort={sort}
+              onFilterChange={setDocFilter}
+              onSortChange={setSort}
+              layout={layout}
+              onLayoutChange={setLayout}
+            />
+          </>
+        }
+      />
+
+      <LibraryOrdoActions actions={ordoActions} />
       {describeAllError ? (
-        <p className="mb-4 text-sm text-[var(--status-error)]" role="alert">
+        <p className="mb-3 text-sm text-[var(--status-error)]" role="alert">
           {describeAllError}
         </p>
       ) : null}
       {proposeAllError ? (
-        <p className="mb-4 text-sm text-[var(--status-error)]" role="alert">
+        <p className="mb-3 text-sm text-[var(--status-error)]" role="alert">
           {proposeAllError}
         </p>
       ) : null}
@@ -400,32 +446,11 @@ function DocumentsContent() {
         <ProposeRangementResultDialog
           result={proposeResult}
           onClose={() => setProposeResult(null)}
+          onAccepted={async () => {
+            await refreshQuiet();
+          }}
         />
       ) : null}
-
-      <div className="mb-4 flex flex-col gap-2 lg:mb-6 lg:flex-row lg:items-center lg:gap-3">
-        <div className="flex min-w-0 items-center gap-2 lg:contents">
-          <label className="flex min-w-0 flex-1 items-center gap-2 rounded-full border border-[var(--border-default)] bg-[var(--background-elevated)] px-4 py-2.5 text-sm lg:w-80 lg:max-w-sm lg:flex-none lg:shrink-0">
-            <Search
-              aria-hidden
-              className="h-4 w-4 shrink-0 text-[var(--icon-default)]"
-              strokeWidth={1.75}
-            />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Rechercher dans mes documents…"
-              className="w-full min-w-0 bg-transparent outline-none focus:outline-none"
-            />
-          </label>
-          <LibraryViewControls
-            filter={docFilter}
-            sort={sort}
-            onFilterChange={setDocFilter}
-            onSortChange={setSort}
-          />
-        </div>
-      </div>
 
       <LibraryDndProvider allFolders={allFolders} onMoved={afterChange}>
         {search.status !== 'idle' ? (
@@ -533,6 +558,6 @@ function DocumentsContent() {
           router.push(`/folders/${created.id}`);
         }}
       />
-    </>
+    </div>
   );
 }

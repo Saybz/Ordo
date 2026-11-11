@@ -42,6 +42,31 @@ function documentCountLabel(
   return { text: `${n} docs`, empty: false };
 }
 
+function DueBadge({
+  urgency,
+  label,
+}: {
+  urgency: ReturnType<typeof demarcheDueUrgency>;
+  label: string;
+}) {
+  if (urgency === 'overdue' || urgency === 'soon') {
+    return (
+      <span
+        className={`inline-flex max-w-full truncate rounded-full px-2 py-0.5 text-xs font-medium ${
+          urgency === 'overdue'
+            ? 'bg-[var(--status-error-subtle)] text-[var(--status-error)]'
+            : 'bg-[var(--status-warning-subtle)] text-[var(--status-warning-accent)]'
+        }`}
+      >
+        {label}
+      </span>
+    );
+  }
+  return (
+    <span className="truncate text-xs text-[var(--text-tertiary)]">{label}</span>
+  );
+}
+
 type DemarcheListCardProps = {
   item: DemarcheSummary;
   onChanged: (next: DemarcheSummary | null) => void;
@@ -116,12 +141,25 @@ export function DemarcheListCard({ item, onChanged }: DemarcheListCardProps) {
             <span className="block truncate text-sm font-medium text-[var(--text-primary)]">
               {item.name}
             </span>
-            {item.nextAction ? (
-              <span className="mt-0.5 block truncate text-xs text-[var(--text-secondary)]">
-                Ensuite · {item.nextAction}
+            {item.state === 'en_cours' ? (
+              <span className="mt-0.5 block truncate text-sm leading-snug">
+                {item.nextAction ? (
+                  <>
+                    <span className="text-[var(--text-tertiary)]">
+                      Ensuite ·{' '}
+                    </span>
+                    <span className="text-[var(--text-secondary)]">
+                      {item.nextAction}
+                    </span>
+                  </>
+                ) : (
+                  <span className="text-xs text-[var(--text-tertiary)]">
+                    Pas d’étape pour l’instant
+                  </span>
+                )}
               </span>
             ) : null}
-            <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs md:hidden">
+            <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs md:hidden">
               <span
                 className={
                   emptyDocsCta
@@ -137,20 +175,7 @@ export function DemarcheListCard({ item, onChanged }: DemarcheListCardProps) {
                     ? 'Aucun document'
                     : docs.text}
               </span>
-              <span className="text-[var(--text-tertiary)]" aria-hidden>
-                ·
-              </span>
-              <span
-                className={
-                  urgency === 'overdue'
-                    ? 'font-medium text-[var(--status-error)]'
-                    : urgency === 'soon'
-                      ? 'font-medium text-[var(--status-warning-accent)]'
-                      : 'text-[var(--text-tertiary)]'
-                }
-              >
-                {dueLabel}
-              </span>
+              <DueBadge urgency={urgency} label={dueLabel} />
             </span>
           </span>
           <span
@@ -164,20 +189,12 @@ export function DemarcheListCard({ item, onChanged }: DemarcheListCardProps) {
           >
             {docs.text}
           </span>
-          <span
-            className={`hidden min-w-0 truncate text-right text-xs md:block ${
-              urgency === 'overdue'
-                ? 'font-medium text-[var(--status-error)]'
-                : urgency === 'soon'
-                  ? 'font-medium text-[var(--status-warning-accent)]'
-                  : 'text-[var(--text-tertiary)]'
-            }`}
-          >
-            {dueLabel}
+          <span className="hidden h-8 items-center justify-self-end md:inline-flex">
+            <DueBadge urgency={urgency} label={dueLabel} />
           </span>
         </Link>
 
-        <div className="flex min-w-0 shrink-0 items-center justify-end gap-0.5 pr-2 md:pr-0">
+        <div className="flex h-auto min-w-0 shrink-0 items-center justify-end gap-0.5 self-center pr-2 md:h-8 md:pr-0">
           {item.state === 'en_cours' ? (
             <button
               type="button"

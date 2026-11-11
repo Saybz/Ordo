@@ -73,7 +73,11 @@ export function DemarcheSteps({
           Étapes
         </h2>
         <span className="text-xs tabular-nums text-[var(--text-tertiary)]">
-          {steps.length}/{demarcheStepLimit}
+          {steps.length === 0
+            ? `0 / ${demarcheStepLimit}`
+            : open.length === 0
+              ? `${done.length} / ${steps.length} · terminé`
+              : `${done.length} / ${steps.length}`}
         </span>
       </div>
 

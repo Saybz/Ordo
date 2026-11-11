@@ -1,8 +1,18 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronDown, ListFilter } from 'lucide-react';
+import { LibraryLayoutToggle } from '@/components/documents/library-layout-toggle';
+import type { LibraryLayout } from '@/lib/library-layout';
 import type { LibraryDocFilter, LibrarySort } from '@/lib/library-view';
+import { useIsClient } from '@/lib/use-is-client';
 
 const FILTERS: { id: LibraryDocFilter; label: string }[] = [
   { id: 'a_ranger', label: 'À ranger' },
@@ -10,11 +20,18 @@ const FILTERS: { id: LibraryDocFilter; label: string }[] = [
   { id: 'image', label: 'Image' },
 ];
 
+const GAP = 8;
+const EDGE = 8;
+const PANEL_W = 288;
+
 type LibraryViewControlsProps = {
   filter: LibraryDocFilter;
   sort: LibrarySort;
   onFilterChange: (filter: LibraryDocFilter) => void;
   onSortChange: (sort: LibrarySort) => void;
+  /** Si fourni : bascule liste/grille dans le panneau mobile (hors ligne d’outils). */
+  layout?: LibraryLayout;
+  onLayoutChange?: (layout: LibraryLayout) => void;
 };
 
 function filterLabel(filter: LibraryDocFilter): string | null {
@@ -91,7 +108,8 @@ function FilterChips({
 }
 
 /**
- * Mobile / tablette : un bouton à côté de la recherche ouvre filtres + tri.
+ * Mobile / tablette : un bouton à côté de la recherche ouvre filtres + tri
+ * (panneau en portal, hors stacking de la toolbar).
  * Desktop (`lg+`) : chips et tri en ligne.
  */
 export function LibraryViewControls({
@@ -99,28 +117,78 @@ export function LibraryViewControls({
   sort,
   onFilterChange,
   onSortChange,
+  layout,
+  onLayoutChange,
 }: LibraryViewControlsProps) {
   const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
+  const [coords, setCoords] = useState<{ top: number; left: number } | null>(
+    null,
+  );
+  const mounted = useIsClient();
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
   const activeFilter = filterLabel(filter);
   const sortActive = sort !== 'updated_desc';
   const hasActive = Boolean(activeFilter) || sortActive;
 
+  function placePanel() {
+    const el = triggerRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const panel = panelRef.current;
+    const mw = panel?.offsetWidth || Math.min(PANEL_W, window.innerWidth - EDGE * 2);
+    const mh = panel?.offsetHeight || 200;
+
+    let left = r.right - mw;
+    if (left < EDGE) left = EDGE;
+    if (left + mw > window.innerWidth - EDGE) {
+      left = Math.max(EDGE, window.innerWidth - EDGE - mw);
+    }
+
+    let top = r.bottom + GAP;
+    if (top + mh > window.innerHeight - EDGE) {
+      top = Math.max(EDGE, r.top - GAP - mh);
+    }
+
+    setCoords({ top, left });
+  }
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    placePanel();
+    const id = requestAnimationFrame(() => placePanel());
+    function onReposition() {
+      placePanel();
+    }
+    window.addEventListener('resize', onReposition);
+    window.addEventListener('scroll', onReposition, true);
+    return () => {
+      cancelAnimationFrame(id);
+      window.removeEventListener('resize', onReposition);
+      window.removeEventListener('scroll', onReposition, true);
+    };
+  }, [open, layout]);
+
   useEffect(() => {
     if (!open) return;
-    function onPointerDown(event: MouseEvent) {
-      if (!rootRef.current?.contains(event.target as Node)) {
-        setOpen(false);
+    function onPointerDown(event: PointerEvent) {
+      const target = event.target as Node;
+      if (
+        triggerRef.current?.contains(target) ||
+        panelRef.current?.contains(target)
+      ) {
+        return;
       }
+      setOpen(false);
     }
     function onKey(event: KeyboardEvent) {
       if (event.key === 'Escape') setOpen(false);
     }
-    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('keydown', onKey);
     return () => {
-      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('keydown', onKey);
     };
   }, [open]);
@@ -131,17 +199,49 @@ export function LibraryViewControls({
       ? 'Filtres, tri modifié'
       : 'Filtres et tri';
 
+  const panel =
+    open && coords && mounted
+      ? createPortal(
+          <div
+            ref={panelRef}
+            id={panelId}
+            role="dialog"
+            aria-label="Filtres et tri"
+            style={{ top: coords.top, left: coords.left }}
+            className="fixed z-[70] w-[min(calc(100vw-2rem),18rem)] rounded-2xl border border-[var(--border-default)] bg-[var(--background-elevated)] p-3 shadow-[0_4px_14px_rgb(60_50_40/0.08)]"
+          >
+            <FilterChips filter={filter} onFilterChange={onFilterChange} />
+            <div className="mt-3 border-t border-[var(--border-default)] pt-3">
+              <SortSelect sort={sort} onSortChange={onSortChange} />
+            </div>
+            {layout != null && onLayoutChange != null ? (
+              <div className="mt-3 flex items-center justify-between gap-3 border-t border-[var(--border-default)] pt-3">
+                <span className="text-sm text-[var(--text-tertiary)]">
+                  Affichage
+                </span>
+                <LibraryLayoutToggle
+                  layout={layout}
+                  onChange={onLayoutChange}
+                />
+              </div>
+            ) : null}
+          </div>,
+          document.body,
+        )
+      : null;
+
   return (
     <>
-      <div ref={rootRef} className="relative shrink-0 lg:hidden">
+      <div className="relative shrink-0 lg:hidden">
         <button
+          ref={triggerRef}
           type="button"
           aria-expanded={open}
-          aria-controls={panelId}
+          aria-controls={open ? panelId : undefined}
           aria-label={triggerLabel}
           title="Filtres et tri"
           onClick={() => setOpen((value) => !value)}
-          className={`relative flex h-[42px] w-[42px] cursor-pointer items-center justify-center rounded-xl border transition-colors ${
+          className={`relative flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border transition-colors ${
             hasActive || open
               ? 'border-[var(--action-primary)] bg-[var(--status-success-subtle)] text-[var(--action-primary)]'
               : 'border-[var(--border-default)] bg-[var(--background-elevated)] text-[var(--icon-default)] hover:bg-[var(--background-subtle)]'
@@ -155,19 +255,7 @@ export function LibraryViewControls({
             />
           ) : null}
         </button>
-        {open ? (
-          <div
-            id={panelId}
-            role="dialog"
-            aria-label="Filtres et tri"
-            className="absolute top-full right-0 z-40 mt-2 w-[min(calc(100vw-2rem),18rem)] rounded-2xl border border-[var(--border-default)] bg-[var(--background-elevated)] p-3 shadow-[0_4px_14px_rgb(60_50_40/0.08)]"
-          >
-            <FilterChips filter={filter} onFilterChange={onFilterChange} />
-            <div className="mt-3 border-t border-[var(--border-default)] pt-3">
-              <SortSelect sort={sort} onSortChange={onSortChange} />
-            </div>
-          </div>
-        ) : null}
+        {panel}
       </div>
 
       <div className="hidden min-w-0 items-center gap-2 lg:flex lg:flex-1">

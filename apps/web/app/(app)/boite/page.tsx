@@ -24,6 +24,7 @@ import {
 import { listFolders } from '@/lib/api/folders';
 import { buildFolderPathOptions } from '@/lib/folders-tree';
 import { tapHaptic } from '@/lib/haptic';
+import { pageMeasure } from '@/lib/page-measure';
 import { useWhen } from '@/lib/use-when';
 
 const btnPrimary =
@@ -216,7 +217,7 @@ function BoiteContent() {
   }
 
   return (
-    <div className="w-full max-w-2xl">
+    <div className={pageMeasure.narrow}>
       <header className="mb-6">
         <h1 className="hidden text-2xl font-semibold text-[var(--text-primary)] md:block md:text-3xl">
           Boîte mail
