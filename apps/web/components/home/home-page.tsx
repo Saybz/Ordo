@@ -29,6 +29,7 @@ import { HomeSkeleton, SkeletonBone } from '@/components/ui/skeleton';
 import { dismissAlerte, listOpenAlertes } from '@/lib/api/alertes';
 import { listComparisonProposals } from '@/lib/api/comparisons';
 import { listARanger, listDocuments } from '@/lib/api/documents';
+import { withReturnTo } from '@/lib/nav-return';
 import { usePollWhile } from '@/lib/use-poll-while';
 import { useWhen } from '@/lib/use-when';
 
@@ -231,13 +232,16 @@ export function HomePage() {
                   {aRanger.slice(0, 3).map((document) => (
                     <li key={document.id}>
                       <Link
-                        href={`/documents/${document.id}`}
+                        href={withReturnTo(`/documents/${document.id}`, '/')}
                         className="flex items-baseline justify-between gap-3 px-4 py-2.5 text-sm hover:bg-[var(--background-subtle)]"
                       >
                         <span className="min-w-0 truncate font-medium text-[var(--text-primary)]">
                           {document.title}
                         </span>
-                        <span className="max-w-[45%] shrink-0 truncate text-right text-[var(--text-tertiary)]">
+                        <span
+                          className="max-w-[45%] shrink-0 truncate text-right text-[var(--text-tertiary)]"
+                          title={document.rangement.reason ?? undefined}
+                        >
                           {document.rangement.path.join(' / ')}
                           {document.rangement.nouveau ? ' · nouveau' : ''}
                         </span>

@@ -8,12 +8,26 @@ import {
 import type { DocumentRangement } from '@ordo/shared-types';
 import { NoticesService } from '../notices/notices.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { listFolderPaths, resolvePath, type FolderNode } from './folder-paths';
+import {
+  listFolderPaths,
+  pathOfFolder,
+  resolvePath,
+  type FolderNode,
+} from './folder-paths';
+import {
+  matchExistingRangement,
+  preferExistingRangement,
+  snapRangementPath,
+  type RangementMatch,
+} from './match-rangement';
 import { parseRangement } from './parse-rangement';
+import { RangementDismissStore } from './rangement-dismiss.store';
 import { RANGEMENT_MODEL, type RangementModel } from './rangement.model';
 
 /** Assez pour une bibliothèque personnelle, sans gonfler l'appel au modèle. */
 const MAX_FOLDER_PATHS = 200;
+/** Habitudes récentes passées au modèle (type → chemin). */
+const MAX_RECENT_HABITS = 8;
 /** Deux appels à la fois, comme la Notice : un import groupé fait tomber le modèle. */
 const RANGEMENT_CONCURRENCY = 2;
 
@@ -27,11 +41,13 @@ const openAtRoot = {
 function presented(
   existing: readonly FolderNode[],
   missing: readonly string[],
+  reason?: string | null,
 ): DocumentRangement {
   return {
     path: [...existing.map((folder) => folder.name), ...missing],
     nouveau: missing.length > 0,
     aCreer: missing.length,
+    reason: reason ?? null,
   };
 }
 
@@ -44,6 +60,7 @@ export class RangementsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notices: NoticesService,
+    private readonly dismissals: RangementDismissStore,
     @Optional()
     @Inject(RANGEMENT_MODEL)
     private readonly model: RangementModel | null = null,
@@ -51,11 +68,9 @@ export class RangementsService {
 
   /**
    * Propose un Folder pour un Document à la racine qui a une Notice.
-   * Rien si la proposition a déjà été écartée. Un échec du modèle ne pose rien.
+   * Pré-match déterministe d’abord ; LLM en secours. Rien si déjà écartée.
    */
   async propose(documentId: string): Promise<void> {
-    if (!this.model) return;
-
     const document = await this.prisma.document.findFirst({
       where: { id: documentId, deletedAt: null, folderId: null },
       select: {
@@ -74,6 +89,23 @@ export class RangementsService {
     if (!notice) return;
 
     const folders = await this.listFolders(document.ownerId);
+    const folderPaths = listFolderPaths(folders).slice(0, MAX_FOLDER_PATHS);
+    const blocked = await this.dismissals.listBlocked(document.ownerId);
+
+    const deterministic = matchExistingRangement({
+      title: document.title,
+      notice,
+      folderPaths,
+      blocked,
+    });
+    if (deterministic) {
+      await this.persist(document.id, document.ownerId, deterministic);
+      return;
+    }
+
+    if (!this.model) return;
+
+    const recentAccepted = await this.recentHabits(document.ownerId, folders);
     const model = this.model;
     let raw: string;
     try {
@@ -81,7 +113,8 @@ export class RangementsService {
         model.propose({
           title: document.title,
           notice,
-          folderPaths: listFolderPaths(folders).slice(0, MAX_FOLDER_PATHS),
+          folderPaths,
+          recentAccepted,
         }),
       );
     } catch (error: unknown) {
@@ -93,19 +126,28 @@ export class RangementsService {
       return;
     }
 
-    const path = parseRangement(raw);
-    if (!path) {
+    const parsed = parseRangement(raw);
+    if (!parsed) {
       if (!/^aucun\.?$/i.test(raw.trim())) {
         this.logger.warn(`Rangement illisible pour ${documentId}`);
       }
       return;
     }
 
-    await this.prisma.rangement.upsert({
-      where: { documentId: document.id },
-      create: { documentId: document.id, ownerId: document.ownerId, path },
-      update: { path },
+    const snapped =
+      snapRangementPath(parsed, folderPaths, {
+        title: document.title,
+        notice,
+        blocked,
+      }) ?? null;
+    if (!snapped) return;
+
+    const chosen = preferExistingRangement(snapped, folderPaths, {
+      title: document.title,
+      notice,
+      blocked,
     });
+    await this.persist(document.id, document.ownerId, chosen);
   }
 
   /**
@@ -149,14 +191,14 @@ export class RangementsService {
   ): Promise<{ documentId: string; rangement: DocumentRangement }[]> {
     const rows = await this.prisma.rangement.findMany({
       where: { ownerId, ...openAtRoot },
-      select: { documentId: true, path: true },
+      select: { documentId: true, path: true, reason: true },
     });
     const folders = await this.listFolders(ownerId);
     return rows.map((row) => {
       const { existing, missing } = resolvePath(folders, row.path);
       return {
         documentId: row.documentId,
-        rangement: presented(existing, missing),
+        rangement: presented(existing, missing, row.reason),
       };
     });
   }
@@ -168,7 +210,7 @@ export class RangementsService {
   ): Promise<DocumentRangement | null> {
     const rangement = await this.prisma.rangement.findFirst({
       where: { documentId, ownerId, ...openAtRoot },
-      select: { path: true },
+      select: { path: true, reason: true },
     });
     if (!rangement) return null;
 
@@ -176,7 +218,7 @@ export class RangementsService {
       await this.listFolders(ownerId),
       rangement.path,
     );
-    return presented(existing, missing);
+    return presented(existing, missing, rangement.reason);
   }
 
   /**
@@ -219,23 +261,51 @@ export class RangementsService {
     });
   }
 
-  /** Écarte la proposition pour de bon. 404 s'il n'y en a pas d'ouverte. */
+  /** Écarte la proposition pour de bon. Soft-bloque type+chemin en Redis. */
   async dismiss(ownerId: string, documentId: string): Promise<void> {
-    const dismissed = await this.prisma.rangement.updateMany({
+    const open = await this.prisma.rangement.findFirst({
       where: { documentId, ownerId, ...openAtRoot },
+      select: {
+        path: true,
+        document: { select: { notice: { select: { type: true } } } },
+      },
+    });
+    if (!open) {
+      throw new NotFoundException('Rangement not found');
+    }
+
+    await this.prisma.rangement.updateMany({
+      where: { documentId, ownerId, dismissedAt: null },
       data: { dismissedAt: new Date() },
     });
-    if (dismissed.count === 0) {
-      throw new NotFoundException('Rangement not found');
+
+    const type = open.document.notice?.type;
+    if (type) {
+      await this.dismissals.dismiss(ownerId, type, open.path);
     }
   }
 
-  /** Un déplacement à la main vaut refus de la proposition. */
+  /** Un déplacement à la main vaut refus de la proposition (+ soft-block Redis). */
   async dismissOnMove(documentId: string): Promise<void> {
+    const open = await this.prisma.rangement.findFirst({
+      where: { documentId, dismissedAt: null },
+      select: {
+        ownerId: true,
+        path: true,
+        document: { select: { notice: { select: { type: true } } } },
+      },
+    });
     await this.prisma.rangement.updateMany({
       where: { documentId, dismissedAt: null },
       data: { dismissedAt: new Date() },
     });
+    if (open?.document.notice?.type) {
+      await this.dismissals.dismiss(
+        open.ownerId,
+        open.document.notice.type,
+        open.path,
+      );
+    }
   }
 
   /** Une place libérée passe directement au suivant, sans laisser entrer un nouveau venu. */
@@ -252,6 +322,53 @@ export class RangementsService {
       if (next) next();
       else this.active -= 1;
     }
+  }
+
+  private async persist(
+    documentId: string,
+    ownerId: string,
+    match: RangementMatch,
+  ): Promise<void> {
+    await this.prisma.rangement.upsert({
+      where: { documentId },
+      create: {
+        documentId,
+        ownerId,
+        path: match.path,
+        reason: match.reason,
+      },
+      update: { path: match.path, reason: match.reason },
+    });
+  }
+
+  /** Documents déjà rangés récemment : type Notice → chemin Folder. */
+  private async recentHabits(
+    ownerId: string,
+    folders: readonly FolderNode[],
+  ): Promise<{ type: string; path: string[] }[]> {
+    const docs = await this.prisma.document.findMany({
+      where: {
+        ownerId,
+        deletedAt: null,
+        folderId: { not: null },
+        notice: { isNot: null },
+      },
+      select: {
+        folderId: true,
+        notice: { select: { type: true } },
+      },
+      orderBy: { updatedAt: 'desc' },
+      take: MAX_RECENT_HABITS,
+    });
+
+    const habits: { type: string; path: string[] }[] = [];
+    for (const doc of docs) {
+      if (!doc.folderId || !doc.notice) continue;
+      const path = pathOfFolder(folders, doc.folderId);
+      if (path.length === 0) continue;
+      habits.push({ type: doc.notice.type, path });
+    }
+    return habits;
   }
 
   private listFolders(ownerId: string): Promise<FolderNode[]> {

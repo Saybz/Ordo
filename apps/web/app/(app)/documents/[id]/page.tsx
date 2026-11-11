@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { Suspense, useCallback, useRef, useState, type ReactNode } from 'react';
+import { NavBackLink } from '@/components/shell/nav-back-link';
 import {
   Download,
   Flag,
@@ -412,12 +413,21 @@ export default function DocumentDetailPage() {
               aria-label="Fil d'Ariane"
               className="text-sm text-[var(--text-tertiary)]"
             >
-              <Link
-                href="/documents"
-                className="hover:text-[var(--text-brand)]"
+              <Suspense
+                fallback={
+                  <Link
+                    href="/documents"
+                    className="hover:text-[var(--text-brand)]"
+                  >
+                    Documents
+                  </Link>
+                }
               >
-                Documents
-              </Link>
+                <NavBackLink
+                  fallbackHref="/documents"
+                  fallbackLabel="Documents"
+                />
+              </Suspense>
               {doc.folderId ? (
                 folderTrail.length > 0 ? (
                   folderTrail.map((folder) => (
@@ -550,9 +560,18 @@ export default function DocumentDetailPage() {
           aria-label="Fil d'Ariane"
           className="mb-4 text-sm text-[var(--text-tertiary)]"
         >
-          <Link href="/documents" className="hover:text-[var(--text-brand)]">
-            Documents
-          </Link>
+          <Suspense
+            fallback={
+              <Link
+                href="/documents"
+                className="hover:text-[var(--text-brand)]"
+              >
+                Documents
+              </Link>
+            }
+          >
+            <NavBackLink fallbackHref="/documents" fallbackLabel="Documents" />
+          </Suspense>
         </nav>
       )}
 

@@ -13,7 +13,9 @@ import { DocumentsTableSkeleton } from '@/components/ui/skeleton';
 
 function proposalLabel(document: DocumentARanger): string {
   const path = document.rangement.path.join(' / ');
-  return document.rangement.nouveau ? `${path} · nouveau` : path;
+  const base = document.rangement.nouveau ? `${path} · nouveau` : path;
+  const reason = document.rangement.reason?.trim();
+  return reason ? `${base} · ${reason}` : base;
 }
 
 export default function ARangerPage() {

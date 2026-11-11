@@ -2,6 +2,7 @@
 
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { File as FileIcon, Folder } from 'lucide-react';
 import type { DocumentSummary, FolderSummary } from '@ordo/shared-types';
 import { DocumentGridThumb } from '@/components/documents/document-grid-thumb';
@@ -22,6 +23,7 @@ import { updateDocument } from '@/lib/api/documents';
 import { updateFolder } from '@/lib/api/folders';
 import { tapHaptic } from '@/lib/haptic';
 import type { LibraryLayout } from '@/lib/library-layout';
+import { returnPathFor, withReturnTo } from '@/lib/nav-return';
 
 function dragSurfaceClass(drag?: LibraryItemDragBind): string {
   if (!drag) return '';
@@ -284,6 +286,7 @@ function DocumentMarks({ doc }: { doc: DocumentSummary }) {
 
 function DocumentLibraryRow({
   doc,
+  href,
   withActions,
   action,
   subtitle,
@@ -295,6 +298,7 @@ function DocumentLibraryRow({
   drag,
 }: {
   doc: DocumentSummary;
+  href: string;
   withActions: boolean;
   action?: ReactNode;
   subtitle?: string;
@@ -307,7 +311,7 @@ function DocumentLibraryRow({
 }) {
   return (
     <LibraryRowShell
-      href={`/documents/${doc.id}`}
+      href={href}
       variant="document"
       title={doc.title}
       subtitle={subtitle ?? doc.originalFilename}
@@ -582,6 +586,10 @@ export function DocumentsTable({
   allowRename = true,
   layout = 'list',
 }: DocumentsTableProps) {
+  const pathname = usePathname();
+  const returnTo = returnPathFor(pathname);
+  const documentHref = (id: string) =>
+    withReturnTo(`/documents/${id}`, returnTo);
   const libraryDnd = useLibraryDnd();
   const dndOn = Boolean(libraryDnd?.enabled);
   const showEmpty = documents.length === 0 && folders.length === 0;
@@ -644,7 +652,7 @@ export function DocumentsTable({
           const renamingThis =
             renaming?.kind === 'document' && renaming.id === d.id;
           const common = {
-            href: `/documents/${d.id}`,
+            href: documentHref(d.id),
             title: d.title,
             documentId: d.id,
             updatedAt: d.updatedAt,
@@ -703,6 +711,7 @@ export function DocumentsTable({
           };
           const rowProps = {
             doc: d,
+            href: documentHref(d.id),
             withActions,
             action: renderDocumentActions?.(d, { startRename, ellipsis }),
             subtitle: documentSubtitle?.(d),
