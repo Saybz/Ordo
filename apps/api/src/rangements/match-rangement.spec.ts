@@ -66,6 +66,20 @@ describe('matchExistingRangement', () => {
     expect(match?.path).toEqual(['Énergie', 'EDF']);
   });
 
+  it('boosts a path that already contains the year', () => {
+    const match = matchExistingRangement({
+      title: 'Avis 2025',
+      notice: {
+        type: 'Avis',
+        summary: 'Avis d’impôt 2025.',
+        facts: [{ label: 'Émetteur', value: 'DGFiP' }],
+      },
+      folderPaths: impôtsTree,
+    });
+    expect(match?.path).toEqual(['Impôts', '2025']);
+    expect(match?.reason).toMatch(/année|Impôts|Avis/i);
+  });
+
   it('respects blocked dismiss keys for the root folder', () => {
     const match = matchExistingRangement({
       title: 'Avis',
@@ -111,6 +125,48 @@ describe('snapRangementPath', () => {
       createsNew: true,
     });
   });
+
+  it('returns null when the proposed path is blocked', () => {
+    expect(
+      snapRangementPath(['Impôts', '2026'], impôtsTree, {
+        title: 'Avis',
+        notice: { type: 'Avis', summary: 'Impôt 2026.', facts: [] },
+        blocked: new Set([rangementDismissKey('Avis', ['Impôts'])]),
+      }),
+    ).toBeNull();
+  });
+
+  it('returns an exact existing path without creating', () => {
+    const snapped = snapRangementPath(['Énergie', 'EDF'], impôtsTree, {
+      title: 'Facture',
+      notice: {
+        type: 'Facture',
+        summary: 'Électricité.',
+        facts: [{ label: 'Émetteur', value: 'EDF' }],
+      },
+    });
+    expect(snapped).toEqual({
+      path: ['Énergie', 'EDF'],
+      reason: 'Dossier existant « Énergie / EDF »',
+      createsNew: false,
+    });
+  });
+
+  it('allows creating issuer under a parent that already has children', () => {
+    const snapped = snapRangementPath(['Énergie', 'Engie'], impôtsTree, {
+      title: 'Facture Engie',
+      notice: {
+        type: 'Facture',
+        summary: 'Gaz.',
+        facts: [{ label: 'Émetteur', value: 'Engie' }],
+      },
+    });
+    expect(snapped).toEqual({
+      path: ['Énergie', 'Engie'],
+      reason: 'Sous « Énergie » (Engie)',
+      createsNew: true,
+    });
+  });
 });
 
 describe('preferExistingRangement', () => {
@@ -133,6 +189,58 @@ describe('preferExistingRangement', () => {
     );
     expect(preferred.createsNew).toBe(false);
     expect(preferred.path[0]).toBe('Impôts');
+  });
+
+  it('keeps a single new root when nothing solid exists', () => {
+    const preferred = preferExistingRangement(
+      {
+        path: ['Santé'],
+        reason: 'Nouveau dossier « Santé »',
+        createsNew: true,
+      },
+      ['Logement'],
+      {
+        title: 'Ordonnance',
+        notice: { type: 'Ordonnance', summary: 'Prescription.', facts: [] },
+      },
+    );
+    expect(preferred).toEqual({
+      path: ['Santé'],
+      reason: 'Nouveau dossier « Santé »',
+      createsNew: true,
+    });
+  });
+
+  it('keeps a new year under an existing parent', () => {
+    const preferred = preferExistingRangement(
+      {
+        path: ['Impôts', '2026'],
+        reason: 'Sous « Impôts » (2026)',
+        createsNew: true,
+      },
+      impôtsTree,
+      {
+        title: 'Courrier 2026',
+        notice: {
+          type: 'Courrier',
+          summary: 'Lettre diverse 2026.',
+          facts: [],
+        },
+      },
+    );
+    expect(preferred.path).toEqual(['Impôts', '2026']);
+    expect(preferred.createsNew).toBe(true);
+  });
+});
+
+describe('suggestedFamily edge cases', () => {
+  it('maps a facture énergie from type + haystack', () => {
+    expect(
+      suggestedFamily(
+        { type: 'Facture', summary: 'Contrat électricité EDF.', facts: [] },
+        'Facture',
+      ),
+    ).toBe('Énergie');
   });
 });
 
