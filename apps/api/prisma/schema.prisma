@@ -130,8 +130,25 @@ model Demarche {
 
   owner     User               @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   documents DemarcheDocument[]
+  steps     DemarcheStep[]
 
   @@index([ownerId])
+}
+
+/// Étape ordonnée d'une Démarche. La prochaine action = première non faite.
+model DemarcheStep {
+  id         String    @id @default(cuid())
+  demarcheId String
+  label      String
+  /// Rang d'affichage (0 = première).
+  position   Int
+  /// Null = à faire. Posée quand l'utilisateur coche.
+  doneAt     DateTime?
+  createdAt  DateTime  @default(now())
+
+  demarche Demarche @relation(fields: [demarcheId], references: [id], onDelete: Cascade)
+
+  @@index([demarcheId, position])
 }
 
 /// Lien M2M Démarche ↔ Document. `addedAt` fixe l'ordre d'affichage. Cascade des deux côtés.

@@ -23,6 +23,8 @@ type AddToDemarchePickerProps = {
   onClose: () => void;
   /** Navigation vers la Démarche (bandeau). */
   onOpenDemarche: (demarcheId: string) => void;
+  /** Après un ajout réussi (rafraîchir la fiche). */
+  onChanged?: () => void;
 };
 
 const inputClass =
@@ -44,6 +46,7 @@ export function AddToDemarchePicker({
   documentTitle,
   onClose,
   onOpenDemarche,
+  onChanged,
 }: AddToDemarchePickerProps) {
   const toast = useToast();
   const refreshShell = useRefreshShellBadge();
@@ -68,6 +71,7 @@ export function AddToDemarchePicker({
           id: d.id,
           name: d.name,
           dueOn: d.dueOn,
+          nextAction: d.nextAction,
           state: d.state,
           updatedAt: d.updatedAt,
           documentCount: d.documentCount,
@@ -111,6 +115,7 @@ export function AddToDemarchePicker({
         addedIds.push(created.id);
       }
       refreshShell();
+      onChanged?.();
       onClose();
       const first = addedIds[0];
       if (!first) return;

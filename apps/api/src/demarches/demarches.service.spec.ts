@@ -1,4 +1,5 @@
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { demarcheStepLimit } from '@ordo/shared-types';
 import { DemarchesService } from './demarches.service';
 
 const at = new Date('2026-10-16T10:00:00.000Z');
@@ -19,6 +20,35 @@ const docRow = {
   updatedAt: at,
 };
 
+const ownedRow = {
+  id: 'm1',
+  name: 'Impôts',
+  dueOn: null as Date | null,
+  state: 'en_cours' as const,
+  updatedAt: at,
+  steps: [] as {
+    id: string;
+    label: string;
+    position: number;
+    doneAt: Date | null;
+  }[],
+  _count: { documents: 0 },
+};
+
+function detailWithSteps(
+  steps: { id: string; label: string; position: number; doneAt: Date | null }[],
+) {
+  return {
+    id: 'm1',
+    name: 'Impôts',
+    dueOn: null,
+    state: 'en_cours' as const,
+    updatedAt: at,
+    steps,
+    documents: [] as { addedAt: Date; document: typeof docRow }[],
+  };
+}
+
 describe('DemarchesService', () => {
   const prisma = {
     demarche: {
@@ -31,11 +61,22 @@ describe('DemarchesService', () => {
     demarcheDocument: {
       upsert: jest.fn(),
       findUnique: jest.fn(),
+      findMany: jest.fn(),
       delete: jest.fn(),
     },
     document: {
       findFirst: jest.fn(),
     },
+    demarcheStep: {
+      count: jest.fn(),
+      aggregate: jest.fn(),
+      create: jest.fn(),
+      findFirst: jest.fn(),
+      findMany: jest.fn(),
+      update: jest.fn(),
+      delete: jest.fn(),
+    },
+    $transaction: jest.fn(async (ops) => Promise.all(ops)),
   };
   const alertes = {
     listOpenForDocuments: jest.fn().mockResolvedValue([]),
@@ -67,6 +108,7 @@ describe('DemarchesService', () => {
         id: 'm1',
         name: 'Impôts 2026',
         dueOn: '2026-05-31',
+        nextAction: null,
         state: 'en_cours',
         updatedAt: atIso,
         documentCount: 0,
@@ -91,6 +133,7 @@ describe('DemarchesService', () => {
           dueOn: new Date('2026-01-01T00:00:00.000Z'),
           state: 'terminee',
           updatedAt: at,
+          steps: [],
           _count: { documents: 0 },
         },
         {
@@ -99,6 +142,7 @@ describe('DemarchesService', () => {
           dueOn: null,
           state: 'en_cours',
           updatedAt: at,
+          steps: [],
           _count: { documents: 2 },
         },
         {
@@ -107,6 +151,7 @@ describe('DemarchesService', () => {
           dueOn: new Date('2026-12-01T00:00:00.000Z'),
           state: 'en_cours',
           updatedAt: at,
+          steps: [],
           _count: { documents: 1 },
         },
         {
@@ -115,6 +160,7 @@ describe('DemarchesService', () => {
           dueOn: new Date('2026-06-01T00:00:00.000Z'),
           state: 'en_cours',
           updatedAt: at,
+          steps: [],
           _count: { documents: 0 },
         },
         {
@@ -123,6 +169,7 @@ describe('DemarchesService', () => {
           dueOn: null,
           state: 'terminee',
           updatedAt: at,
+          steps: [],
           _count: { documents: 3 },
         },
       ]);
@@ -141,6 +188,7 @@ describe('DemarchesService', () => {
         dueOn: null,
         state: 'en_cours',
         updatedAt: at,
+        steps: [],
         documents: [
           {
             addedAt: new Date('2026-10-01T00:00:00.000Z'),
@@ -197,6 +245,7 @@ describe('DemarchesService', () => {
         dueOn: new Date('2026-05-31T00:00:00.000Z'),
         state: 'en_cours',
         updatedAt: at,
+        steps: [],
         _count: { documents: 1 },
       });
       prisma.demarche.update.mockResolvedValue({
@@ -236,6 +285,7 @@ describe('DemarchesService', () => {
         dueOn: null,
         state: 'terminee',
         updatedAt: at,
+        steps: [],
         _count: { documents: 0 },
       });
       prisma.demarche.update.mockResolvedValue({
@@ -260,6 +310,7 @@ describe('DemarchesService', () => {
         dueOn: null,
         state: 'en_cours',
         updatedAt: at,
+        steps: [],
         _count: { documents: 2 },
       });
       prisma.demarche.delete.mockResolvedValue({});
@@ -282,6 +333,7 @@ describe('DemarchesService', () => {
           dueOn: null,
           state: 'en_cours',
           updatedAt: at,
+          steps: [],
           _count: { documents: 0 },
         })
         .mockResolvedValueOnce({
@@ -290,6 +342,7 @@ describe('DemarchesService', () => {
           dueOn: null,
           state: 'en_cours',
           updatedAt: at,
+          steps: [],
           documents: [
             {
               addedAt: at,
@@ -322,6 +375,7 @@ describe('DemarchesService', () => {
           dueOn: null,
           state: 'en_cours',
           updatedAt: at,
+          steps: [],
           _count: { documents: 1 },
         })
         .mockResolvedValueOnce({
@@ -330,6 +384,7 @@ describe('DemarchesService', () => {
           dueOn: null,
           state: 'en_cours',
           updatedAt: at,
+          steps: [],
           documents: [{ addedAt: at, document: docRow }],
         });
       prisma.document.findFirst.mockResolvedValue({ id: 'd1' });
@@ -348,6 +403,7 @@ describe('DemarchesService', () => {
         dueOn: null,
         state: 'en_cours',
         updatedAt: at,
+        steps: [],
         _count: { documents: 0 },
       });
       prisma.document.findFirst.mockResolvedValue(null);
@@ -368,6 +424,7 @@ describe('DemarchesService', () => {
           dueOn: null,
           state: 'en_cours',
           updatedAt: at,
+          steps: [],
           _count: { documents: 1 },
         })
         .mockResolvedValueOnce({
@@ -376,6 +433,7 @@ describe('DemarchesService', () => {
           dueOn: null,
           state: 'en_cours',
           updatedAt: at,
+          steps: [],
           documents: [],
         });
       prisma.demarcheDocument.findUnique.mockResolvedValue({
@@ -401,6 +459,7 @@ describe('DemarchesService', () => {
         dueOn: null,
         state: 'en_cours',
         updatedAt: at,
+        steps: [],
         _count: { documents: 0 },
       });
       prisma.demarcheDocument.findUnique.mockResolvedValue(null);
@@ -408,6 +467,292 @@ describe('DemarchesService', () => {
       await expect(
         service.removeDocument('u1', 'm1', 'd1'),
       ).rejects.toBeInstanceOf(NotFoundException);
+    });
+  });
+
+  describe('listForDocument', () => {
+    it('returns en_cours Demarches linked to the Document', async () => {
+      prisma.demarcheDocument.findMany.mockResolvedValue([
+        { demarche: { id: 'm1', name: 'Impôts' } },
+        { demarche: { id: 'm2', name: 'CAF' } },
+      ]);
+
+      await expect(service.listForDocument('u1', 'd1')).resolves.toEqual([
+        { id: 'm1', name: 'Impôts' },
+        { id: 'm2', name: 'CAF' },
+      ]);
+    });
+  });
+
+  describe('suggestForDocument', () => {
+    it('suggests open Demarches not already linked', async () => {
+      prisma.demarche.findMany.mockResolvedValue([
+        { id: 'm1', name: 'Impôts 2026' },
+        { id: 'm2', name: 'Recherche emploi' },
+      ]);
+      prisma.demarcheDocument.findMany.mockResolvedValue([
+        { demarche: { id: 'm1', name: 'Impôts 2026' } },
+      ]);
+
+      const suggestions = await service.suggestForDocument(
+        'u1',
+        'd1',
+        { type: 'avis_imposition', summary: 'Avis d’impôt', facts: [] },
+        'avis.pdf',
+      );
+
+      expect(suggestions.every((s) => s.id !== 'm1')).toBe(true);
+      expect(suggestions.length).toBeLessThanOrEqual(2);
+    });
+  });
+
+  describe('addStep', () => {
+    it('appends a trimmed step and returns detail with nextAction', async () => {
+      prisma.demarche.findFirst
+        .mockResolvedValueOnce(ownedRow)
+        .mockResolvedValueOnce(
+          detailWithSteps([
+            { id: 's1', label: 'cv à jour', position: 0, doneAt: null },
+          ]),
+        );
+      prisma.demarcheStep.count.mockResolvedValue(0);
+      prisma.demarcheStep.aggregate.mockResolvedValue({
+        _max: { position: null },
+      });
+      prisma.demarcheStep.create.mockResolvedValue({});
+      prisma.demarche.update.mockResolvedValue({});
+
+      const detail = await service.addStep('u1', 'm1', {
+        label: ' cv à jour ',
+      });
+
+      expect(prisma.demarcheStep.create).toHaveBeenCalledWith({
+        data: { demarcheId: 'm1', label: 'cv à jour', position: 0 },
+      });
+      expect(detail.nextAction).toBe('cv à jour');
+      expect(detail.steps).toHaveLength(1);
+    });
+
+    it('rejects when the step limit is reached', async () => {
+      prisma.demarche.findFirst.mockResolvedValue(ownedRow);
+      prisma.demarcheStep.count.mockResolvedValue(demarcheStepLimit);
+
+      await expect(
+        service.addStep('u1', 'm1', { label: 'Trop' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.demarcheStep.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects an empty label', async () => {
+      prisma.demarche.findFirst.mockResolvedValue(ownedRow);
+
+      await expect(
+        service.addStep('u1', 'm1', { label: '   ' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+  });
+
+  describe('updateStep', () => {
+    it('marks a step done and keeps doneAt when already done', async () => {
+      const doneAt = new Date('2026-10-10T00:00:00.000Z');
+      prisma.demarche.findFirst
+        .mockResolvedValueOnce(ownedRow)
+        .mockResolvedValueOnce(
+          detailWithSteps([{ id: 's1', label: 'cv', position: 0, doneAt }]),
+        );
+      prisma.demarcheStep.findFirst.mockResolvedValue({
+        id: 's1',
+        label: 'cv',
+        position: 0,
+        doneAt,
+      });
+      prisma.demarcheStep.update.mockResolvedValue({});
+      prisma.demarche.update.mockResolvedValue({});
+
+      const detail = await service.updateStep('u1', 'm1', 's1', {
+        done: true,
+      });
+
+      expect(prisma.demarcheStep.update).toHaveBeenCalledWith({
+        where: { id: 's1' },
+        data: { doneAt },
+      });
+      expect(detail.steps[0]?.doneAt).toBe(doneAt.toISOString());
+    });
+
+    it('reopens a done step', async () => {
+      prisma.demarche.findFirst
+        .mockResolvedValueOnce(ownedRow)
+        .mockResolvedValueOnce(
+          detailWithSteps([
+            { id: 's1', label: 'cv', position: 0, doneAt: null },
+          ]),
+        );
+      prisma.demarcheStep.findFirst.mockResolvedValue({
+        id: 's1',
+        label: 'cv',
+        position: 0,
+        doneAt: new Date('2026-10-10T00:00:00.000Z'),
+      });
+      prisma.demarcheStep.update.mockResolvedValue({});
+      prisma.demarche.update.mockResolvedValue({});
+
+      await service.updateStep('u1', 'm1', 's1', { done: false });
+
+      expect(prisma.demarcheStep.update).toHaveBeenCalledWith({
+        where: { id: 's1' },
+        data: { doneAt: null },
+      });
+    });
+
+    it('renames a step', async () => {
+      prisma.demarche.findFirst
+        .mockResolvedValueOnce(ownedRow)
+        .mockResolvedValueOnce(
+          detailWithSteps([
+            { id: 's1', label: 'Nouveau', position: 0, doneAt: null },
+          ]),
+        );
+      prisma.demarcheStep.findFirst.mockResolvedValue({
+        id: 's1',
+        label: 'cv',
+        position: 0,
+        doneAt: null,
+      });
+      prisma.demarcheStep.update.mockResolvedValue({});
+      prisma.demarche.update.mockResolvedValue({});
+
+      await service.updateStep('u1', 'm1', 's1', { label: ' Nouveau ' });
+
+      expect(prisma.demarcheStep.update).toHaveBeenCalledWith({
+        where: { id: 's1' },
+        data: { label: 'Nouveau' },
+      });
+    });
+
+    it('returns detail unchanged when the patch is empty', async () => {
+      prisma.demarche.findFirst
+        .mockResolvedValueOnce(ownedRow)
+        .mockResolvedValueOnce(
+          detailWithSteps([
+            { id: 's1', label: 'cv', position: 0, doneAt: null },
+          ]),
+        );
+      prisma.demarcheStep.findFirst.mockResolvedValue({
+        id: 's1',
+        label: 'cv',
+        position: 0,
+        doneAt: null,
+      });
+
+      const detail = await service.updateStep('u1', 'm1', 's1', {});
+      expect(detail.steps[0]?.label).toBe('cv');
+      expect(prisma.demarcheStep.update).not.toHaveBeenCalled();
+    });
+
+    it('returns 404 when the step is missing', async () => {
+      prisma.demarche.findFirst.mockResolvedValue(ownedRow);
+      prisma.demarcheStep.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.updateStep('u1', 'm1', 'gone', { done: true }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+  });
+
+  describe('removeStep', () => {
+    it('deletes a step and reindexes positions', async () => {
+      prisma.demarche.findFirst
+        .mockResolvedValueOnce(ownedRow)
+        .mockResolvedValueOnce(
+          detailWithSteps([
+            { id: 's2', label: 'offres', position: 0, doneAt: null },
+          ]),
+        );
+      prisma.demarcheStep.findFirst.mockResolvedValue({
+        id: 's1',
+        label: 'cv',
+        position: 0,
+        doneAt: null,
+      });
+      prisma.demarcheStep.delete.mockResolvedValue({});
+      prisma.demarcheStep.findMany.mockResolvedValue([{ id: 's2' }]);
+      prisma.demarcheStep.update.mockResolvedValue({});
+      prisma.demarche.update.mockResolvedValue({});
+
+      const detail = await service.removeStep('u1', 'm1', 's1');
+
+      expect(prisma.demarcheStep.delete).toHaveBeenCalledWith({
+        where: { id: 's1' },
+      });
+      expect(prisma.demarcheStep.update).toHaveBeenCalledWith({
+        where: { id: 's2' },
+        data: { position: 0 },
+      });
+      expect(detail.steps.map((s) => s.id)).toEqual(['s2']);
+    });
+  });
+
+  describe('reorderSteps', () => {
+    it('rewrites positions from stepIds', async () => {
+      prisma.demarche.findFirst
+        .mockResolvedValueOnce(ownedRow)
+        .mockResolvedValueOnce(
+          detailWithSteps([
+            { id: 's2', label: 'b', position: 0, doneAt: null },
+            { id: 's1', label: 'a', position: 1, doneAt: null },
+          ]),
+        );
+      prisma.demarcheStep.findMany.mockResolvedValue([
+        { id: 's1' },
+        { id: 's2' },
+      ]);
+      prisma.demarcheStep.update.mockResolvedValue({});
+      prisma.demarche.update.mockResolvedValue({});
+
+      await service.reorderSteps('u1', 'm1', { stepIds: ['s2', 's1'] });
+
+      expect(prisma.$transaction).toHaveBeenCalled();
+      expect(prisma.demarcheStep.update).toHaveBeenCalledWith({
+        where: { id: 's2' },
+        data: { position: 0 },
+      });
+      expect(prisma.demarcheStep.update).toHaveBeenCalledWith({
+        where: { id: 's1' },
+        data: { position: 1 },
+      });
+    });
+
+    it('rejects a partial or duplicate stepIds list', async () => {
+      prisma.demarche.findFirst.mockResolvedValue(ownedRow);
+      prisma.demarcheStep.findMany.mockResolvedValue([
+        { id: 's1' },
+        { id: 's2' },
+      ]);
+
+      await expect(
+        service.reorderSteps('u1', 'm1', { stepIds: ['s1'] }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      await expect(
+        service.reorderSteps('u1', 'm1', { stepIds: ['s1', 's1'] }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+  });
+
+  describe('update empty patch', () => {
+    it('returns the summary without writing when nothing changes', async () => {
+      prisma.demarche.findFirst.mockResolvedValue({
+        ...ownedRow,
+        steps: [{ id: 's1', label: 'cv', position: 0, doneAt: null }],
+        _count: { documents: 1 },
+      });
+
+      await expect(service.update('u1', 'm1', {})).resolves.toMatchObject({
+        id: 'm1',
+        nextAction: 'cv',
+        documentCount: 1,
+      });
+      expect(prisma.demarche.update).not.toHaveBeenCalled();
     });
   });
 });

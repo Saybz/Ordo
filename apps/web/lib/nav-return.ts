@@ -98,6 +98,12 @@ export function returnPathFor(pathname: string): string | null {
   return parseReturnTo(path)?.href ?? null;
 }
 
+/** Retour déjà dans la bibliothèque : pas de préfixe « ← … · » sur la fiche. */
+export function isLibraryReturnPath(href: string): boolean {
+  const path = pathnameOf(href);
+  return path === '/documents' || /^\/folders\/[^/]+$/.test(path);
+}
+
 /** Ajoute `?from=` si le retour est sûr. Ne remplace pas un `from` déjà présent. */
 export function withReturnTo(
   href: string,

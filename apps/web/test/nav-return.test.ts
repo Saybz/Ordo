@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  isLibraryReturnPath,
   parseReturnTo,
   returnPathFor,
   sanitizeReturnTo,
@@ -43,6 +44,15 @@ describe('returnPathFor', () => {
   it('skips the document fiche itself', () => {
     assert.equal(returnPathFor('/documents/d1'), null);
     assert.equal(returnPathFor('/demarches/d1'), '/demarches/d1');
+  });
+});
+
+describe('isLibraryReturnPath', () => {
+  it('recognizes Mes documents and folders', () => {
+    assert.equal(isLibraryReturnPath('/documents'), true);
+    assert.equal(isLibraryReturnPath('/folders/f1'), true);
+    assert.equal(isLibraryReturnPath('/demarches/d1'), false);
+    assert.equal(isLibraryReturnPath('/'), false);
   });
 });
 

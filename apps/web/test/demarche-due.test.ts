@@ -74,7 +74,7 @@ describe('demarcheDuePageLabel', () => {
 
 describe('demarcheDueListLabel', () => {
   it('keeps list deadlines short', () => {
-    assert.equal(demarcheDueListLabel('2026-10-13', noon), 'Dépassée · 3 j');
+    assert.equal(demarcheDueListLabel('2026-10-13', noon), 'Retard · 3 j');
     assert.equal(demarcheDueListLabel('2026-10-16', noon), 'Aujourd’hui');
     assert.equal(demarcheDueListLabel('2026-10-17', noon), 'Demain');
     assert.equal(demarcheDueListLabel('2026-11-10', noon), 'Dans 25 j');

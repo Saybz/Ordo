@@ -547,24 +547,21 @@ function LibraryDocumentTileDnd({
   return <LibraryTile {...rest} variant="document" drag={drag} />;
 }
 
-type DocumentsTableProps = {
-  documents: DocumentSummary[];
+type DocumentsTableProps<TDoc extends DocumentSummary = DocumentSummary> = {
+  documents: TDoc[];
   folders?: FolderSummary[];
   emptyMessage: string;
   emptyAction?:
     { label: string; href: string } | { label: string; onClick: () => void };
   /** Colonne ⋮ des lignes Document. `helpers.startRename` pour le menu Renommer. */
-  renderDocumentActions?: (
-    doc: DocumentSummary,
-    helpers: RowRenameHelpers,
-  ) => ReactNode;
+  renderDocumentActions?: (doc: TDoc, helpers: RowRenameHelpers) => ReactNode;
   /** Colonne ⋮ des lignes Folder. */
   renderFolderActions?: (
     folder: FolderSummary,
     helpers: RowRenameHelpers,
   ) => ReactNode;
-  documentSubtitle?: (doc: DocumentSummary) => string;
-  renderDocumentDetails?: (doc: DocumentSummary) => ReactNode;
+  documentSubtitle?: (doc: TDoc) => string;
+  renderDocumentDetails?: (doc: TDoc) => ReactNode;
   /** Après un rename réussi (recharger la liste). */
   onRenamed?: () => void | Promise<void>;
   /** Désactive l’édition inline (ex. résultats de recherche). */
@@ -573,7 +570,7 @@ type DocumentsTableProps = {
   layout?: LibraryLayout;
 };
 
-export function DocumentsTable({
+export function DocumentsTable<TDoc extends DocumentSummary = DocumentSummary>({
   documents,
   folders = [],
   emptyMessage,
@@ -585,7 +582,7 @@ export function DocumentsTable({
   onRenamed,
   allowRename = true,
   layout = 'list',
-}: DocumentsTableProps) {
+}: DocumentsTableProps<TDoc>) {
   const pathname = usePathname();
   const returnTo = returnPathFor(pathname);
   const documentHref = (id: string) =>

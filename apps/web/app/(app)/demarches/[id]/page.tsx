@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
-import { useCallback, useState } from 'react';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import {
   Calendar,
   CheckCircle2,
@@ -25,6 +25,7 @@ import {
   DueOnDemarcheDialog,
   RenameDemarcheDialog,
 } from '@/components/demarches/demarche-dialogs';
+import { DemarcheSteps } from '@/components/demarches/demarche-steps';
 import { DocumentsTable } from '@/components/documents/documents-table';
 import { FindingCard } from '@/components/findings/finding-card';
 import {
@@ -37,10 +38,13 @@ import { RowMenu } from '@/components/ui/row-menu';
 import { dismissAlerte } from '@/lib/api/alertes';
 import { listComparisonProposals } from '@/lib/api/comparisons';
 import {
+  addDemarcheStep,
   deleteDemarche,
   getDemarche,
   removeDemarcheDocument,
+  removeDemarcheStep,
   updateDemarche,
+  updateDemarcheStep,
 } from '@/lib/api/demarches';
 import { listFolders } from '@/lib/api/folders';
 import {
@@ -56,13 +60,31 @@ import { warnHaptic } from '@/lib/haptic';
 
 const menuIconClass = 'h-4 w-4 shrink-0';
 
+function formatAddedAt(iso: string): string {
+  return new Date(iso).toLocaleDateString('fr-FR', {
+    day: 'numeric',
+    month: 'short',
+  });
+}
+
 const btnSecondary =
   'inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 py-2 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] disabled:cursor-not-allowed disabled:opacity-60';
 
 export default function DemarchePage() {
+  return (
+    <Suspense fallback={<DemarcheDetailSkeleton />}>
+      <DemarchePageContent />
+    </Suspense>
+  );
+}
+
+function DemarchePageContent() {
   const { user } = useAuth();
   const params = useParams<{ id: string }>();
+  const searchParams = useSearchParams();
+  const router = useRouter();
   const id = params.id;
+  const openAddFromQuery = searchParams.get('ajouter') === '1';
 
   const [detail, setDetail] = useState<DemarcheDetail | null>(null);
   const [folders, setFolders] = useState<FolderSummary[]>([]);
@@ -117,6 +139,10 @@ export default function DemarchePage() {
           detail={detail}
           folders={folders}
           onDetailChange={setDetail}
+          openAddFromQuery={openAddFromQuery}
+          onAddQueryConsumed={() => {
+            router.replace(`/demarches/${id}`, { scroll: false });
+          }}
         />
       )}
     </>
@@ -128,10 +154,14 @@ function DemarcheBody({
   detail,
   folders,
   onDetailChange,
+  openAddFromQuery,
+  onAddQueryConsumed,
 }: {
   detail: DemarcheDetail;
   folders: FolderSummary[];
   onDetailChange: (detail: DemarcheDetail) => void;
+  openAddFromQuery: boolean;
+  onAddQueryConsumed: () => void;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -142,9 +172,24 @@ function DemarcheBody({
     null,
   );
   const [addDocsOpen, setAddDocsOpen] = useState(false);
+  const [stepsPending, setStepsPending] = useState(false);
+  const [stepsError, setStepsError] = useState<string | null>(null);
   const [compareProposals, setCompareProposals] = useState<
     ComparisonProposal[]
   >([]);
+
+  useEffect(() => {
+    if (!openAddFromQuery) return;
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (cancelled) return;
+      setAddDocsOpen(true);
+      onAddQueryConsumed();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [openAddFromQuery, onAddQueryConsumed]);
 
   const loadCompareProposals = useCallback(async () => {
     try {
@@ -234,6 +279,12 @@ function DemarcheBody({
             {pageLabel ? `Date limite ${pageLabel}` : 'Sans date limite'}
             {detail.state === 'terminee' ? ' · Terminée' : null}
           </p>
+          {detail.nextAction ? (
+            <p className="mt-2 text-sm text-[var(--text-primary)]">
+              <span className="text-[var(--text-tertiary)]">Ensuite · </span>
+              {detail.nextAction}
+            </p>
+          ) : null}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -295,93 +346,149 @@ function DemarcheBody({
         </p>
       ) : null}
 
-      {detail.alertes.length > 0 ? (
-        <section className="mb-8">
-          <h2 className="mb-3 text-sm font-medium tracking-wide text-[var(--text-tertiary)] uppercase">
-            À votre attention
-          </h2>
-          <ul className="ordo-list-stagger flex max-w-2xl flex-col gap-3">
-            {detail.alertes.map((alerte) => (
-              <li key={alerte.id}>
-                <FindingCard
-                  alerte={alerte}
-                  documentTitle={titles[alerte.documentId]}
-                  onDismiss={onDismiss}
-                />
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
+      {/* Mobile : étapes d’abord. lg+ : documents à gauche, étapes collées à droite. */}
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <aside className="min-w-0 lg:sticky lg:top-16 lg:order-2 lg:self-start">
+          <DemarcheSteps
+            steps={detail.steps}
+            pending={stepsPending}
+            error={stepsError}
+            onAdd={async (label) => {
+              setStepsPending(true);
+              setStepsError(null);
+              try {
+                onDetailChange(await addDemarcheStep(detail.id, { label }));
+                refreshShell();
+              } catch (err) {
+                setStepsError(err instanceof Error ? err.message : 'Erreur');
+                throw err;
+              } finally {
+                setStepsPending(false);
+              }
+            }}
+            onToggle={async (stepId, done) => {
+              setStepsPending(true);
+              setStepsError(null);
+              try {
+                onDetailChange(
+                  await updateDemarcheStep(detail.id, stepId, { done }),
+                );
+                refreshShell();
+              } catch (err) {
+                setStepsError(err instanceof Error ? err.message : 'Erreur');
+              } finally {
+                setStepsPending(false);
+              }
+            }}
+            onRemove={async (stepId) => {
+              setStepsPending(true);
+              setStepsError(null);
+              try {
+                onDetailChange(await removeDemarcheStep(detail.id, stepId));
+                refreshShell();
+              } catch (err) {
+                setStepsError(err instanceof Error ? err.message : 'Erreur');
+              } finally {
+                setStepsPending(false);
+              }
+            }}
+          />
+        </aside>
 
-      {compareProposals.length > 0 ? (
-        <section className="mb-8 max-w-2xl">
-          <h2 className="mb-3 text-sm font-medium tracking-wide text-[var(--text-tertiary)] uppercase">
-            À comparer
-          </h2>
-          <ul className="ordo-list-stagger flex flex-col gap-3">
-            {compareProposals.map((proposal) => (
-              <li key={`${proposal.documentA.id}:${proposal.documentB.id}`}>
-                <ComparisonProposalCard
-                  proposal={proposal}
-                  onDismissed={() => {
-                    setCompareProposals((prev) =>
-                      prev.filter(
-                        (p) => p.documentA.id !== proposal.documentA.id,
-                      ),
-                    );
-                  }}
-                />
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
+        <div className="flex min-w-0 flex-col gap-8 lg:order-1">
+          {detail.alertes.length > 0 ? (
+            <section>
+              <h2 className="mb-3 text-sm font-medium tracking-wide text-[var(--text-tertiary)] uppercase">
+                À votre attention
+              </h2>
+              <ul className="ordo-list-stagger flex flex-col gap-3">
+                {detail.alertes.map((alerte) => (
+                  <li key={alerte.id}>
+                    <FindingCard
+                      alerte={alerte}
+                      documentTitle={titles[alerte.documentId]}
+                      onDismiss={onDismiss}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
 
-      <section>
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-medium tracking-wide text-[var(--text-tertiary)] uppercase">
-            Documents
-          </h2>
-          <button
-            type="button"
-            className={btnSecondary}
-            onClick={() => setAddDocsOpen(true)}
-          >
-            <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-            Ajouter des documents
-          </button>
-        </div>
-        <DocumentsTable
-          documents={detail.documents}
-          emptyMessage="Aucun document dans cette démarche."
-          documentSubtitle={(doc) =>
-            documentLocationLabel(folders, doc.folderId)
-          }
-          onRenamed={async () => {
-            onDetailChange(await getDemarche(detail.id));
-          }}
-          renderDocumentActions={(doc, { startRename, ellipsis }) => (
-            <RowMenu
-              label={`Actions pour ${doc.title}`}
-              ellipsis={ellipsis}
-              items={[
-                {
-                  label: 'Renommer',
-                  icon: <Pencil className={menuIconClass} aria-hidden />,
-                  onSelect: startRename,
-                },
-                {
-                  label: 'Retirer de la démarche',
-                  icon: <Trash2 className={menuIconClass} aria-hidden />,
-                  onSelect: () => void removeDocument(doc.id),
-                  tone: 'danger',
-                },
-              ]}
+          {compareProposals.length > 0 ? (
+            <section>
+              <h2 className="mb-3 text-sm font-medium tracking-wide text-[var(--text-tertiary)] uppercase">
+                À comparer
+              </h2>
+              <ul className="ordo-list-stagger flex flex-col gap-3">
+                {compareProposals.map((proposal) => (
+                  <li key={`${proposal.documentA.id}:${proposal.documentB.id}`}>
+                    <ComparisonProposalCard
+                      proposal={proposal}
+                      onDismissed={() => {
+                        setCompareProposals((prev) =>
+                          prev.filter(
+                            (p) => p.documentA.id !== proposal.documentA.id,
+                          ),
+                        );
+                      }}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          <section>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-medium tracking-wide text-[var(--text-tertiary)] uppercase">
+                Documents
+              </h2>
+              <button
+                type="button"
+                className={btnSecondary}
+                onClick={() => setAddDocsOpen(true)}
+              >
+                <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+                Ajouter des documents
+              </button>
+            </div>
+            <DocumentsTable
+              documents={detail.documents}
+              emptyMessage="Aucun document dans cette démarche."
+              documentSubtitle={(doc) => {
+                const location = documentLocationLabel(folders, doc.folderId);
+                const added = formatAddedAt(doc.addedAt);
+                if (location && added) return `${location} · Ajouté ${added}`;
+                if (added) return `Ajouté ${added}`;
+                return location;
+              }}
+              onRenamed={async () => {
+                onDetailChange(await getDemarche(detail.id));
+              }}
+              renderDocumentActions={(doc, { startRename, ellipsis }) => (
+                <RowMenu
+                  label={`Actions pour ${doc.title}`}
+                  ellipsis={ellipsis}
+                  items={[
+                    {
+                      label: 'Renommer',
+                      icon: <Pencil className={menuIconClass} aria-hidden />,
+                      onSelect: startRename,
+                    },
+                    {
+                      label: 'Retirer de la démarche',
+                      icon: <Trash2 className={menuIconClass} aria-hidden />,
+                      onSelect: () => void removeDocument(doc.id),
+                      tone: 'danger',
+                    },
+                  ]}
+                />
+              )}
             />
-          )}
-        />
-      </section>
+          </section>
+        </div>
+      </div>
 
       <AddDocumentsToDemarchePicker
         open={addDocsOpen}

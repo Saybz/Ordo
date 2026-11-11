@@ -68,6 +68,10 @@ _Avoid_: Recherche, Demander à Ordo, page Outils
 Objectif nommé que l'utilisateur mène (« Déclarer les impôts 2026 »). Elle rassemble des Documents sans les déplacer ; un Document peut être dans plusieurs. Elle peut avoir une date limite, posée par l'utilisateur. Elle est en cours ou terminée ; seul l'utilisateur la termine ou la rouvre. Elle montre les Alertes ouvertes de ses Documents sans en posséder. La supprimer ne touche aucun Document.
 _Avoid_: Folder, dossier, Emplacement, tâche, projet
 
+**Étape** (d'une Démarche):
+Geste court dans la file d'une Démarche (libellé + fait / à faire). Au plus sept par Démarche. La **prochaine action** affichée (accueil, liste) est la première Étape non cochée — elle n'est pas un champ à part. Ordo ne les invente pas.
+_Avoid_: todo, checklist libre, sous-tâche, date par étape
+
 **Alerte**:
 Signal lié à un Document et à une page, posé à la lecture ou à la main. Priorité `urgente` quand la page donne une date limite ou une somme encore due, `a_noter` quand elle demande un geste précis sans montant ni date. Une clause générale n'est pas une Alerte. Tant qu'elle est ouverte, le Document apparaît dans « À vérifier ». L'accueil montre d'abord les urgentes, de la date limite la plus proche à la plus lointaine. Elle se ferme par dismiss manuel. Une nouvelle lecture du Document remplace ses Alertes ouvertes quand le modèle a répondu clairement. Elle ne dit pas qu'une clause est illégale.
 _Avoid_: notification générique, warning UI sans source, score de priorité

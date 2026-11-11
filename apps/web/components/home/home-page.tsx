@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useCallback, useState, type ReactNode } from 'react';
 import {
   Clock,
+  Flag,
   FolderInput,
   GitCompareArrows,
   TriangleAlert,
@@ -12,6 +13,7 @@ import {
 import type {
   AlerteSummary,
   ComparisonProposal,
+  DemarcheSummary,
   DocumentARanger,
   DocumentSummary,
 } from '@ordo/shared-types';
@@ -28,7 +30,9 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { HomeSkeleton, SkeletonBone } from '@/components/ui/skeleton';
 import { dismissAlerte, listOpenAlertes } from '@/lib/api/alertes';
 import { listComparisonProposals } from '@/lib/api/comparisons';
+import { listDemarches } from '@/lib/api/demarches';
 import { listARanger, listDocuments } from '@/lib/api/documents';
+import { demarcheDueListLabel, demarcheDueUrgency } from '@/lib/demarche-due';
 import { withReturnTo } from '@/lib/nav-return';
 import { usePollWhile } from '@/lib/use-poll-while';
 import { useWhen } from '@/lib/use-when';
@@ -36,6 +40,7 @@ import { useWhen } from '@/lib/use-when';
 const RECENTS_HOME = 3;
 const ALERTES_HOME = 3;
 const COMPARE_HOME = 2;
+const SUIVRE_HOME = 3;
 
 /** Icône + titre + « Voir tout » sur une seule ligne (même axe vertical). */
 function SectionHeading({
@@ -77,6 +82,7 @@ export function HomePage() {
   const [compareProposals, setCompareProposals] = useState<
     ComparisonProposal[]
   >([]);
+  const [aSuivre, setASuivre] = useState<DemarcheSummary[]>([]);
   const [titles, setTitles] = useState<Record<string, string>>({});
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [error, setError] = useState<string | null>(null);
@@ -85,15 +91,17 @@ export function HomePage() {
     setState('loading');
     setError(null);
     try {
-      const [open, docs, proposed, comparisons] = await Promise.all([
+      const [open, docs, proposed, comparisons, demarches] = await Promise.all([
         listOpenAlertes(),
         listDocuments(),
         listARanger(),
         listComparisonProposals(),
+        listDemarches(),
       ]);
       setAlertes(sortAlertes(open));
       setARanger(proposed);
       setCompareProposals(comparisons.proposals.slice(0, COMPARE_HOME));
+      setASuivre(pickASuivre(demarches));
       setRecents(docs.slice(0, RECENTS_HOME));
       const map: Record<string, string> = {};
       for (const d of docs) map[d.id] = d.title;
@@ -107,15 +115,17 @@ export function HomePage() {
 
   const refreshQuiet = useCallback(async () => {
     try {
-      const [docs, open, proposed, comparisons] = await Promise.all([
+      const [docs, open, proposed, comparisons, demarches] = await Promise.all([
         listDocuments(),
         listOpenAlertes(),
         listARanger(),
         listComparisonProposals(),
+        listDemarches(),
       ]);
       setAlertes(sortAlertes(open));
       setARanger(proposed);
       setCompareProposals(comparisons.proposals.slice(0, COMPARE_HOME));
+      setASuivre(pickASuivre(demarches));
       setRecents(docs.slice(0, RECENTS_HOME));
       const map: Record<string, string> = {};
       for (const d of docs) map[d.id] = d.title;
@@ -252,6 +262,52 @@ export function HomePage() {
               </section>
             ) : null}
 
+            {aSuivre.length > 0 ? (
+              <section className="min-w-0">
+                <div className="mb-4">
+                  <SectionHeading icon={Flag} href="/demarches">
+                    À suivre
+                  </SectionHeading>
+                </div>
+                <ul className="ordo-list-stagger divide-y divide-[var(--border-default)] overflow-hidden rounded-2xl border border-[var(--border-default)]">
+                  {aSuivre.map((demarche) => {
+                    const urgency = demarcheDueUrgency(demarche.dueOn);
+                    const dueLabel = demarcheDueListLabel(demarche.dueOn);
+                    return (
+                      <li key={demarche.id}>
+                        <Link
+                          href={withReturnTo(`/demarches/${demarche.id}`, '/')}
+                          className="flex items-baseline justify-between gap-3 px-4 py-2.5 text-sm hover:bg-[var(--background-subtle)]"
+                        >
+                          <span className="min-w-0">
+                            <span className="block truncate font-medium text-[var(--text-primary)]">
+                              {demarche.name}
+                            </span>
+                            {demarche.nextAction ? (
+                              <span className="mt-0.5 block truncate text-xs text-[var(--text-secondary)]">
+                                Ensuite · {demarche.nextAction}
+                              </span>
+                            ) : null}
+                          </span>
+                          <span
+                            className={`max-w-[40%] shrink-0 truncate text-right text-xs ${
+                              urgency === 'overdue'
+                                ? 'font-medium text-[var(--status-error)]'
+                                : urgency === 'soon'
+                                  ? 'font-medium text-[var(--status-warning-accent)]'
+                                  : 'text-[var(--text-tertiary)]'
+                            }`}
+                          >
+                            {dueLabel}
+                          </span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ) : null}
+
             {compareProposals.length > 0 ? (
               <section className="min-w-0">
                 <div className="mb-4">
@@ -319,6 +375,22 @@ function sortAlertes(items: AlerteSummary[]): AlerteSummary[] {
     if (a.priority === b.priority) return 0;
     return a.priority === 'urgente' ? -1 : 1;
   });
+}
+
+/** En cours avec échéance overdue/soon, retard d’abord, 3 max. */
+function pickASuivre(items: DemarcheSummary[]): DemarcheSummary[] {
+  return items
+    .filter(
+      (d) => d.state === 'en_cours' && demarcheDueUrgency(d.dueOn) != null,
+    )
+    .sort((a, b) => {
+      const ua = demarcheDueUrgency(a.dueOn);
+      const ub = demarcheDueUrgency(b.dueOn);
+      if (ua === 'overdue' && ub !== 'overdue') return -1;
+      if (ub === 'overdue' && ua !== 'overdue') return 1;
+      return (a.dueOn ?? '').localeCompare(b.dueOn ?? '');
+    })
+    .slice(0, SUIVRE_HOME);
 }
 
 function situationLine(alertes: AlerteSummary[], aRangerCount: number): string {

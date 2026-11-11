@@ -42,10 +42,6 @@ function DemarchesPageFallback() {
             <h1 className="hidden text-2xl font-semibold tracking-tight text-[var(--text-primary)] md:block md:text-3xl">
               Démarches
             </h1>
-            <p className="mt-1 max-w-xl text-sm text-[var(--text-secondary)] md:mt-1.5">
-              Objectifs que vous menez. Elles rassemblent des documents sans les
-              déplacer.
-            </p>
           </div>
         </div>
       </header>
@@ -102,20 +98,32 @@ function DemarchesContent() {
     [enCours],
   );
 
-  const { overdue, rest } = useMemo(() => {
+  const { overdue, soon, later } = useMemo(() => {
     if (category !== 'en_cours') {
-      return { overdue: [] as DemarcheSummary[], rest: terminees };
+      return {
+        overdue: [] as DemarcheSummary[],
+        soon: [] as DemarcheSummary[],
+        later: terminees,
+      };
     }
     const late: DemarcheSummary[] = [];
+    const upcoming: DemarcheSummary[] = [];
     const other: DemarcheSummary[] = [];
     for (const d of enCours) {
-      if (demarcheDueUrgency(d.dueOn) === 'overdue') late.push(d);
+      const urgency = demarcheDueUrgency(d.dueOn);
+      if (urgency === 'overdue') late.push(d);
+      else if (urgency === 'soon') upcoming.push(d);
       else other.push(d);
     }
-    return { overdue: late, rest: other };
+    return { overdue: late, soon: upcoming, later: other };
   }, [category, enCours, terminees]);
 
-  const visibleCount = overdue.length + rest.length;
+  const visibleCount = overdue.length + soon.length + later.length;
+  const sectionCount =
+    (overdue.length > 0 ? 1 : 0) +
+    (soon.length > 0 ? 1 : 0) +
+    (later.length > 0 ? 1 : 0);
+  const showSectionTitles = category === 'en_cours' && sectionCount > 1;
 
   useRegisterPageRefresh(() => {
     void refreshQuiet();
@@ -142,10 +150,6 @@ function DemarchesContent() {
             <h1 className="hidden text-2xl font-semibold tracking-tight text-[var(--text-primary)] md:block md:text-3xl">
               Démarches
             </h1>
-            <p className="mt-1 max-w-xl text-sm text-[var(--text-secondary)] md:mt-1.5">
-              Objectifs que vous menez. Elles rassemblent des documents sans les
-              déplacer.
-            </p>
           </div>
           <button
             type="button"
@@ -209,24 +213,32 @@ function DemarchesContent() {
             <div className="flex flex-col gap-4">
               {overdue.length > 0 ? (
                 <DemarcheListSection
-                  title="En retard"
+                  title={showSectionTitles ? 'En retard' : undefined}
                   items={overdue}
                   onItemChanged={onItemChanged}
                   showHeaders
                 />
               ) : null}
-              {rest.length > 0 ? (
+              {soon.length > 0 ? (
+                <DemarcheListSection
+                  title={showSectionTitles ? 'Bientôt' : undefined}
+                  items={soon}
+                  onItemChanged={onItemChanged}
+                  showHeaders={overdue.length === 0}
+                />
+              ) : null}
+              {later.length > 0 ? (
                 <DemarcheListSection
                   title={
-                    overdue.length > 0
+                    showSectionTitles
                       ? category === 'en_cours'
-                        ? 'Autres en cours'
+                        ? 'Plus tard'
                         : undefined
                       : undefined
                   }
-                  items={rest}
+                  items={later}
                   onItemChanged={onItemChanged}
-                  showHeaders={overdue.length === 0}
+                  showHeaders={overdue.length === 0 && soon.length === 0}
                 />
               ) : null}
             </div>

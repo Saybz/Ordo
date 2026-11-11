@@ -45,6 +45,10 @@ describe('DocumentsService', () => {
     eligibleIds: jest.fn().mockResolvedValue([]),
     catchUp: jest.fn().mockResolvedValue(0),
   };
+  const demarches = {
+    listForDocument: jest.fn().mockResolvedValue([]),
+    suggestForDocument: jest.fn().mockResolvedValue([]),
+  };
 
   const service = new DocumentsService(
     prisma as never,
@@ -53,6 +57,7 @@ describe('DocumentsService', () => {
     notices as never,
     readingNotices as never,
     rangements as never,
+    demarches as never,
   );
 
   function lastCreatedData(): Record<string, unknown> {
@@ -272,6 +277,8 @@ describe('DocumentsService', () => {
       summary: null,
       facts: [{ label: 'Émetteur', value: 'EDF', page: 1 }],
     });
+    expect(result.demarches).toEqual([]);
+    expect(result.demarcheSuggestions).toEqual([]);
     expect(result).not.toHaveProperty('storageKey');
   });
 

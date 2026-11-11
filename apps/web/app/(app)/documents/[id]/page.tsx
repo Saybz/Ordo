@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { Suspense, useCallback, useRef, useState, type ReactNode } from 'react';
-import { NavBackLink } from '@/components/shell/nav-back-link';
+import { DocumentBreadcrumb } from '@/components/documents/document-breadcrumb';
 import {
   Download,
   Flag,
@@ -29,6 +29,7 @@ import {
   DocumentLocationDialog,
   DocumentRowActions,
 } from '@/components/documents/document-row-actions';
+import { DemarcheBand } from '@/components/documents/demarche-band';
 import { RangementBand } from '@/components/documents/rangement-band';
 import { DocumentNoticeBand } from '@/components/documents/document-notice-band';
 import { DocumentPreview } from '@/components/documents/document-preview';
@@ -53,6 +54,10 @@ import {
   rereadDocument,
   updateDocument,
 } from '@/lib/api/documents';
+import {
+  addDemarcheDocument,
+  removeDemarcheDocument,
+} from '@/lib/api/demarches';
 import { listFolders } from '@/lib/api/folders';
 import { buildFolderAncestors } from '@/lib/folders-tree';
 import { tapHaptic } from '@/lib/haptic';
@@ -62,7 +67,6 @@ import { useWhen } from '@/lib/use-when';
 import {
   DocumentDetailSkeleton,
   DocumentSheetSkeleton,
-  SkeletonBone,
 } from '@/components/ui/skeleton';
 
 function DeskButton({
@@ -117,6 +121,12 @@ export default function DocumentDetailPage() {
   const [demarcheOpen, setDemarcheOpen] = useState(false);
   const [rangementPending, setRangementPending] = useState(false);
   const [rangementError, setRangementError] = useState<string | null>(null);
+  const [demarchePendingId, setDemarchePendingId] = useState<string | null>(
+    null,
+  );
+  const [demarcheBandError, setDemarcheBandError] = useState<string | null>(
+    null,
+  );
   const [moving, setMoving] = useState(false);
   const [folders, setFolders] = useState<FolderSummary[]>([]);
   const [redescribePending, setRedescribePending] = useState(false);
@@ -268,7 +278,14 @@ export default function DocumentDetailPage() {
     setFavoriError(null);
     try {
       const updated = await updateDocument(id, { favori: !doc.favori });
-      setDoc({ ...updated, notice: doc.notice, rangement: doc.rangement });
+      setDoc({
+        ...doc,
+        ...updated,
+        notice: doc.notice,
+        rangement: doc.rangement,
+        demarches: doc.demarches,
+        demarcheSuggestions: doc.demarcheSuggestions,
+      });
     } catch (err) {
       setFavoriError(
         err instanceof Error ? err.message : 'Impossible de modifier le favori',
@@ -312,7 +329,14 @@ export default function DocumentDetailPage() {
     setRereadError(null);
     try {
       const updated = await rereadDocument(id);
-      setDoc({ ...updated, notice: null, rangement: null });
+      setDoc({
+        ...doc,
+        ...updated,
+        notice: null,
+        rangement: null,
+        demarches: doc.demarches,
+        demarcheSuggestions: [],
+      });
     } catch (err) {
       setRereadError(
         err instanceof Error
@@ -423,35 +447,11 @@ export default function DocumentDetailPage() {
                   </Link>
                 }
               >
-                <NavBackLink
-                  fallbackHref="/documents"
-                  fallbackLabel="Documents"
+                <DocumentBreadcrumb
+                  folderId={doc.folderId}
+                  folderTrail={folderTrail}
                 />
               </Suspense>
-              {doc.folderId ? (
-                folderTrail.length > 0 ? (
-                  folderTrail.map((folder) => (
-                    <span key={folder.id}>
-                      {' '}
-                      /{' '}
-                      <Link
-                        href={`/folders/${folder.id}`}
-                        className="hover:text-[var(--text-brand)]"
-                      >
-                        {folder.name}
-                      </Link>
-                    </span>
-                  ))
-                ) : (
-                  <span
-                    className="ml-1.5 inline-flex items-center gap-1.5"
-                    aria-hidden
-                  >
-                    <span>/</span>
-                    <SkeletonBone className="h-3.5 w-20 rounded" />
-                  </span>
-                )
-              ) : null}
             </nav>
             <div className="mt-1 flex items-start gap-2 md:gap-3">
               <div className="min-w-0 flex-1 overflow-hidden">
@@ -570,7 +570,7 @@ export default function DocumentDetailPage() {
               </Link>
             }
           >
-            <NavBackLink fallbackHref="/documents" fallbackLabel="Documents" />
+            <DocumentBreadcrumb folderId={null} folderTrail={[]} />
           </Suspense>
         </nav>
       )}
@@ -647,6 +647,56 @@ export default function DocumentDetailPage() {
                 onDismiss={() => void onDismissRangement()}
               />
             ) : null}
+            <DemarcheBand
+              demarches={doc.demarches}
+              suggestions={doc.demarcheSuggestions}
+              pendingId={demarchePendingId}
+              error={demarcheBandError}
+              onOpenPicker={() => setDemarcheOpen(true)}
+              onAdd={(demarcheId) => {
+                void (async () => {
+                  if (!id) return;
+                  setDemarchePendingId(demarcheId);
+                  setDemarcheBandError(null);
+                  try {
+                    await addDemarcheDocument(demarcheId, id);
+                    setDoc(await getDocument(id));
+                    refreshBadge();
+                    toast({
+                      message: 'Document ajouté à la démarche',
+                      action: {
+                        label: 'Ouvrir',
+                        onSelect: () => router.push(`/demarches/${demarcheId}`),
+                      },
+                    });
+                  } catch (err) {
+                    setDemarcheBandError(
+                      err instanceof Error ? err.message : 'Ajout impossible',
+                    );
+                  } finally {
+                    setDemarchePendingId(null);
+                  }
+                })();
+              }}
+              onRemove={(demarcheId) => {
+                void (async () => {
+                  if (!id) return;
+                  setDemarchePendingId(demarcheId);
+                  setDemarcheBandError(null);
+                  try {
+                    await removeDemarcheDocument(demarcheId, id);
+                    setDoc(await getDocument(id));
+                    refreshBadge();
+                  } catch (err) {
+                    setDemarcheBandError(
+                      err instanceof Error ? err.message : 'Retrait impossible',
+                    );
+                  } finally {
+                    setDemarchePendingId(null);
+                  }
+                })();
+              }}
+            />
 
             {/* En bref replié avant les pages (faits / Page N proches) ; ouvert dès xl. */}
             {doc.notice ? (
@@ -779,6 +829,11 @@ export default function DocumentDetailPage() {
             onOpenDemarche={(demarcheId) =>
               router.push(`/demarches/${demarcheId}`)
             }
+            onChanged={() => {
+              void getDocument(doc.id)
+                .then(setDoc)
+                .catch(() => undefined);
+            }}
           />
           <ComparePicker
             open={compareOpen}

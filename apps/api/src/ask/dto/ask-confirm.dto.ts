@@ -18,4 +18,10 @@ export class AskConfirmDto implements AskConfirmRequest {
   @MinLength(1)
   @MaxLength(80)
   demarcheName?: string;
+
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(64)
+  chosenDemarcheId?: string;
 }

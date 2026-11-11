@@ -9,6 +9,10 @@ describe('DemarchesController', () => {
     delete: jest.fn(),
     addDocument: jest.fn(),
     removeDocument: jest.fn(),
+    addStep: jest.fn(),
+    updateStep: jest.fn(),
+    removeStep: jest.fn(),
+    reorderSteps: jest.fn(),
   };
 
   const controller = new DemarchesController(demarches as never);
@@ -28,6 +32,7 @@ describe('DemarchesController', () => {
       id: 'm1',
       name: 'Impôts',
       dueOn: null,
+      nextAction: null,
       state: 'en_cours',
     });
 
@@ -84,5 +89,13 @@ describe('DemarchesController', () => {
     demarches.removeDocument.mockResolvedValue({ id: 'm1', documents: [] });
     await controller.removeDocument(user, 'm1', 'd1');
     expect(demarches.removeDocument).toHaveBeenCalledWith('u1', 'm1', 'd1');
+  });
+
+  it('adds a step to a Demarche', async () => {
+    demarches.addStep.mockResolvedValue({ id: 'm1', steps: [] });
+    await controller.addStep(user, 'm1', { label: 'Relancer' });
+    expect(demarches.addStep).toHaveBeenCalledWith('u1', 'm1', {
+      label: 'Relancer',
+    });
   });
 });

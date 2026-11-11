@@ -11,7 +11,11 @@ describe('AskActionsService', () => {
   const ask = { ask: jest.fn() };
   const store = { save: jest.fn(), take: jest.fn() };
   const search = { search: jest.fn() };
-  const demarches = { create: jest.fn(), addDocument: jest.fn() };
+  const demarches = {
+    create: jest.fn(),
+    addDocument: jest.fn(),
+    list: jest.fn(),
+  };
   const prisma = {
     document: { findFirst: jest.fn() },
   };
@@ -201,6 +205,107 @@ describe('AskActionsService', () => {
       action: 'creer_demarche',
       href: '/demarches/m1',
       message: 'Démarche « Impôts » créée.',
+    });
+    expect(demarches.addDocument).toHaveBeenCalledWith('u1', 'm1', {
+      documentId: 'd1',
+    });
+  });
+
+  it('proposes adding to a matched demarche', async () => {
+    prisma.document.findFirst.mockResolvedValueOnce({
+      id: 'd1',
+      title: 'Bail',
+      folderId: null,
+    });
+    demarches.list.mockResolvedValue([
+      {
+        id: 'm1',
+        name: 'Location Lilas',
+        dueOn: null,
+        nextAction: null,
+        state: 'en_cours',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+        documentCount: 1,
+      },
+    ]);
+    store.save.mockResolvedValue('tok-add');
+
+    const result = await service().propose(
+      'u1',
+      'ajoute ce document à la démarche Location',
+      { documentId: 'd1' },
+    );
+
+    expect(result).toMatchObject({
+      kind: 'action',
+      action: 'ajouter_a_demarche',
+      status: 'ready',
+      demarcheId: 'm1',
+      proposalId: 'tok-add',
+    });
+  });
+
+  it('asks to pick a demarche when several match', async () => {
+    prisma.document.findFirst.mockResolvedValueOnce({
+      id: 'd1',
+      title: 'Bail',
+      folderId: null,
+    });
+    demarches.list.mockResolvedValue([
+      {
+        id: 'm1',
+        name: 'Location A',
+        dueOn: null,
+        nextAction: null,
+        state: 'en_cours',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+        documentCount: 0,
+      },
+      {
+        id: 'm2',
+        name: 'Location B',
+        dueOn: null,
+        nextAction: null,
+        state: 'en_cours',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+        documentCount: 0,
+      },
+    ]);
+    store.save.mockResolvedValue('tok-pick');
+
+    const result = await service().propose(
+      'u1',
+      'ajoute ce document à la démarche Location',
+      { documentId: 'd1' },
+    );
+
+    expect(result).toMatchObject({
+      kind: 'action',
+      action: 'ajouter_a_demarche',
+      status: 'needs_pick',
+      demarcheCandidates: [
+        { demarcheId: 'm1', name: 'Location A' },
+        { demarcheId: 'm2', name: 'Location B' },
+      ],
+    });
+  });
+
+  it('confirms ajouter_a_demarche', async () => {
+    store.take.mockResolvedValue({
+      userId: 'u1',
+      action: 'ajouter_a_demarche',
+      demarcheId: 'm1',
+      documentIds: ['d1'],
+    });
+    demarches.addDocument.mockResolvedValue({ id: 'm1', name: 'Location' });
+
+    await expect(
+      service().confirm(persoUser, { proposalId: 'tok' }),
+    ).resolves.toEqual({
+      kind: 'done',
+      action: 'ajouter_a_demarche',
+      href: '/demarches/m1',
+      message: 'Document ajouté à « Location ».',
     });
     expect(demarches.addDocument).toHaveBeenCalledWith('u1', 'm1', {
       documentId: 'd1',
