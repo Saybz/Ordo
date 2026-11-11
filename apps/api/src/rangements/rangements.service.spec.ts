@@ -33,10 +33,12 @@ describe('RangementsService', () => {
     ),
   };
   const notices = { findForDocument: jest.fn() };
+  const dismissals = { listBlocked: jest.fn(), dismiss: jest.fn() };
   const model = { propose: jest.fn() };
   const service = new RangementsService(
     prisma as never,
     notices as never,
+    dismissals as never,
     model,
   );
 
@@ -51,28 +53,71 @@ describe('RangementsService', () => {
     prisma.folder.findMany.mockResolvedValue(folders);
     tx.folder.findMany.mockResolvedValue(folders);
     notices.findForDocument.mockResolvedValue(notice);
+    dismissals.listBlocked.mockResolvedValue(new Set());
+    prisma.document.findMany.mockResolvedValue([]);
   });
 
   describe('propose', () => {
-    it('sends the Notice and the Folder paths, then stores the path', async () => {
+    it('stores a deterministic match without calling the model', async () => {
+      await service.propose('d1');
+
+      expect(model.propose).not.toHaveBeenCalled();
+      expect(prisma.rangement.upsert).toHaveBeenCalledWith({
+        where: { documentId: 'd1' },
+        create: expect.objectContaining({
+          documentId: 'd1',
+          ownerId: 'u1',
+          path: ['Impôts', '2025'],
+          reason: expect.stringContaining('Dossier existant') as string,
+        }) as unknown,
+        update: expect.objectContaining({
+          path: ['Impôts', '2025'],
+          reason: expect.stringContaining('Dossier existant') as string,
+        }) as unknown,
+      });
+    });
+
+    it('falls back to the model, snaps the path, then stores', async () => {
+      notices.findForDocument.mockResolvedValue({
+        type: 'Courrier',
+        summary: 'Lettre diverse 2026.',
+        facts: [],
+      });
+      prisma.document.findFirst.mockResolvedValue({
+        id: 'd1',
+        ownerId: 'u1',
+        title: 'Courrier divers 2026',
+        rangement: null,
+      });
       model.propose.mockResolvedValue('dossier | Impôts / 2026');
+      prisma.document.findMany.mockResolvedValue([
+        {
+          folderId: 'f2',
+          notice: { type: 'Avis' },
+        },
+      ]);
 
       await service.propose('d1');
 
-      expect(prisma.document.findFirst).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { id: 'd1', deletedAt: null, folderId: null },
-        }),
-      );
       expect(model.propose).toHaveBeenCalledWith({
-        title: 'Avis 2026',
-        notice,
+        title: 'Courrier divers 2026',
+        notice: {
+          type: 'Courrier',
+          summary: 'Lettre diverse 2026.',
+          facts: [],
+        },
         folderPaths: ['Impôts', 'Impôts / 2025'],
+        recentAccepted: [{ type: 'Avis', path: ['Impôts', '2025'] }],
       });
       expect(prisma.rangement.upsert).toHaveBeenCalledWith({
         where: { documentId: 'd1' },
-        create: { documentId: 'd1', ownerId: 'u1', path: ['Impôts', '2026'] },
-        update: { path: ['Impôts', '2026'] },
+        create: expect.objectContaining({
+          path: ['Impôts', '2026'],
+          reason: expect.stringContaining('Impôts') as string,
+        }) as unknown,
+        update: expect.objectContaining({
+          path: ['Impôts', '2026'],
+        }) as unknown,
       });
     });
 
@@ -96,6 +141,18 @@ describe('RangementsService', () => {
     });
 
     it('stores nothing when the model fails or answers out of format', async () => {
+      notices.findForDocument.mockResolvedValue({
+        type: 'Courrier',
+        summary: 'Lettre.',
+        facts: [],
+      });
+      prisma.document.findFirst.mockResolvedValue({
+        id: 'd1',
+        ownerId: 'u1',
+        title: 'Courrier',
+        rangement: null,
+      });
+
       model.propose.mockRejectedValueOnce(new Error('down'));
       await service.propose('d1');
 
@@ -105,10 +162,16 @@ describe('RangementsService', () => {
       expect(prisma.rangement.upsert).not.toHaveBeenCalled();
     });
 
-    it('asks the model for two Documents at a time', async () => {
+    it('asks the model for two Documents at a time when no deterministic hit', async () => {
+      notices.findForDocument.mockResolvedValue({
+        type: 'Courrier',
+        summary: 'Lettre.',
+        facts: [],
+      });
       const queued = new RangementsService(
         prisma as never,
         notices as never,
+        dismissals as never,
         model,
       );
       let release: () => void = () => undefined;
@@ -126,27 +189,31 @@ describe('RangementsService', () => {
       expect(model.propose).toHaveBeenCalledTimes(3);
     });
 
-    it('does nothing when no model is configured', async () => {
+    it('can still propose deterministically when no model is configured', async () => {
       const disabled = new RangementsService(
         prisma as never,
         notices as never,
+        dismissals as never,
         null,
       );
       await disabled.propose('d1');
-      expect(prisma.document.findFirst).not.toHaveBeenCalled();
+      expect(prisma.rangement.upsert).toHaveBeenCalled();
+      expect(model.propose).not.toHaveBeenCalled();
     });
   });
 
   describe('findForDocument', () => {
-    it('shows existing names and flags what will be created', async () => {
+    it('shows existing names, creation flags, and reason', async () => {
       prisma.rangement.findFirst.mockResolvedValue({
         path: ['impots', '2026'],
+        reason: 'Sous « Impôts » (2026)',
       });
 
       await expect(service.findForDocument('u1', 'd1')).resolves.toEqual({
         path: ['Impôts', '2026'],
         nouveau: true,
         aCreer: 1,
+        reason: 'Sous « Impôts » (2026)',
       });
       expect(prisma.rangement.findFirst).toHaveBeenCalledWith({
         where: {
@@ -155,24 +222,34 @@ describe('RangementsService', () => {
           dismissedAt: null,
           document: { deletedAt: null, folderId: null },
         },
-        select: { path: true },
+        select: { path: true, reason: true },
       });
     });
 
     it('lists every open proposal with one read of the Folders', async () => {
       prisma.rangement.findMany.mockResolvedValue([
-        { documentId: 'd1', path: ['impots', '2026'] },
-        { documentId: 'd2', path: ['Logement'] },
+        { documentId: 'd1', path: ['impots', '2026'], reason: null },
+        { documentId: 'd2', path: ['Logement'], reason: 'Nouveau dossier' },
       ]);
 
       await expect(service.listOpen('u1')).resolves.toEqual([
         {
           documentId: 'd1',
-          rangement: { path: ['Impôts', '2026'], nouveau: true, aCreer: 1 },
+          rangement: {
+            path: ['Impôts', '2026'],
+            nouveau: true,
+            aCreer: 1,
+            reason: null,
+          },
         },
         {
           documentId: 'd2',
-          rangement: { path: ['Logement'], nouveau: true, aCreer: 1 },
+          rangement: {
+            path: ['Logement'],
+            nouveau: true,
+            aCreer: 1,
+            reason: 'Nouveau dossier',
+          },
         },
       ]);
       expect(prisma.folder.findMany).toHaveBeenCalledTimes(1);
@@ -187,8 +264,7 @@ describe('RangementsService', () => {
   describe('catchUp', () => {
     it('proposes only ready root Documents that have a Notice and no row', async () => {
       prisma.document.findMany.mockResolvedValue([{ id: 'd1' }, { id: 'd2' }]);
-      model.propose.mockResolvedValue('aucun');
-
+      // Deterministic hit for Avis → Impôts/2025 : no LLM
       await expect(service.catchUp('u1')).resolves.toBe(2);
       expect(prisma.document.findMany).toHaveBeenCalledWith({
         where: {
@@ -203,7 +279,7 @@ describe('RangementsService', () => {
         orderBy: { updatedAt: 'desc' },
       });
       await new Promise((resolve) => setTimeout(resolve, 0));
-      expect(model.propose).toHaveBeenCalledTimes(2);
+      expect(prisma.rangement.upsert).toHaveBeenCalledTimes(2);
     });
   });
 
@@ -268,25 +344,35 @@ describe('RangementsService', () => {
   });
 
   describe('dismiss', () => {
-    it('dismisses an open proposal', async () => {
+    it('dismisses an open proposal and soft-blocks the path', async () => {
+      prisma.rangement.findFirst.mockResolvedValue({
+        path: ['Impôts', '2025'],
+        document: { notice: { type: 'Avis' } },
+      });
       prisma.rangement.updateMany.mockResolvedValue({ count: 1 });
+
       await service.dismiss('u1', 'd1');
+
       expect(prisma.rangement.updateMany).toHaveBeenCalledWith({
         where: {
           documentId: 'd1',
           ownerId: 'u1',
           dismissedAt: null,
-          document: { deletedAt: null, folderId: null },
         },
         data: { dismissedAt: expect.any(Date) as Date },
       });
+      expect(dismissals.dismiss).toHaveBeenCalledWith('u1', 'Avis', [
+        'Impôts',
+        '2025',
+      ]);
     });
 
     it('returns 404 when there is nothing to dismiss', async () => {
-      prisma.rangement.updateMany.mockResolvedValue({ count: 0 });
+      prisma.rangement.findFirst.mockResolvedValue(null);
       await expect(service.dismiss('u1', 'd1')).rejects.toBeInstanceOf(
         NotFoundException,
       );
+      expect(dismissals.dismiss).not.toHaveBeenCalled();
     });
   });
 });

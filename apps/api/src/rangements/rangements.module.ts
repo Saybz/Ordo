@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { loadLlmConfig } from '../ask/llm-config';
 import { NoticesModule } from '../notices/notices.module';
 import { HttpRangementModel } from './http-rangement.model';
+import { RangementDismissStore } from './rangement-dismiss.store';
 import { RANGEMENT_MODEL } from './rangement.model';
 import { RangementsService } from './rangements.service';
 
@@ -15,6 +16,7 @@ import { RangementsService } from './rangements.service';
         return config ? new HttpRangementModel(config) : null;
       },
     },
+    RangementDismissStore,
     RangementsService,
   ],
   exports: [RangementsService],

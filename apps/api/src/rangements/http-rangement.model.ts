@@ -6,10 +6,12 @@ import type { RangementInput, RangementModel } from './rangement.model';
 const SYSTEM_PROMPT = [
   'Tu proposes où ranger un document administratif parmi les dossiers d’une personne, en français.',
   'Réponds par le chemin seul, sur une ligne, niveaux séparés par « / ». Exemple : Impôts / 2026',
-  'Si un dossier existant convient, recopie son chemin tel qu’il est écrit dans la liste.',
-  'Sinon, propose un chemin court, d’un à trois niveaux, avec des noms génériques : Impôts, Logement, Énergie, Santé, Banque, Travail, Véhicule, Assurances, Famille. Une année peut servir de dernier niveau.',
+  'Priorité absolue : réutilise un dossier existant de la liste, en recopiant son chemin tel quel.',
+  'Ne crée un nouveau nom que s’il n’existe vraiment aucun dossier proche. Un seul niveau neuf au plus.',
+  'N’ajoute une année ou un émetteur en sous-dossier que si ce motif apparaît déjà dans la liste (ex. Énergie / EDF).',
+  'Noms génériques possibles si création : Impôts, Logement, Énergie, Santé, Banque, Travail, Véhicule, Assurances, Famille.',
   'Pas de nom de personne, pas de numéro de contrat, pas de montant dans un nom de dossier.',
-  'Si rien ne convient, réponds « aucun ».',
+  'Si plusieurs dossiers conviennent également, ou si tu hésites, réponds « aucun ».',
 ].join('\n');
 
 const TIMEOUT_MS = 20_000;
@@ -60,12 +62,27 @@ export class HttpRangementModel implements RangementModel {
   }
 }
 
-function describe({ title, notice, folderPaths }: RangementInput): string {
+function describe({
+  title,
+  notice,
+  folderPaths,
+  recentAccepted,
+}: RangementInput): string {
   const facts = notice.facts.map((fact) => `- ${fact.label} : ${fact.value}`);
   const folders =
     folderPaths.length > 0
       ? folderPaths.map((path) => `- ${path}`)
       : ['(aucun dossier pour l’instant)'];
+  const recent =
+    recentAccepted && recentAccepted.length > 0
+      ? [
+          '',
+          'Rangements récemment acceptés (imite ces habitudes si pertinent) :',
+          ...recentAccepted.map(
+            (row) => `- ${row.type} → ${row.path.join(' / ')}`,
+          ),
+        ]
+      : [];
   return [
     `Titre : ${title}`,
     `Type : ${notice.type}`,
@@ -74,5 +91,6 @@ function describe({ title, notice, folderPaths }: RangementInput): string {
     '',
     'Dossiers existants :',
     ...folders,
+    ...recent,
   ].join('\n');
 }

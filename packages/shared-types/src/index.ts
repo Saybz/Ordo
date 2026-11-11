@@ -330,6 +330,8 @@ export type DocumentRangement = {
   nouveau: boolean;
   /** Dossiers en fin de chemin qui seront créés. 0 si le Folder existe déjà. */
   aCreer: number;
+  /** Pourquoi ce chemin (faits / dossier existant). Absent si inconnu. */
+  reason?: string | null;
 };
 
 /** Document à la racine dont le rangement proposé est encore ouvert. */
