@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module';
 import { ComparisonsModule } from '../comparisons/comparisons.module';
+import { DemarchesModule } from '../demarches/demarches.module';
 import { DemoModule } from '../demo/demo.module';
 import { EmbeddingsModule } from '../embeddings/embeddings.module';
 import { NoticesModule } from '../notices/notices.module';
@@ -17,6 +18,7 @@ import { DocumentsService } from './documents.service';
     EmbeddingsModule,
     NoticesModule,
     RangementsModule,
+    DemarchesModule,
     ComparisonsModule,
     DemoModule,
   ],

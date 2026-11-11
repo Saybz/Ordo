@@ -1,12 +1,14 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import {
   Calendar,
   CheckCircle2,
   Flag,
   Pencil,
+  Plus,
   RotateCcw,
   Trash2,
 } from 'lucide-react';
@@ -25,12 +27,17 @@ import { warnHaptic } from '@/lib/haptic';
 
 const menuIconClass = 'h-4 w-4 shrink-0';
 
-function documentCountLabel(count: number | undefined): {
-  text: string;
-  empty: boolean;
-} {
+const hoverActionClass =
+  'mr-0.5 hidden h-8 cursor-pointer items-center rounded-lg px-2 text-xs font-medium opacity-0 transition-opacity group-hover/row:opacity-100 focus-visible:opacity-100 disabled:cursor-not-allowed disabled:opacity-50 md:inline-flex';
+
+function documentCountLabel(
+  count: number | undefined,
+  emptyCta: boolean,
+): { text: string; empty: boolean } {
   const n = typeof count === 'number' && Number.isFinite(count) ? count : 0;
-  if (n === 0) return { text: '—', empty: true };
+  if (n === 0) {
+    return { text: emptyCta ? 'Ajouter' : 'Aucun', empty: true };
+  }
   if (n === 1) return { text: '1 doc', empty: false };
   return { text: `${n} docs`, empty: false };
 }
@@ -42,10 +49,12 @@ type DemarcheListCardProps = {
 
 /** Ligne de liste /demarches : dense, échéance courte, un seul signal d’urgence. */
 export function DemarcheListCard({ item, onChanged }: DemarcheListCardProps) {
+  const router = useRouter();
   const toast = useToast();
   const urgency = demarcheDueUrgency(item.dueOn);
   const dueLabel = demarcheDueListLabel(item.dueOn);
-  const docs = documentCountLabel(item.documentCount);
+  const emptyDocsCta = item.state === 'en_cours' && item.documentCount === 0;
+  const docs = documentCountLabel(item.documentCount, emptyDocsCta);
   const [dialog, setDialog] = useState<'rename' | 'dueOn' | 'delete' | null>(
     null,
   );
@@ -81,7 +90,11 @@ export function DemarcheListCard({ item, onChanged }: DemarcheListCardProps) {
         ].join(' ')}
       >
         <Link
-          href={`/demarches/${item.id}`}
+          href={
+            emptyDocsCta
+              ? `/demarches/${item.id}?ajouter=1`
+              : `/demarches/${item.id}`
+          }
           className="flex min-w-0 flex-1 items-center gap-x-3 px-3.5 py-2.5 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--action-primary)] md:contents md:p-0"
         >
           <span
@@ -93,7 +106,7 @@ export function DemarcheListCard({ item, onChanged }: DemarcheListCardProps) {
                   ? 'bg-[var(--status-warning-subtle)] text-[var(--status-warning-accent)]'
                   : item.state === 'terminee'
                     ? 'bg-[var(--background-subtle)] text-[var(--text-tertiary)]'
-                    : 'bg-[var(--status-success-subtle)] text-[var(--text-brand)]',
+                    : 'bg-[var(--background-subtle)] text-[var(--text-tertiary)]',
             ].join(' ')}
             aria-hidden
           >
@@ -103,15 +116,26 @@ export function DemarcheListCard({ item, onChanged }: DemarcheListCardProps) {
             <span className="block truncate text-sm font-medium text-[var(--text-primary)]">
               {item.name}
             </span>
+            {item.nextAction ? (
+              <span className="mt-0.5 block truncate text-xs text-[var(--text-secondary)]">
+                Ensuite · {item.nextAction}
+              </span>
+            ) : null}
             <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs md:hidden">
               <span
                 className={
-                  docs.empty
-                    ? 'text-[var(--text-tertiary)]'
-                    : 'tabular-nums text-[var(--text-secondary)]'
+                  emptyDocsCta
+                    ? 'font-medium text-[var(--text-brand)]'
+                    : docs.empty
+                      ? 'text-[var(--text-tertiary)]'
+                      : 'tabular-nums text-[var(--text-secondary)]'
                 }
               >
-                {docs.empty ? 'Aucun document' : docs.text}
+                {emptyDocsCta
+                  ? 'Ajouter un document'
+                  : docs.empty
+                    ? 'Aucun document'
+                    : docs.text}
               </span>
               <span className="text-[var(--text-tertiary)]" aria-hidden>
                 ·
@@ -131,15 +155,17 @@ export function DemarcheListCard({ item, onChanged }: DemarcheListCardProps) {
           </span>
           <span
             className={`hidden truncate text-xs tabular-nums md:block ${
-              docs.empty
-                ? 'text-[var(--text-tertiary)]'
-                : 'text-[var(--text-secondary)]'
+              emptyDocsCta
+                ? 'font-medium text-[var(--text-brand)]'
+                : docs.empty
+                  ? 'text-[var(--text-tertiary)]'
+                  : 'text-[var(--text-secondary)]'
             }`}
           >
             {docs.text}
           </span>
           <span
-            className={`hidden whitespace-nowrap text-right text-xs md:block ${
+            className={`hidden min-w-0 truncate text-right text-xs md:block ${
               urgency === 'overdue'
                 ? 'font-medium text-[var(--status-error)]'
                 : urgency === 'soon'
@@ -151,13 +177,13 @@ export function DemarcheListCard({ item, onChanged }: DemarcheListCardProps) {
           </span>
         </Link>
 
-        <div className="flex shrink-0 items-center justify-end gap-0.5 pr-2 md:pr-0">
+        <div className="flex min-w-0 shrink-0 items-center justify-end gap-0.5 pr-2 md:pr-0">
           {item.state === 'en_cours' ? (
             <button
               type="button"
               disabled={pendingState}
               onClick={() => void toggleState()}
-              className="mr-0.5 hidden h-8 cursor-pointer items-center rounded-lg px-2 text-xs font-medium text-[var(--text-brand)] opacity-0 transition-opacity hover:bg-[var(--status-success-subtle)] group-hover/row:opacity-100 focus-visible:opacity-100 disabled:cursor-not-allowed disabled:opacity-50 md:inline-flex"
+              className={`${hoverActionClass} text-[var(--text-brand)] hover:bg-[var(--status-success-subtle)]`}
             >
               Terminer
             </button>
@@ -176,6 +202,16 @@ export function DemarcheListCard({ item, onChanged }: DemarcheListCardProps) {
                   ),
                 onSelect: () => void toggleState(),
               },
+              ...(emptyDocsCta
+                ? [
+                    {
+                      label: 'Ajouter des documents',
+                      icon: <Plus className={menuIconClass} aria-hidden />,
+                      onSelect: () =>
+                        router.push(`/demarches/${item.id}?ajouter=1`),
+                    },
+                  ]
+                : []),
               {
                 label: 'Renommer',
                 icon: <Pencil className={menuIconClass} aria-hidden />,
@@ -190,7 +226,7 @@ export function DemarcheListCard({ item, onChanged }: DemarcheListCardProps) {
                 label: 'Supprimer',
                 icon: <Trash2 className={menuIconClass} aria-hidden />,
                 onSelect: () => setDialog('delete'),
-                tone: 'danger',
+                tone: 'danger' as const,
               },
             ]}
           />

@@ -16,6 +16,8 @@ export type StoredAskProposal = {
   /** Démarche */
   demarcheName?: string;
   documentIds?: string[];
+  /** `ajouter_a_demarche` : cible déjà connue. */
+  demarcheId?: string;
 };
 
 @Injectable()

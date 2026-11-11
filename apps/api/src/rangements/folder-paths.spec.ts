@@ -1,4 +1,9 @@
-import { folderKey, listFolderPaths, resolvePath } from './folder-paths';
+import {
+  folderKey,
+  listFolderPaths,
+  pathOfFolder,
+  resolvePath,
+} from './folder-paths';
 
 const folders = [
   { id: 'f1', name: 'Impôts', parentId: null },
@@ -17,6 +22,11 @@ describe('folder paths', () => {
       'Impôts / 2025',
       'Logement',
     ]);
+  });
+
+  it('rebuilds the path of a Folder id', () => {
+    expect(pathOfFolder(folders, 'f2')).toEqual(['Impôts', '2025']);
+    expect(pathOfFolder(folders, 'missing')).toEqual([]);
   });
 
   it('resolves an existing path with the existing names', () => {

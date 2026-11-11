@@ -1,25 +1,46 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import type {
   AddDemarcheDocumentRequest,
   CreateDemarcheRequest,
+  CreateDemarcheStepRequest,
   DemarcheDetail,
   DemarcheDocumentSummary,
   DemarcheState,
+  DemarcheStep,
   DemarcheSummary,
+  DocumentDemarcheLink,
+  DocumentDemarcheSuggestion,
+  DocumentNotice,
+  ReorderDemarcheStepsRequest,
   UpdateDemarcheRequest,
+  UpdateDemarcheStepRequest,
 } from '@ordo/shared-types';
+import { demarcheStepLimit } from '@ordo/shared-types';
 import { AlertesService } from '../alertes/alertes.service';
 import { toDocumentSummary } from '../documents/document-summary';
 import { PrismaService } from '../prisma/prisma.service';
 import { isIsoDate } from '../reading/parse-reading-alertes';
+import { matchDemarches } from './match-demarche';
 
 type DemarcheRow = {
   id: string;
   name: string;
   dueOn: Date | null;
+  nextAction: string | null;
   state: DemarcheState;
   updatedAt: Date;
   documentCount: number;
+};
+
+type StepRow = {
+  id: string;
+  label: string;
+  position: number;
+  doneAt: Date | null;
 };
 
 /** Compte les Documents liés hors Corbeille. */
@@ -29,6 +50,14 @@ const activeDocumentCount = {
       where: { document: { deletedAt: null } },
     },
   },
+} as const;
+
+/** Première étape ouverte pour dériver `nextAction` en liste. */
+const nextOpenStep = {
+  where: { doneAt: null },
+  orderBy: { position: 'asc' as const },
+  take: 1,
+  select: { label: true },
 } as const;
 
 @Injectable()
@@ -49,7 +78,11 @@ export class DemarchesService {
         dueOn: toDueDate(dto.dueOn),
       },
     });
-    return this.toSummary({ ...demarche, documentCount: 0 });
+    return this.toSummary({
+      ...demarche,
+      nextAction: null,
+      documentCount: 0,
+    });
   }
 
   async list(ownerId: string): Promise<DemarcheSummary[]> {
@@ -62,6 +95,7 @@ export class DemarchesService {
         state: true,
         updatedAt: true,
         _count: activeDocumentCount,
+        steps: nextOpenStep,
       },
     });
     return demarches
@@ -72,11 +106,58 @@ export class DemarchesService {
           id: d.id,
           name: d.name,
           dueOn: d.dueOn,
+          nextAction: d.steps[0]?.label ?? null,
           state: d.state,
           updatedAt: d.updatedAt,
           documentCount: d._count.documents,
         }),
       );
+  }
+
+  /** Démarches en cours liées à un Document (hors Corbeille). */
+  async listForDocument(
+    ownerId: string,
+    documentId: string,
+  ): Promise<DocumentDemarcheLink[]> {
+    const links = await this.prisma.demarcheDocument.findMany({
+      where: {
+        documentId,
+        demarche: { ownerId, state: 'en_cours' },
+        document: { deletedAt: null, ownerId },
+      },
+      select: { demarche: { select: { id: true, name: true } } },
+      orderBy: { addedAt: 'desc' },
+    });
+    return links.map((link) => ({
+      id: link.demarche.id,
+      name: link.demarche.name,
+    }));
+  }
+
+  /** Suggestions déterministes pour un Document (Notice / titre). */
+  async suggestForDocument(
+    ownerId: string,
+    documentId: string,
+    notice: DocumentNotice | null,
+    title: string,
+  ): Promise<DocumentDemarcheSuggestion[]> {
+    const [open, linked] = await Promise.all([
+      this.prisma.demarche.findMany({
+        where: { ownerId, state: 'en_cours' },
+        select: { id: true, name: true },
+      }),
+      this.listForDocument(ownerId, documentId),
+    ]);
+    const exclude = new Set(linked.map((d) => d.id));
+    return matchDemarches(
+      {
+        title,
+        noticeType: notice?.type ?? null,
+        noticeSummary: notice?.summary ?? null,
+      },
+      open,
+      { excludeIds: exclude, limit: 2 },
+    ).map((m) => ({ id: m.id, name: m.name, reason: m.reason }));
   }
 
   async get(ownerId: string, demarcheId: string): Promise<DemarcheDetail> {
@@ -88,9 +169,18 @@ export class DemarchesService {
         dueOn: true,
         state: true,
         updatedAt: true,
+        steps: {
+          orderBy: { position: 'asc' },
+          select: {
+            id: true,
+            label: true,
+            position: true,
+            doneAt: true,
+          },
+        },
         documents: {
           where: { document: { deletedAt: null } },
-          orderBy: { addedAt: 'asc' },
+          orderBy: { addedAt: 'desc' },
           select: {
             addedAt: true,
             document: {
@@ -117,6 +207,7 @@ export class DemarchesService {
       throw new NotFoundException('Demarche not found');
     }
 
+    const steps = demarche.steps.map(toStep);
     const documents: DemarcheDocumentSummary[] = demarche.documents.map(
       (link) => ({
         ...toDocumentSummary(link.document),
@@ -133,12 +224,14 @@ export class DemarchesService {
         id: demarche.id,
         name: demarche.name,
         dueOn: demarche.dueOn,
+        nextAction: nextActionFrom(steps),
         state: demarche.state,
         updatedAt: demarche.updatedAt,
         documentCount: documents.length,
       }),
       documents,
       alertes,
+      steps,
     };
   }
 
@@ -174,11 +267,12 @@ export class DemarchesService {
     });
     return this.toSummary({
       ...updated,
+      nextAction: demarche.nextAction,
       documentCount: demarche.documentCount,
     });
   }
 
-  /** Supprime la Démarche et ses liens. Aucun Document n'est touché. */
+  /** Supprime la Démarche et ses liens / étapes. Aucun Document n'est touché. */
   async delete(ownerId: string, demarcheId: string): Promise<void> {
     await this.requireOwned(ownerId, demarcheId);
     await this.prisma.demarche.delete({ where: { id: demarcheId } });
@@ -234,6 +328,123 @@ export class DemarchesService {
     return this.get(ownerId, demarcheId);
   }
 
+  async addStep(
+    ownerId: string,
+    demarcheId: string,
+    dto: CreateDemarcheStepRequest,
+  ): Promise<DemarcheDetail> {
+    await this.requireOwned(ownerId, demarcheId);
+    const label = dto.label.trim();
+    if (!label) {
+      throw new BadRequestException('label is required');
+    }
+
+    const count = await this.prisma.demarcheStep.count({
+      where: { demarcheId },
+    });
+    if (count >= demarcheStepLimit) {
+      throw new BadRequestException(
+        `Une démarche compte au plus ${demarcheStepLimit} étapes.`,
+      );
+    }
+
+    const max = await this.prisma.demarcheStep.aggregate({
+      where: { demarcheId },
+      _max: { position: true },
+    });
+    const position = (max._max.position ?? -1) + 1;
+
+    await this.prisma.demarcheStep.create({
+      data: {
+        demarcheId,
+        label: label.slice(0, 200),
+        position,
+      },
+    });
+    await this.touchDemarche(demarcheId);
+    return this.get(ownerId, demarcheId);
+  }
+
+  async updateStep(
+    ownerId: string,
+    demarcheId: string,
+    stepId: string,
+    dto: UpdateDemarcheStepRequest,
+  ): Promise<DemarcheDetail> {
+    await this.requireOwned(ownerId, demarcheId);
+    const step = await this.requireStep(demarcheId, stepId);
+
+    const data: { label?: string; doneAt?: Date | null } = {};
+    if (dto.label !== undefined) {
+      const trimmed = dto.label.trim();
+      if (!trimmed) {
+        throw new BadRequestException('label is required');
+      }
+      data.label = trimmed.slice(0, 200);
+    }
+    if (dto.done !== undefined) {
+      data.doneAt = dto.done ? (step.doneAt ?? new Date()) : null;
+    }
+    if (Object.keys(data).length === 0) {
+      return this.get(ownerId, demarcheId);
+    }
+
+    await this.prisma.demarcheStep.update({
+      where: { id: stepId },
+      data,
+    });
+    await this.touchDemarche(demarcheId);
+    return this.get(ownerId, demarcheId);
+  }
+
+  async removeStep(
+    ownerId: string,
+    demarcheId: string,
+    stepId: string,
+  ): Promise<DemarcheDetail> {
+    await this.requireOwned(ownerId, demarcheId);
+    await this.requireStep(demarcheId, stepId);
+    await this.prisma.demarcheStep.delete({ where: { id: stepId } });
+    await this.reindexSteps(demarcheId);
+    await this.touchDemarche(demarcheId);
+    return this.get(ownerId, demarcheId);
+  }
+
+  async reorderSteps(
+    ownerId: string,
+    demarcheId: string,
+    dto: ReorderDemarcheStepsRequest,
+  ): Promise<DemarcheDetail> {
+    await this.requireOwned(ownerId, demarcheId);
+    const existing = await this.prisma.demarcheStep.findMany({
+      where: { demarcheId },
+      select: { id: true },
+      orderBy: { position: 'asc' },
+    });
+    const existingIds = existing.map((s) => s.id);
+    const nextIds = dto.stepIds;
+    if (
+      nextIds.length !== existingIds.length ||
+      new Set(nextIds).size !== nextIds.length ||
+      existingIds.some((id) => !nextIds.includes(id))
+    ) {
+      throw new BadRequestException(
+        'stepIds must list every step of the Demarche exactly once',
+      );
+    }
+
+    await this.prisma.$transaction(
+      nextIds.map((id, position) =>
+        this.prisma.demarcheStep.update({
+          where: { id },
+          data: { position },
+        }),
+      ),
+    );
+    await this.touchDemarche(demarcheId);
+    return this.get(ownerId, demarcheId);
+  }
+
   private async requireOwned(
     ownerId: string,
     demarcheId: string,
@@ -247,6 +458,7 @@ export class DemarchesService {
         state: true,
         updatedAt: true,
         _count: activeDocumentCount,
+        steps: nextOpenStep,
       },
     });
     if (!demarche) {
@@ -256,10 +468,25 @@ export class DemarchesService {
       id: demarche.id,
       name: demarche.name,
       dueOn: demarche.dueOn,
+      nextAction: demarche.steps[0]?.label ?? null,
       state: demarche.state,
       updatedAt: demarche.updatedAt,
       documentCount: demarche._count.documents,
     };
+  }
+
+  private async requireStep(
+    demarcheId: string,
+    stepId: string,
+  ): Promise<StepRow> {
+    const step = await this.prisma.demarcheStep.findFirst({
+      where: { id: stepId, demarcheId },
+      select: { id: true, label: true, position: true, doneAt: true },
+    });
+    if (!step) {
+      throw new NotFoundException('Step not found');
+    }
+    return step;
   }
 
   private async requireOwnedActiveDocument(
@@ -275,16 +502,53 @@ export class DemarchesService {
     }
   }
 
+  private async reindexSteps(demarcheId: string): Promise<void> {
+    const steps = await this.prisma.demarcheStep.findMany({
+      where: { demarcheId },
+      orderBy: { position: 'asc' },
+      select: { id: true },
+    });
+    await this.prisma.$transaction(
+      steps.map((step, position) =>
+        this.prisma.demarcheStep.update({
+          where: { id: step.id },
+          data: { position },
+        }),
+      ),
+    );
+  }
+
+  private async touchDemarche(demarcheId: string): Promise<void> {
+    await this.prisma.demarche.update({
+      where: { id: demarcheId },
+      data: { updatedAt: new Date() },
+    });
+  }
+
   private toSummary(demarche: DemarcheRow): DemarcheSummary {
     return {
       id: demarche.id,
       name: demarche.name,
       dueOn: demarche.dueOn ? isoDate(demarche.dueOn) : null,
+      nextAction: demarche.nextAction,
       state: demarche.state,
       updatedAt: demarche.updatedAt.toISOString(),
       documentCount: demarche.documentCount,
     };
   }
+}
+
+function toStep(row: StepRow): DemarcheStep {
+  return {
+    id: row.id,
+    label: row.label,
+    position: row.position,
+    doneAt: row.doneAt ? row.doneAt.toISOString() : null,
+  };
+}
+
+function nextActionFrom(steps: DemarcheStep[]): string | null {
+  return steps.find((s) => s.doneAt == null)?.label ?? null;
 }
 
 /** En cours d'abord, date la plus proche, puis sans date par nom ; terminées par nom. */
