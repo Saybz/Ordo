@@ -497,7 +497,7 @@ describe('DemarchesService', () => {
       const suggestions = await service.suggestForDocument(
         'u1',
         'd1',
-        { type: 'avis_imposition', summary: 'Avis d’impôt' },
+        { type: 'avis_imposition', summary: 'Avis d’impôt', facts: [] },
         'avis.pdf',
       );
 
