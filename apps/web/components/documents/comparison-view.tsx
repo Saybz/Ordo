@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type {
   Comparison,
@@ -8,6 +10,8 @@ import type {
   ComparisonSide,
 } from '@ordo/shared-types';
 import { ComparisonReader } from '@/components/documents/comparison-reader';
+import { useToast } from '@/components/ui/toast-provider';
+import { ecarterComparisonProposal } from '@/lib/api/comparisons';
 
 type ReadingTarget = {
   document: ComparisonDocument;
@@ -18,6 +22,27 @@ type ReadingTarget = {
 export function ComparisonView({ comparison }: { comparison: Comparison }) {
   const [first, second] = comparison.documents;
   const [reading, setReading] = useState<ReadingTarget | null>(null);
+  const [dismissing, setDismissing] = useState(false);
+  const toast = useToast();
+  const router = useRouter();
+
+  async function onEcarter() {
+    if (dismissing) return;
+    setDismissing(true);
+    try {
+      await ecarterComparisonProposal({
+        documentId: first.id,
+        otherId: second.id,
+      });
+      toast({ message: 'Proposition écartée' });
+      router.push('/');
+    } catch (err) {
+      toast({
+        message: err instanceof Error ? err.message : 'Impossible d’écarter',
+      });
+      setDismissing(false);
+    }
+  }
 
   return (
     <div>
@@ -43,9 +68,32 @@ export function ComparisonView({ comparison }: { comparison: Comparison }) {
       </div>
 
       {comparison.lines.length === 0 ? (
-        <p className="mt-8 text-sm text-[var(--text-secondary)]">
-          Aucun écart cité
-        </p>
+        <div className="mt-8 max-w-xl" role="status">
+          <p className="text-sm text-[var(--text-primary)]">
+            Ces documents ne se prêtent pas à une comparaison citée.
+          </p>
+          <p className="mt-2 text-sm text-[var(--text-secondary)]">
+            Ordo n’a trouvé aucun écart concret à aligner (montant, date,
+            référence…). Ils sont peut-être trop différents, ou trop proches
+            sans détail utile.
+          </p>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={dismissing}
+              onClick={() => void onEcarter()}
+              className="inline-flex h-10 cursor-pointer items-center rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              Écarter la proposition
+            </button>
+            <Link
+              href={`/documents/${first.id}`}
+              className="inline-flex h-10 items-center rounded-xl px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]"
+            >
+              Retour au document
+            </Link>
+          </div>
+        </div>
       ) : (
         <>
           <ul className="mt-8 hidden lg:block">

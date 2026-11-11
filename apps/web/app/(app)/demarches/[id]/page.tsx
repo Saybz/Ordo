@@ -327,11 +327,7 @@ function DemarcheBody({
                   onDismissed={() => {
                     setCompareProposals((prev) =>
                       prev.filter(
-                        (p) =>
-                          !(
-                            p.documentA.id === proposal.documentA.id &&
-                            p.documentB.id === proposal.documentB.id
-                          ),
+                        (p) => p.documentA.id !== proposal.documentA.id,
                       ),
                     );
                   }}

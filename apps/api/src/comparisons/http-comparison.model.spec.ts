@@ -87,4 +87,26 @@ describe('HttpComparisonModel', () => {
       BadGatewayException,
     );
   });
+
+  it('recovers écart lines from reasoning when content is empty', async () => {
+    fetchImpl.mockResolvedValue({
+      ok: true,
+      json: () =>
+        Promise.resolve({
+          choices: [
+            {
+              message: {
+                content: '',
+                reasoning:
+                  'Think hard.\nécart | Loyer | 800 € | 2 | 850 € | 1\nDone.',
+              },
+            },
+          ],
+        }),
+    });
+
+    await expect(model.compare(material)).resolves.toBe(
+      'écart | Loyer | 800 € | 2 | 850 € | 1',
+    );
+  });
 });

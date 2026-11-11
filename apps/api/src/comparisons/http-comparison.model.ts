@@ -1,4 +1,9 @@
 import { BadGatewayException } from '@nestjs/common';
+import {
+  assistantMessageText,
+  chatCompletionBody,
+  structuredTailFromReasoning,
+} from '../ask/llm-chat';
 import type { LlmConfig } from '../ask/llm-config';
 import type {
   ComparisonMaterial,
@@ -42,14 +47,12 @@ export class HttpComparisonModel implements ComparisonModel {
             Authorization: `Bearer ${this.config.apiKey}`,
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify({
-            model: this.config.model,
-            temperature: 0,
-            messages: [
+          body: JSON.stringify(
+            chatCompletionBody(this.config, [
               { role: 'system', content: SYSTEM_PROMPT },
               { role: 'user', content: renderMaterial(material) },
-            ],
-          }),
+            ]),
+          ),
           signal: AbortSignal.timeout(TIMEOUT_MS),
         },
       );
@@ -62,13 +65,20 @@ export class HttpComparisonModel implements ComparisonModel {
     }
 
     const body = (await response.json()) as {
-      choices?: { message?: { content?: unknown } }[];
+      choices?: {
+        message?: { content?: unknown; reasoning?: unknown };
+      }[];
     };
-    const content = body.choices?.[0]?.message?.content;
-    if (typeof content !== 'string' || content.trim().length === 0) {
+    const message = body.choices?.[0]?.message;
+    const content =
+      assistantMessageText(message) ??
+      (typeof message?.reasoning === 'string'
+        ? structuredTailFromReasoning(message.reasoning)
+        : null);
+    if (!content) {
       throw new BadGatewayException('Le modèle n’a pas pu répondre');
     }
-    return content.trim().slice(0, 4000);
+    return content.slice(0, 4000);
   }
 }
 
