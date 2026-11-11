@@ -18,6 +18,7 @@ import {
 } from '@/components/shell/app-shell';
 import { createDemarche, listDemarches } from '@/lib/api/demarches';
 import { demarcheDueUrgency } from '@/lib/demarche-due';
+import { pageMeasure } from '@/lib/page-measure';
 import { useWhen } from '@/lib/use-when';
 import { EmptyState } from '@/components/ui/empty-state';
 import { DemarchesListSkeleton } from '@/components/ui/skeleton';
@@ -35,8 +36,8 @@ export default function DemarchesPage() {
 
 function DemarchesPageFallback() {
   return (
-    <>
-      <header className="mb-5 max-w-3xl">
+    <div className={pageMeasure.list}>
+      <header className="mb-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
             <h1 className="hidden text-2xl font-semibold tracking-tight text-[var(--text-primary)] md:block md:text-3xl">
@@ -46,7 +47,7 @@ function DemarchesPageFallback() {
         </div>
       </header>
       <DemarchesListSkeleton />
-    </>
+    </div>
   );
 }
 
@@ -143,8 +144,8 @@ function DemarchesContent() {
   }
 
   return (
-    <>
-      <header className="mb-5 max-w-3xl">
+    <div className={pageMeasure.list}>
+      <header className="mb-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
             <h1 className="hidden text-2xl font-semibold tracking-tight text-[var(--text-primary)] md:block md:text-3xl">
@@ -184,7 +185,7 @@ function DemarchesContent() {
           }}
         />
       ) : (
-        <div className="flex max-w-3xl flex-col gap-3">
+        <div className="flex flex-col gap-3">
           <DemarcheCategoryTabs
             value={category}
             enCoursCount={enCours.length}
@@ -255,7 +256,7 @@ function DemarchesContent() {
           router.push(`/demarches/${created.id}`);
         }}
       />
-    </>
+    </div>
   );
 }
 

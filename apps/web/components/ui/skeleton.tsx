@@ -69,24 +69,21 @@ export function FindingListSkeleton({ cards = 2 }: { cards?: number }) {
 }
 
 /**
- * Accueil : colonne gauche Attention + À ranger · droite Récents (3).
+ * Accueil : héros Attention + pastilles suite · droite Récents (6).
  * La ligne de situation sous Bonjour est hors de ce bloc (header page).
  */
 export function HomeSkeleton() {
   return (
     <div
-      className="grid min-w-0 grid-cols-1 items-start gap-10 lg:grid-cols-2"
+      className="grid min-w-0 grid-cols-1 items-start gap-12 lg:grid-cols-2 lg:gap-14"
       aria-busy
       aria-label="Chargement…"
     >
-      <div className="flex min-w-0 flex-col gap-10">
+      <div className="flex min-w-0 flex-col gap-8">
         <section className="min-w-0">
-          <div className="mb-4">
-            <div className="flex items-center justify-between gap-3">
-              <SkeletonBone className="h-3.5 w-36 rounded" />
-              <SkeletonBone className="h-4 w-16 rounded" />
-            </div>
-            <SkeletonBone className="mt-2 h-3 w-48 rounded" />
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <SkeletonBone className="h-3.5 w-36 rounded" />
+            <SkeletonBone className="h-4 w-16 rounded" />
           </div>
           <ul className="flex flex-col gap-3">
             <li>
@@ -112,32 +109,24 @@ export function HomeSkeleton() {
         </section>
 
         <section className="min-w-0">
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <SkeletonBone className="h-3.5 w-24 rounded" />
-            <SkeletonBone className="h-4 w-16 rounded" />
+          <div className="flex flex-wrap gap-2">
+            <SkeletonBone className="h-9 w-28 rounded-full" />
+            <SkeletonBone className="h-9 w-28 rounded-full" />
           </div>
-          <ul className="divide-y divide-[var(--border-default)] rounded-2xl border border-[var(--border-default)] px-4">
-            {Array.from({ length: 2 }, (_, i) => (
-              <li
-                key={i}
-                className="flex items-baseline justify-between gap-3 py-2.5"
-              >
-                <SkeletonBone className="h-4 w-[55%] max-w-[12rem] rounded" />
-                <SkeletonBone className="h-3.5 w-20 shrink-0 rounded" />
-              </li>
-            ))}
-          </ul>
         </section>
       </div>
 
       <section className="min-w-0">
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <SkeletonBone className="h-3.5 w-36 rounded" />
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <SkeletonBone className="h-4 w-40 rounded" />
           <SkeletonBone className="h-4 w-16 rounded" />
         </div>
         <ul className="divide-y divide-[var(--border-default)]">
-          {Array.from({ length: 3 }, (_, i) => (
-            <li key={i} className="flex items-center gap-3 py-2">
+          {Array.from({ length: 6 }, (_, i) => (
+            <li
+              key={i}
+              className={`flex items-center gap-3 py-2${i >= 3 ? ' max-lg:hidden' : ''}`}
+            >
               <SkeletonBone className="h-4 min-w-0 flex-1 rounded" />
               <SkeletonBone className="h-5 w-14 shrink-0 rounded-full" />
               <SkeletonBone className="h-3.5 w-12 shrink-0 rounded" />
@@ -180,11 +169,7 @@ export function SimpleListSkeleton({ rows = 4 }: { rows?: number }) {
 /** Liste /demarches : onglets catégorie + liste groupée (colonnes légères dès md). */
 export function DemarchesListSkeleton({ rows = 3 }: { rows?: number }) {
   return (
-    <div
-      className="flex max-w-3xl flex-col gap-4"
-      aria-busy
-      aria-label="Chargement…"
-    >
+    <div className="flex flex-col gap-4" aria-busy aria-label="Chargement…">
       <SkeletonBone className="h-11 w-full max-w-sm rounded-xl" />
       <ul className="divide-y divide-[var(--border-default)] overflow-hidden rounded-2xl border border-[var(--border-default)] bg-[var(--background-elevated)]">
         {Array.from({ length: rows }, (_, i) => (

@@ -62,6 +62,7 @@ import { listFolders } from '@/lib/api/folders';
 import { buildFolderAncestors } from '@/lib/folders-tree';
 import { tapHaptic } from '@/lib/haptic';
 import { fileKindLabel } from '@/lib/document-preview';
+import { pageMeasure } from '@/lib/page-measure';
 import { usePollWhile } from '@/lib/use-poll-while';
 import { useWhen } from '@/lib/use-when';
 import {
@@ -431,7 +432,7 @@ export default function DocumentDetailPage() {
       {state === 'ready' && doc ? (
         <div className="sticky -top-[calc(1.5rem+1px)] z-20 -mx-4 -mt-6 mb-4 border-b border-[var(--border-default)] bg-[var(--background-default)] px-4 py-3 md:-top-8 md:-mx-6 md:-mt-8 md:px-6 lg:-top-10 lg:-mx-10 lg:-mt-10 lg:px-10">
           <div
-            className={`mx-auto w-full max-w-3xl ${showEnBrefColumn ? 'xl:max-w-6xl' : ''}`}
+            className={`mx-auto ${pageMeasure.read} ${showEnBrefColumn ? 'xl:max-w-6xl' : ''}`}
           >
             <nav
               aria-label="Fil d'Ariane"
@@ -589,7 +590,7 @@ export default function DocumentDetailPage() {
       >
         {doc ? (
           <div
-            className={`mx-auto flex w-full max-w-3xl flex-col gap-4 ${showEnBrefColumn ? 'xl:max-w-6xl' : ''}`}
+            className={`mx-auto flex ${pageMeasure.read} flex-col gap-4 ${showEnBrefColumn ? 'xl:max-w-6xl' : ''}`}
           >
             <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-[var(--text-tertiary)]">
               {doc.title.trim() === doc.originalFilename.trim() ? (

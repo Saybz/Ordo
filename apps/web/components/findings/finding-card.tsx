@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Info, TriangleAlert } from 'lucide-react';
+import { ArrowRight, Info, TriangleAlert, X } from 'lucide-react';
 import type { AlerteSummary } from '@ordo/shared-types';
 import { documentPageHref } from '@/lib/document-preview';
 import { returnPathFor, withReturnTo } from '@/lib/nav-return';
@@ -46,59 +46,85 @@ export function FindingCard({
 
   return (
     <article
-      className={`min-w-0 rounded-2xl border bg-[var(--background-elevated)] ${
+      className={`relative min-w-0 overflow-hidden rounded-2xl ${
+        urgent
+          ? 'border border-[var(--status-error)]/15 bg-[var(--status-error-subtle)]/55'
+          : 'border border-[var(--border-default)] bg-[var(--background-elevated)]'
+      } ${
         featured
-          ? 'border-[var(--border-default)] p-5 shadow-[0_1px_0_rgba(26,25,23,0.04)]'
-          : 'border-[var(--border-default)] p-4'
+          ? 'p-5 shadow-[0_8px_24px_-12px_rgba(60,50,40,0.18)]'
+          : 'px-4 py-3.5'
       } ${leaving ? 'ordo-list-item-out' : ''}`}
     >
-      <div className="flex items-center justify-between gap-3">
+      {urgent ? (
         <span
-          className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${
-            urgent
-              ? 'bg-[var(--status-error-subtle)] text-[var(--status-error)]'
-              : 'bg-[var(--background-subtle)] text-[var(--text-secondary)]'
-          }`}
-        >
-          <Icon aria-hidden className="h-3.5 w-3.5" strokeWidth={1.75} />
-          {urgent ? 'Urgente' : 'À noter'}
-        </span>
-        <button
-          type="button"
-          disabled={leaving}
-          onClick={() => void handleDismiss()}
-          className="shrink-0 text-xs text-[var(--text-tertiary)] hover:text-[var(--text-secondary)] disabled:opacity-50"
-        >
-          Ignorer
-        </button>
-      </div>
-      <p
-        className={`mt-3 font-medium break-words text-[var(--text-primary)] ${
-          featured ? 'text-base leading-snug' : 'text-sm'
-        }`}
-      >
-        {alerte.message}
-      </p>
-      <p className="mt-2 flex min-w-0 items-baseline gap-2 text-xs text-[var(--text-tertiary)]">
-        <Link
-          href={href}
-          className="min-w-0 truncate text-sm text-[var(--text-secondary)] hover:text-[var(--text-brand)]"
-        >
-          {documentTitle ?? 'Document'}
-        </Link>
-        <span aria-hidden>·</span>
-        <Link href={href} className="shrink-0 hover:text-[var(--text-brand)]">
-          Page {alerte.page}
-        </Link>
-      </p>
-      {featured ? (
-        <Link
-          href={href}
-          className="mt-4 inline-flex h-10 items-center justify-center rounded-xl bg-[var(--action-primary)] px-4 text-sm font-medium text-[var(--text-on-brand)] hover:bg-[var(--action-primary-hover)]"
-        >
-          Ouvrir la page
-        </Link>
+          aria-hidden
+          className="absolute inset-y-0 left-0 w-1 bg-[var(--status-error)]/70"
+        />
       ) : null}
+
+      <div className={`flex items-start gap-3 ${urgent ? 'pl-2' : ''}`}>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-3">
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${
+                urgent
+                  ? 'bg-[var(--background-elevated)]/80 text-[var(--status-error)]'
+                  : 'bg-[var(--background-subtle)] text-[var(--text-secondary)]'
+              }`}
+            >
+              <Icon aria-hidden className="h-3.5 w-3.5" strokeWidth={1.75} />
+              {urgent ? 'Urgente' : 'À noter'}
+            </span>
+            <button
+              type="button"
+              disabled={leaving}
+              onClick={() => void handleDismiss()}
+              aria-label="Ignorer cette alerte"
+              title="Ignorer"
+              className="relative z-[1] inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[var(--text-tertiary)] hover:bg-[var(--background-elevated)]/80 hover:text-[var(--text-secondary)] disabled:opacity-50"
+            >
+              <X className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
+            </button>
+          </div>
+
+          <p
+            className={`mt-2.5 font-medium break-words text-[var(--text-primary)] ${
+              featured
+                ? 'text-[0.95rem] leading-snug md:text-base'
+                : 'text-sm leading-snug'
+            }`}
+          >
+            {alerte.message}
+          </p>
+
+          <p className="mt-2 truncate text-xs text-[var(--text-tertiary)]">
+            <span className="text-[var(--text-secondary)]">
+              {documentTitle ?? 'Document'}
+            </span>
+            <span aria-hidden> · </span>
+            Page {alerte.page}
+          </p>
+
+          {featured ? (
+            <Link
+              href={href}
+              className="relative z-[1] mt-4 inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--action-primary)] px-3.5 text-sm font-medium text-[var(--text-on-brand)] hover:bg-[var(--action-primary-hover)]"
+            >
+              Ouvrir la page
+              <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />
+            </Link>
+          ) : (
+            <Link
+              href={href}
+              className="relative z-[1] mt-2.5 inline-flex items-center gap-1 text-xs font-medium text-[var(--text-brand)] hover:underline"
+            >
+              Ouvrir
+              <ArrowRight className="h-3 w-3" strokeWidth={2} aria-hidden />
+            </Link>
+          )}
+        </div>
+      </div>
     </article>
   );
 }

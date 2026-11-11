@@ -34,6 +34,21 @@ Seuils Tailwind par défaut, rien de personnalisé :
 - Cibles tactiles : 40 px minimum en mobile (`h-10 w-10`), 32 px dès `md`.
 - Les fenêtres (`Modal`) font `min(100% - 2rem, 28rem)` de large, `max-h` viewport − 2 rem, corps défilable : rien à adapter. Le sélecteur de dossier (`FolderPicker`) fixe la liste à `min(40vh, 16rem)` (hauteur stable vide ↔ plein) ; slide avant/arrière ~200 ms via Web Animations API (`prefers-reduced-motion` : coupe).
 
+## Grands écrans (ultrawide)
+
+Le shell (fond, sidebar, top bar) reste plein écran. La **zone utile** est plafonnée et **alignée à gauche** — pas de full-bleed des listes, pas d’îlot centré.
+
+Constantes : `apps/web/lib/page-measure.ts`.
+
+| Variante  | Classe Tailwind     | Usage                                                              |
+| --------- | ------------------- | ------------------------------------------------------------------ |
+| `list`    | `max-w-6xl` (~1152) | Listes peu de colonnes : Démarches, fiche Démarche, Corbeille      |
+| `library` | `max-w-7xl` (~1280) | Bibliothèque dense + Accueil 2 col. : Documents, Folders, Favoris… |
+| `read`    | `max-w-3xl` (~768)  | Lecture Document, Demander                                         |
+| `narrow`  | `max-w-2xl` (~672)  | Findings seuls, Boîte                                              |
+
+Sur 34″, la marge à droite du contenu est **normale**. Éviter d’étirer une ligne Nom → Échéance sur toute la largeur.
+
 ## Vérification (définition de « terminé »)
 
-Chaque écran touché est vérifié à **375**, **768** et **1280 px** : pas de défilement horizontal, rien de caché sans alternative (menu, `aria-label`). Captures dans la PR. Références : `screens/responsive/`.
+Chaque écran touché est vérifié à **375**, **768** et **1280 px** (et un coup d’œil ≥ **1920** si la page a un `pageMeasure`) : pas de défilement horizontal, rien de caché sans alternative (menu, `aria-label`). Captures dans la PR. Références : `screens/responsive/`.

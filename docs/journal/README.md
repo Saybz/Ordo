@@ -154,6 +154,15 @@ Les phases sont définies dans [`phases.mjs`](./phases.mjs) (miroir Notion : une
 | [091-document-breadcrumb-location.md](./091-document-breadcrumb-location.md) | Fil d’Ariane : retour + emplacement sur une ligne                            | polish hors ticket                                     |
 | [092-demarche-suivi.md](./092-demarche-suivi.md)                             | Démarche : nextAction, À suivre, Ask ajouter, bandeau fiche                  | polish hors ticket                                     |
 | [093-demarche-etapes.md](./093-demarche-etapes.md)                           | Démarche : étapes ordonnées (prochaine action dérivée)                       | polish hors ticket                                     |
+| [094-library-grid-longpress-menu.md](./094-library-grid-longpress-menu.md)   | Grille : long-press menu, ⋮ overlay sur le média                             | polish hors ticket                                     |
+| [095-library-toolbar-ordo.md](./095-library-toolbar-ordo.md)                 | Bibliothèque : outils compact + bandeau Ordo (Décrire / Ranger)              | polish hors ticket                                     |
+| [096-library-chrome-density.md](./096-library-chrome-density.md)             | Bibliothèque : Ordo sous outils, CTA unique, grille dans filtre              | polish hors ticket                                     |
+| [097-ranger-bilan-accepter.md](./097-ranger-bilan-accepter.md)               | Bilan Ranger : accepter dès la liste, pastille À ranger                      | polish hors ticket                                     |
+| [098-accueil-hierarchie.md](./098-accueil-hierarchie.md)                     | Accueil : héros Attention, pastilles suite, Récents allégés                  | polish hors ticket                                     |
+| [099-demarches-liste-prochaine.md](./099-demarches-liste-prochaine.md)       | Démarches : liste resserrée, pastilles échéance, prochaine action            | polish hors ticket                                     |
+| [100-demarche-ajouter-parcours.md](./100-demarche-ajouter-parcours.md)       | Démarche : ajouter docs via parcours dossiers + coches persistantes          | polish hors ticket                                     |
+| [101-page-measure-ultrawide.md](./101-page-measure-ultrawide.md)             | Grands écrans : pageMeasure (list / library / read / narrow)                 | polish hors ticket                                     |
+| [102-refonte-ui-choix.md](./102-refonte-ui-choix.md)                         | Synthèse arbitrages UI : Démarches, Ranger, Accueil, ultrawide               | polish hors ticket                                     |
 
 ## Template
 

@@ -10,6 +10,7 @@ import { useAuth } from '@/components/auth-provider';
 import { useToast } from '@/components/ui/toast-provider';
 import { askContextFromSearchParams } from '@/lib/ask-context';
 import { askHref } from '@/lib/ask-sources';
+import { pageMeasure } from '@/lib/page-measure';
 import { PageLoader } from '@/components/ui/ordo-loader';
 
 const EXAMPLES = [
@@ -37,7 +38,7 @@ function DemanderResult() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl">
+    <div className={`mx-auto ${pageMeasure.read}`}>
       <h1 className="mb-4 hidden text-2xl font-semibold text-[var(--text-primary)] md:block md:text-3xl">
         Demander à Ordo
       </h1>

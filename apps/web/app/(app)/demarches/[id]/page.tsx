@@ -53,6 +53,7 @@ import {
   demarcheDueUrgency,
 } from '@/lib/demarche-due';
 import { documentLocationLabel } from '@/lib/folders-tree';
+import { pageMeasure } from '@/lib/page-measure';
 import { useWhen } from '@/lib/use-when';
 import { DemarcheDetailSkeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast-provider';
@@ -244,12 +245,13 @@ function DemarcheBody({
   const urgency = demarcheDueUrgency(detail.dueOn);
   const dotLabel = demarcheDueDotLabel(detail.dueOn);
   const pageLabel = demarcheDuePageLabel(detail.dueOn);
+  const openSteps = detail.steps.filter((s) => s.doneAt == null).length;
   const titles = Object.fromEntries(
     detail.documents.map((d) => [d.id, d.title]),
   );
 
   return (
-    <>
+    <div className={pageMeasure.list}>
       <SyncAVerifierBadge count={detail.alertes.length} />
 
       <div className="mb-2">
@@ -279,10 +281,26 @@ function DemarcheBody({
             {pageLabel ? `Date limite ${pageLabel}` : 'Sans date limite'}
             {detail.state === 'terminee' ? ' · Terminée' : null}
           </p>
-          {detail.nextAction ? (
+          {detail.state === 'en_cours' ? (
             <p className="mt-2 text-sm text-[var(--text-primary)]">
-              <span className="text-[var(--text-tertiary)]">Ensuite · </span>
-              {detail.nextAction}
+              {detail.nextAction ? (
+                <>
+                  <span className="text-[var(--text-tertiary)]">
+                    Ensuite ·{' '}
+                  </span>
+                  {detail.nextAction}
+                  {detail.steps.length > 0 ? (
+                    <span className="text-[var(--text-tertiary)]">
+                      {' '}
+                      · {openSteps} restante{openSteps > 1 ? 's' : ''}
+                    </span>
+                  ) : null}
+                </>
+              ) : (
+                <span className="text-[var(--text-tertiary)]">
+                  Pas d’étape pour l’instant
+                </span>
+              )}
             </p>
           ) : null}
         </div>
@@ -534,6 +552,6 @@ function DemarcheBody({
           router.push('/demarches');
         }}
       />
-    </>
+    </div>
   );
 }

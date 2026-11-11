@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useMemo, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Copy,
@@ -259,21 +259,24 @@ export function DocumentLocationDialog({
   const samePlace = mode === 'move' && target === doc.folderId;
   const pickerCreating = createMode != null;
 
-  async function handleCreateFolder(name: string, parentId: string | null) {
-    setPending(true);
-    setError(null);
-    try {
-      const folder = await createFolder({ name, parentId });
-      setCreated((prev) => [...prev, folder]);
-      setTarget(folder.id);
-    } catch (err) {
-      throw err instanceof Error
-        ? err
-        : new Error('Impossible de créer le dossier');
-    } finally {
-      setPending(false);
-    }
-  }
+  const handleCreateFolder = useCallback(
+    async (name: string, parentId: string | null) => {
+      setPending(true);
+      setError(null);
+      try {
+        const folder = await createFolder({ name, parentId });
+        setCreated((prev) => [...prev, folder]);
+        setTarget(folder.id);
+      } catch (err) {
+        throw err instanceof Error
+          ? err
+          : new Error('Impossible de créer le dossier');
+      } finally {
+        setPending(false);
+      }
+    },
+    [],
+  );
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
