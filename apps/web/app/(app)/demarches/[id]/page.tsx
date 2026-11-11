@@ -180,8 +180,15 @@ function DemarcheBody({
 
   useEffect(() => {
     if (!openAddFromQuery) return;
-    setAddDocsOpen(true);
-    onAddQueryConsumed();
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (cancelled) return;
+      setAddDocsOpen(true);
+      onAddQueryConsumed();
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [openAddFromQuery, onAddQueryConsumed]);
 
   const loadCompareProposals = useCallback(async () => {
