@@ -183,8 +183,7 @@ export function AddDocumentsToDemarchePicker({
     ? (folders.find((f) => f.id === browseId) ?? null)
     : null;
   const children = useMemo(
-    () =>
-      sortLibraryFolders(listChildFolders(folders, browseId), sort),
+    () => sortLibraryFolders(listChildFolders(folders, browseId), sort),
     [folders, browseId, sort],
   );
   const placeLabel = documentLocationLabel(folders, browseId);
@@ -567,9 +566,7 @@ export function AddDocumentsToDemarchePicker({
                       />
                     ))
                   )
-                ) : emptyBrowse &&
-                  !nameFiltering &&
-                  typeFilter === 'all' ? (
+                ) : emptyBrowse && !nameFiltering && typeFilter === 'all' ? (
                   <li className="flex h-full items-center justify-center px-3 py-6 text-center text-sm text-[var(--text-tertiary)]">
                     Dossier vide. Naviguez ailleurs ou filtrez.
                   </li>
@@ -801,9 +798,7 @@ function BrowseFilterMenu({
                     key={chip.id}
                     type="button"
                     aria-pressed={active}
-                    onClick={() =>
-                      onTypeFilterChange(active ? 'all' : chip.id)
-                    }
+                    onClick={() => onTypeFilterChange(active ? 'all' : chip.id)}
                     className={`cursor-pointer rounded-full border px-3 py-1.5 text-sm font-medium transition-colors ${
                       active
                         ? 'border-[var(--action-primary)] bg-[var(--action-primary)] text-[var(--text-on-brand)]'

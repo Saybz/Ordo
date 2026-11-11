@@ -69,7 +69,6 @@ export default function RecentsPage() {
   });
   return (
     <div className={pageMeasure.library}>
-
       <div className="mb-2 flex items-center justify-between gap-4">
         <h1 className="hidden text-2xl font-semibold text-[var(--text-primary)] md:block md:text-3xl">
           Récents

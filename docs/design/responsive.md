@@ -40,12 +40,12 @@ Le shell (fond, sidebar, top bar) reste plein écran. La **zone utile** est plaf
 
 Constantes : `apps/web/lib/page-measure.ts`.
 
-| Variante   | Classe Tailwind     | Usage                                                                 |
-| ---------- | ------------------- | --------------------------------------------------------------------- |
-| `list`     | `max-w-6xl` (~1152) | Listes peu de colonnes : Démarches, fiche Démarche, Corbeille         |
-| `library`  | `max-w-7xl` (~1280) | Bibliothèque dense + Accueil 2 col. : Documents, Folders, Favoris…  |
-| `read`     | `max-w-3xl` (~768)  | Lecture Document, Demander                                          |
-| `narrow`   | `max-w-2xl` (~672)  | Findings seuls, Boîte                                               |
+| Variante  | Classe Tailwind     | Usage                                                              |
+| --------- | ------------------- | ------------------------------------------------------------------ |
+| `list`    | `max-w-6xl` (~1152) | Listes peu de colonnes : Démarches, fiche Démarche, Corbeille      |
+| `library` | `max-w-7xl` (~1280) | Bibliothèque dense + Accueil 2 col. : Documents, Folders, Favoris… |
+| `read`    | `max-w-3xl` (~768)  | Lecture Document, Demander                                         |
+| `narrow`  | `max-w-2xl` (~672)  | Findings seuls, Boîte                                              |
 
 Sur 34″, la marge à droite du contenu est **normale**. Éviter d’étirer une ligne Nom → Échéance sur toute la largeur.
 

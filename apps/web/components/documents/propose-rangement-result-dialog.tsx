@@ -86,8 +86,7 @@ export function ProposeRangementResultDialog({
     } catch (err) {
       setRowError((prev) => ({
         ...prev,
-        [item.id]:
-          err instanceof Error ? err.message : 'Rangement impossible',
+        [item.id]: err instanceof Error ? err.message : 'Rangement impossible',
       }));
       return false;
     }
@@ -128,9 +127,7 @@ export function ProposeRangementResultDialog({
       await onAccepted?.();
       toast({
         message:
-          okCount === 1
-            ? '1 document rangé'
-            : `${okCount} documents rangés`,
+          okCount === 1 ? '1 document rangé' : `${okCount} documents rangés`,
       });
     }
     if (okCount === queue.length) {
@@ -287,10 +284,7 @@ export function ProposeRangementResultDialog({
                       {item.title}
                     </span>
                     <Link
-                      href={withReturnTo(
-                        `/documents/${item.id}`,
-                        '/a-ranger',
-                      )}
+                      href={withReturnTo(`/documents/${item.id}`, '/a-ranger')}
                       onClick={onClose}
                       className="shrink-0 text-sm font-medium text-[var(--action-primary)] hover:underline"
                     >
@@ -326,10 +320,7 @@ export function ProposeRangementResultDialog({
               </button>
             ) : failed.length === 1 ? (
               <Link
-                href={withReturnTo(
-                  `/documents/${failed[0]!.id}`,
-                  '/a-ranger',
-                )}
+                href={withReturnTo(`/documents/${failed[0]!.id}`, '/a-ranger')}
                 onClick={onClose}
                 className={btnPrimary}
               >

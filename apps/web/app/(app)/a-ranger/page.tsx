@@ -17,10 +17,7 @@ import { pageMeasure } from '@/lib/page-measure';
 import { DocumentsTableSkeleton } from '@/components/ui/skeleton';
 
 function proposalLabel(document: DocumentARanger): string {
-  return proposalPathLabel(
-    document.rangement.path,
-    document.rangement.nouveau,
-  );
+  return proposalPathLabel(document.rangement.path, document.rangement.nouveau);
 }
 
 export default function ARangerPage() {
@@ -96,8 +93,7 @@ export default function ARangerPage() {
       setDocs((prev) => prev.filter((d) => d.id !== doc.id));
     } catch (err) {
       toast({
-        message:
-          err instanceof Error ? err.message : 'Rangement impossible',
+        message: err instanceof Error ? err.message : 'Rangement impossible',
       });
     } finally {
       setBusyId(null);
@@ -124,9 +120,7 @@ export default function ARangerPage() {
     if (okCount > 0) {
       toast({
         message:
-          okCount === 1
-            ? '1 document rangé'
-            : `${okCount} documents rangés`,
+          okCount === 1 ? '1 document rangé' : `${okCount} documents rangés`,
       });
     }
   }
@@ -152,7 +146,6 @@ export default function ARangerPage() {
 
   return (
     <div className={pageMeasure.library}>
-
       <div className="mb-2 flex flex-wrap items-end justify-between gap-3 lg:mb-2">
         <h1 className="hidden text-2xl font-semibold text-[var(--text-primary)] md:block md:text-3xl">
           À ranger

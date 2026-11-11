@@ -285,7 +285,9 @@ function DemarcheBody({
             <p className="mt-2 text-sm text-[var(--text-primary)]">
               {detail.nextAction ? (
                 <>
-                  <span className="text-[var(--text-tertiary)]">Ensuite · </span>
+                  <span className="text-[var(--text-tertiary)]">
+                    Ensuite ·{' '}
+                  </span>
                   {detail.nextAction}
                   {detail.steps.length > 0 ? (
                     <span className="text-[var(--text-tertiary)]">

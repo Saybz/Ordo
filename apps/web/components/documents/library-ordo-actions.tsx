@@ -94,8 +94,7 @@ export function LibraryOrdoActions({ actions }: LibraryOrdoActionsProps) {
   if (actions.length === 0) return null;
 
   const [primary, ...secondary] = actions;
-  const onlyAcceptQueue =
-    actions.length === 1 && actions[0]?.id === 'a-ranger';
+  const onlyAcceptQueue = actions.length === 1 && actions[0]?.id === 'a-ranger';
 
   return (
     <section

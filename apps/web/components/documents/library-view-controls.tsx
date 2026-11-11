@@ -1,12 +1,6 @@
 'use client';
 
-import {
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown, ListFilter } from 'lucide-react';
 import { LibraryLayoutToggle } from '@/components/documents/library-layout-toggle';
@@ -137,7 +131,8 @@ export function LibraryViewControls({
     if (!el) return;
     const r = el.getBoundingClientRect();
     const panel = panelRef.current;
-    const mw = panel?.offsetWidth || Math.min(PANEL_W, window.innerWidth - EDGE * 2);
+    const mw =
+      panel?.offsetWidth || Math.min(PANEL_W, window.innerWidth - EDGE * 2);
     const mh = panel?.offsetHeight || 200;
 
     let left = r.right - mw;

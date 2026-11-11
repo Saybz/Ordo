@@ -63,7 +63,9 @@ function DueBadge({
     );
   }
   return (
-    <span className="truncate text-xs text-[var(--text-tertiary)]">{label}</span>
+    <span className="truncate text-xs text-[var(--text-tertiary)]">
+      {label}
+    </span>
   );
 }
 
