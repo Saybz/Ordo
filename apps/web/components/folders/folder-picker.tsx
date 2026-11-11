@@ -232,9 +232,12 @@ export function FolderPicker({
   const onCreateModeChangeRef = useRef(onCreateModeChange);
   const exitCreateRef = useRef(exitCreate);
   const handleCreateRef = useRef(handleCreate);
-  onCreateModeChangeRef.current = onCreateModeChange;
-  exitCreateRef.current = exitCreate;
-  handleCreateRef.current = handleCreate;
+
+  useEffect(() => {
+    onCreateModeChangeRef.current = onCreateModeChange;
+    exitCreateRef.current = exitCreate;
+    handleCreateRef.current = handleCreate;
+  });
 
   useEffect(() => {
     if (!creating) {
