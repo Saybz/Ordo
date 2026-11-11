@@ -26,7 +26,14 @@ export type AskContext = {
 };
 
 /** Actions qu'Ordo peut proposer depuis Demander (catalogue fermé). */
-export type AskActionKind = 'comparer' | 'creer_demarche';
+export type AskActionKind =
+  'comparer' | 'creer_demarche' | 'ajouter_a_demarche';
+
+/** Démarche proposée dans un picker Ask (pas un Document). */
+export type AskDemarcheCandidate = {
+  demarcheId: string;
+  name: string;
+};
 
 /** Document affiché dans une proposition / un picker — pas le fichier. */
 export type AskActionCandidate = {
@@ -88,6 +95,10 @@ export type AskProposeAction = {
   demarcheName?: string;
   /** Documents déjà retenus pour la démarche (ex. document de la fiche). */
   documents?: AskActionCandidate[];
+  /** Démarche cible déjà choisie (`ajouter_a_demarche` ready). */
+  demarcheId?: string;
+  /** Choix parmi des Démarches en cours (`ajouter_a_demarche` needs_pick). */
+  demarcheCandidates?: AskDemarcheCandidate[];
 };
 
 /** Piste d’action proche du sens de la question (pas encore confirmée). */
@@ -113,10 +124,12 @@ export type AskProposeResponse =
 
 export type AskConfirmRequest = {
   proposalId: string;
-  /** Obligatoire si la proposition était `needs_pick`. */
+  /** Obligatoire si la proposition était `needs_pick` (Documents). */
   chosenDocumentId?: string;
   /** Remplace le nom proposé pour `creer_demarche`. */
   demarcheName?: string;
+  /** Obligatoire si `ajouter_a_demarche` était `needs_pick`. */
+  chosenDemarcheId?: string;
 };
 
 /** Après confirm : le web navigue vers `href` (comparaison ou fiche démarche). */
@@ -337,11 +350,28 @@ export type DocumentARanger = DocumentSummary & {
   rangement: DocumentRangement;
 };
 
+/** Lien Démarche exposé sur la fiche Document (sans les docs de la Démarche). */
+export type DocumentDemarcheLink = {
+  id: string;
+  name: string;
+};
+
+/** Suggestion d’ajout à une Démarche en cours (heuristique, pas un effet). */
+export type DocumentDemarcheSuggestion = {
+  id: string;
+  name: string;
+  reason: string;
+};
+
 /** Fiche : le résumé du Document plus sa Notice. Les listes restent un `DocumentSummary`. */
 export type DocumentDetail = DocumentSummary & {
   notice: DocumentNotice | null;
   /** Proposition ouverte. `null` s'il n'y en a pas, ou si elle a été écartée. */
   rangement: DocumentRangement | null;
+  /** Démarches en cours qui lient déjà ce Document. */
+  demarches: DocumentDemarcheLink[];
+  /** Démarches en cours proches (Notice / titre), hors celles déjà liées. */
+  demarcheSuggestions: DocumentDemarcheSuggestion[];
 };
 
 /** Un côté d'un écart. `null` : rien de cité pour ce Document, sans dire qu'il ne l'a pas. */
@@ -488,16 +518,31 @@ export type CreateAlerteRequest = {
   dueOn?: string | null;
 };
 
+/** Plafond d'étapes par Démarche (file courte, pas une todo app). */
+export const demarcheStepLimit = 7 as const;
+
 export const demarchePaths = {
   root: 'demarches',
   byId: (id: string) => `demarches/${id}`,
   documents: (id: string) => `demarches/${id}/documents`,
   document: (id: string, documentId: string) =>
     `demarches/${id}/documents/${documentId}`,
+  steps: (id: string) => `demarches/${id}/steps`,
+  step: (id: string, stepId: string) => `demarches/${id}/steps/${stepId}`,
+  reorderSteps: (id: string) => `demarches/${id}/steps/reorder`,
 } as const;
 
 /** Seul l'utilisateur pose cet état. Une date limite dépassée ne le change pas. */
 export type DemarcheState = 'en_cours' | 'terminee';
+
+/** Étape ordonnée. `doneAt` null = à faire. */
+export type DemarcheStep = {
+  id: string;
+  label: string;
+  position: number;
+  /** ISO, ou null si non cochée. */
+  doneAt: string | null;
+};
 
 /** Démarche en liste : pas les Documents ni les Alertes. */
 export type DemarcheSummary = {
@@ -505,6 +550,11 @@ export type DemarcheSummary = {
   name: string;
   /** Date limite `AAAA-MM-JJ`, ou null si aucune. */
   dueOn: string | null;
+  /**
+   * Première étape non faite (dérivée). Null s'il n'y en a pas.
+   * Pas un champ éditable : on crée / coche des Étapes.
+   */
+  nextAction: string | null;
   state: DemarcheState;
   updatedAt: string;
   /** Documents liés hors Corbeille. */
@@ -518,11 +568,12 @@ export type DemarcheDocumentSummary = DocumentSummary & {
 
 /**
  * Détail : la Démarche, ses Documents hors Corbeille (ordre d'ajout),
- * et les Alertes ouvertes de ces Documents.
+ * ses Étapes (ordre `position`), et les Alertes ouvertes de ces Documents.
  */
 export type DemarcheDetail = DemarcheSummary & {
   documents: DemarcheDocumentSummary[];
   alertes: AlerteSummary[];
+  steps: DemarcheStep[];
 };
 
 export type CreateDemarcheRequest = {
@@ -531,11 +582,26 @@ export type CreateDemarcheRequest = {
   dueOn?: string | null;
 };
 
-/** Au moins un champ. `dueOn: null` efface la date limite. */
+/** Au moins un champ. `dueOn: null` efface. */
 export type UpdateDemarcheRequest = {
   name?: string;
   dueOn?: string | null;
   state?: DemarcheState;
+};
+
+export type CreateDemarcheStepRequest = {
+  label: string;
+};
+
+/** Au moins un champ. `done: false` décoche. */
+export type UpdateDemarcheStepRequest = {
+  label?: string;
+  done?: boolean;
+};
+
+/** Nouvel ordre complet des ids d'étapes (toutes celles de la Démarche). */
+export type ReorderDemarcheStepsRequest = {
+  stepIds: string[];
 };
 
 export type AddDemarcheDocumentRequest = {

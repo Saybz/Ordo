@@ -77,6 +77,9 @@ export class AskActionsService {
     if (intent.type === 'comparer') {
       return this.proposeComparer(ownerId, intent, context);
     }
+    if (intent.type === 'ajouter_a_demarche') {
+      return this.proposeAddToDemarche(ownerId, intent, context);
+    }
     return this.proposeDemarche(ownerId, intent, context);
   }
 
@@ -112,6 +115,35 @@ export class AskActionsService {
     }
 
     assertDemoAllowsWrite(user);
+
+    if (stored.action === 'ajouter_a_demarche') {
+      const demarcheId = (
+        stored.demarcheId ||
+        body.chosenDemarcheId?.trim() ||
+        ''
+      ).trim();
+      if (!demarcheId) {
+        throw new BadRequestException('chosenDemarcheId is required');
+      }
+      const documentId = (
+        stored.documentIds?.[0] ||
+        body.chosenDocumentId?.trim() ||
+        ''
+      ).trim();
+      if (!documentId) {
+        throw new BadRequestException('documentId is required');
+      }
+      const detail = await this.demarches.addDocument(ownerId, demarcheId, {
+        documentId,
+      });
+      return {
+        kind: 'done',
+        action: 'ajouter_a_demarche',
+        href: `/demarches/${detail.id}`,
+        message: `Document ajouté à « ${detail.name} ».`,
+      };
+    }
+
     const name = (
       body.demarcheName?.trim() ||
       stored.demarcheName ||
@@ -286,6 +318,99 @@ export class AskActionsService {
       summary: `Comparer « ${anchor.title} » avec lequel de ces documents ?`,
       anchor,
       candidates: candidates.slice(0, MAX_CANDIDATES),
+    };
+  }
+
+  private async proposeAddToDemarche(
+    ownerId: string,
+    intent: Extract<
+      ReturnType<typeof parseAskIntent>,
+      { type: 'ajouter_a_demarche' }
+    >,
+    context?: AskContext,
+  ): Promise<AskProposeResponse> {
+    if (intent.usesCurrentDocument && !context?.documentId) {
+      return {
+        kind: 'clarify',
+        action: 'ajouter_a_demarche',
+        message:
+          'Ouvrez la fiche du document à lier, puis redemandez (ex. « ajoute ce document à la démarche Location »).',
+      };
+    }
+    if (!intent.usesCurrentDocument && !context?.documentId) {
+      return {
+        kind: 'clarify',
+        action: 'ajouter_a_demarche',
+        message:
+          'Ouvrez le document à ajouter, ou dites « ajoute ce document à la démarche… » depuis sa fiche.',
+      };
+    }
+    const documentId = context!.documentId!;
+    const candidate = await this.toCandidate(ownerId, documentId);
+    if (!candidate) {
+      return {
+        kind: 'clarify',
+        action: 'ajouter_a_demarche',
+        message: 'Le document de cette page est introuvable.',
+      };
+    }
+
+    const open = (await this.demarches.list(ownerId)).filter(
+      (d) => d.state === 'en_cours',
+    );
+    if (open.length === 0) {
+      return {
+        kind: 'clarify',
+        action: 'ajouter_a_demarche',
+        message:
+          'Aucune démarche en cours. Créez-en une d’abord (ex. « crée une démarche Location »).',
+      };
+    }
+
+    const query = intent.demarcheQuery.trim().toLowerCase();
+    let matched = open;
+    if (query.length >= 2) {
+      matched = open.filter((d) => d.name.toLowerCase().includes(query));
+      if (matched.length === 0) {
+        matched = open;
+      }
+    }
+
+    if (matched.length === 1) {
+      const demarche = matched[0]!;
+      const proposalId = await this.store.save({
+        userId: ownerId,
+        action: 'ajouter_a_demarche',
+        demarcheId: demarche.id,
+        documentIds: [documentId],
+      });
+      return {
+        kind: 'action',
+        proposalId,
+        action: 'ajouter_a_demarche',
+        status: 'ready',
+        summary: `Ajouter « ${candidate.title} » à « ${demarche.name} » ?`,
+        demarcheId: demarche.id,
+        documents: [candidate],
+      };
+    }
+
+    const proposalId = await this.store.save({
+      userId: ownerId,
+      action: 'ajouter_a_demarche',
+      documentIds: [documentId],
+    });
+    return {
+      kind: 'action',
+      proposalId,
+      action: 'ajouter_a_demarche',
+      status: 'needs_pick',
+      summary: `Ajouter « ${candidate.title} » à laquelle de ces démarches ?`,
+      documents: [candidate],
+      demarcheCandidates: matched.slice(0, MAX_CANDIDATES).map((d) => ({
+        demarcheId: d.id,
+        name: d.name,
+      })),
     };
   }
 

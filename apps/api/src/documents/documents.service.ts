@@ -17,6 +17,7 @@ import type {
   UpdateDocumentRequest,
 } from '@ordo/shared-types';
 import { PrismaService } from '../prisma/prisma.service';
+import { DemarchesService } from '../demarches/demarches.service';
 import { NoticesService } from '../notices/notices.service';
 import { RangementsService } from '../rangements/rangements.service';
 import {
@@ -56,6 +57,7 @@ export class DocumentsService {
     private readonly notices: NoticesService,
     private readonly readingNotices: ReadingNoticesService,
     private readonly rangements: RangementsService,
+    private readonly demarches: DemarchesService,
   ) {}
 
   async upload(
@@ -192,11 +194,24 @@ export class DocumentsService {
 
   async get(ownerId: string, documentId: string): Promise<DocumentDetail> {
     const document = await this.requireOwnedActive(ownerId, documentId);
-    const [notice, rangement] = await Promise.all([
+    const [notice, rangement, demarches] = await Promise.all([
       this.notices.findForDocument(ownerId, documentId),
       this.rangements.findForDocument(ownerId, documentId),
+      this.demarches.listForDocument(ownerId, documentId),
     ]);
-    return { ...toDocumentSummary(document), notice, rangement };
+    const demarcheSuggestions = await this.demarches.suggestForDocument(
+      ownerId,
+      documentId,
+      notice,
+      document.title,
+    );
+    return {
+      ...toDocumentSummary(document),
+      notice,
+      rangement,
+      demarches,
+      demarcheSuggestions,
+    };
   }
 
   /** Accepte le rangement proposé : crée les Folders manquants et déplace le Document. */

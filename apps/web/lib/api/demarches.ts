@@ -1,9 +1,12 @@
 import {
   demarchePaths,
   type CreateDemarcheRequest,
+  type CreateDemarcheStepRequest,
   type DemarcheDetail,
   type DemarcheSummary,
+  type ReorderDemarcheStepsRequest,
   type UpdateDemarcheRequest,
+  type UpdateDemarcheStepRequest,
 } from '@ordo/shared-types';
 import { apiFetch } from './client';
 
@@ -56,4 +59,44 @@ export function removeDemarcheDocument(
     demarchePaths.document(demarcheId, documentId),
     { method: 'DELETE' },
   );
+}
+
+export function addDemarcheStep(
+  demarcheId: string,
+  body: CreateDemarcheStepRequest,
+): Promise<DemarcheDetail> {
+  return apiFetch<DemarcheDetail>(demarchePaths.steps(demarcheId), {
+    method: 'POST',
+    body,
+  });
+}
+
+export function updateDemarcheStep(
+  demarcheId: string,
+  stepId: string,
+  body: UpdateDemarcheStepRequest,
+): Promise<DemarcheDetail> {
+  return apiFetch<DemarcheDetail>(demarchePaths.step(demarcheId, stepId), {
+    method: 'PATCH',
+    body,
+  });
+}
+
+export function removeDemarcheStep(
+  demarcheId: string,
+  stepId: string,
+): Promise<DemarcheDetail> {
+  return apiFetch<DemarcheDetail>(demarchePaths.step(demarcheId, stepId), {
+    method: 'DELETE',
+  });
+}
+
+export function reorderDemarcheSteps(
+  demarcheId: string,
+  body: ReorderDemarcheStepsRequest,
+): Promise<DemarcheDetail> {
+  return apiFetch<DemarcheDetail>(demarchePaths.reorderSteps(demarcheId), {
+    method: 'POST',
+    body,
+  });
 }

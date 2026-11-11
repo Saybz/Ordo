@@ -19,7 +19,19 @@ export type AskIntentDemarche = {
   name: string;
 };
 
-export type AskIntent = AskIntentAnswer | AskIntentComparer | AskIntentDemarche;
+export type AskIntentAddToDemarche = {
+  type: 'ajouter_a_demarche';
+  action: 'ajouter_a_demarche';
+  usesCurrentDocument: boolean;
+  /** Nom / fragment pour retrouver la Démarche, déjà trimé. */
+  demarcheQuery: string;
+};
+
+export type AskIntent =
+  | AskIntentAnswer
+  | AskIntentComparer
+  | AskIntentDemarche
+  | AskIntentAddToDemarche;
 
 /** Suggestion affichée quand le sens est proche d’une action sans match ferme. */
 export type AskIntentSuggestion = {
@@ -40,6 +52,12 @@ const FACTUAL_RE =
  */
 const DEMARCHE_ACTION_RE =
   /\b(cr[ée]e[rz]?|ouvrir|lance[rz]?|d[ée]marre[rz]?|ajoute[rz]?|organis[ee][rz]?)\b|\bmett(?:re|er|e)?\s+en\s+place\b|\bmise\s+en\s+place\b|\bnouvelle\s+d[ée]marche\b/i;
+/**
+ * Lier un document à une Démarche déjà créée.
+ * Pas de `\b` avant `à` : en JS, `à` n’est pas un `\w`, donc `\bà` ne matche jamais.
+ */
+const ADD_TO_DEMARCHE_RE =
+  /\b(ajoute[rz]?|mets?|mette[rz]?|lie[rz]?|rattache[rz]?)\b.+\s(?:à|a|dans|sur)\s+(?:la\s+)?d[ée]marche\b|\bd[ée]marche\b.+\b(ajoute[rz]?|mets?|mette[rz]?|lie[rz]?)\b/i;
 /**
  * « ce document », « ce doc », fautes (« docuement »), « celui-ci ».
  * `doc\w*` couvre document / doc / docuement.
@@ -62,6 +80,10 @@ export function parseAskIntent(raw: string): AskIntent {
 
   if (COMPARE_RE.test(question)) {
     return parseComparer(question);
+  }
+
+  if (looksLikeAddToDemarche(question)) {
+    return parseAddToDemarche(question);
   }
 
   if (looksLikeCreateDemarche(question)) {
@@ -122,14 +144,41 @@ export function suggestAskIntents(raw: string): AskIntentSuggestion[] {
   return out.slice(0, 3);
 }
 
+function looksLikeAddToDemarche(question: string): boolean {
+  if (!HAS_DEMARCHE.test(question)) return false;
+  if (/\b(cr[ée]e[rz]?|nouvelle)\b/i.test(question)) return false;
+  return ADD_TO_DEMARCHE_RE.test(question);
+}
+
 function looksLikeCreateDemarche(question: string): boolean {
   if (!HAS_DEMARCHE.test(question)) return false;
+  if (looksLikeAddToDemarche(question)) return false;
   if (FACTUAL_RE.test(question) && !DEMARCHE_ACTION_RE.test(question)) {
     return false;
   }
   // Toute mention de « démarche » hors question factuelle pure → création.
   // Couvre « mette en place une démarche pour … » même avec faute.
   return true;
+}
+
+function parseAddToDemarche(question: string): AskIntentAddToDemarche {
+  const usesCurrentDocument = refersToCurrentDocument(question);
+  let query = question;
+  query = query.replace(ADD_TO_DEMARCHE_RE, ' ');
+  query = query.replace(CURRENT_DOC_RE, ' ');
+  query = query.replace(HAS_DEMARCHE, ' ');
+  query = query.replace(
+    /\b(ajoute[rz]?|mets?|mette[rz]?|lie[rz]?|rattache[rz]?|à|a|dans|sur|la|le|les|ce|cet|cette|document|doc\w*|fichier)\b/gi,
+    ' ',
+  );
+  query = query.replace(/[?!.«»"]+/g, ' ');
+  query = collapse(query);
+  return {
+    type: 'ajouter_a_demarche',
+    action: 'ajouter_a_demarche',
+    usesCurrentDocument,
+    demarcheQuery: query.slice(0, 80),
+  };
 }
 
 function parseComparer(question: string): AskIntentComparer {
@@ -199,5 +248,9 @@ function collapse(value: string): string {
 }
 
 export function isAskActionKind(value: string): value is AskActionKind {
-  return value === 'comparer' || value === 'creer_demarche';
+  return (
+    value === 'comparer' ||
+    value === 'creer_demarche' ||
+    value === 'ajouter_a_demarche'
+  );
 }

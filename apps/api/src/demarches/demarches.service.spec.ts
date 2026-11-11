@@ -31,11 +31,22 @@ describe('DemarchesService', () => {
     demarcheDocument: {
       upsert: jest.fn(),
       findUnique: jest.fn(),
+      findMany: jest.fn(),
       delete: jest.fn(),
     },
     document: {
       findFirst: jest.fn(),
     },
+    demarcheStep: {
+      count: jest.fn(),
+      aggregate: jest.fn(),
+      create: jest.fn(),
+      findFirst: jest.fn(),
+      findMany: jest.fn(),
+      update: jest.fn(),
+      delete: jest.fn(),
+    },
+    $transaction: jest.fn(async (ops) => Promise.all(ops)),
   };
   const alertes = {
     listOpenForDocuments: jest.fn().mockResolvedValue([]),
@@ -67,6 +78,7 @@ describe('DemarchesService', () => {
         id: 'm1',
         name: 'Impôts 2026',
         dueOn: '2026-05-31',
+        nextAction: null,
         state: 'en_cours',
         updatedAt: atIso,
         documentCount: 0,
@@ -91,6 +103,7 @@ describe('DemarchesService', () => {
           dueOn: new Date('2026-01-01T00:00:00.000Z'),
           state: 'terminee',
           updatedAt: at,
+          steps: [],
           _count: { documents: 0 },
         },
         {
@@ -99,6 +112,7 @@ describe('DemarchesService', () => {
           dueOn: null,
           state: 'en_cours',
           updatedAt: at,
+          steps: [],
           _count: { documents: 2 },
         },
         {
@@ -107,6 +121,7 @@ describe('DemarchesService', () => {
           dueOn: new Date('2026-12-01T00:00:00.000Z'),
           state: 'en_cours',
           updatedAt: at,
+          steps: [],
           _count: { documents: 1 },
         },
         {
@@ -115,6 +130,7 @@ describe('DemarchesService', () => {
           dueOn: new Date('2026-06-01T00:00:00.000Z'),
           state: 'en_cours',
           updatedAt: at,
+          steps: [],
           _count: { documents: 0 },
         },
         {
@@ -123,6 +139,7 @@ describe('DemarchesService', () => {
           dueOn: null,
           state: 'terminee',
           updatedAt: at,
+          steps: [],
           _count: { documents: 3 },
         },
       ]);
@@ -141,6 +158,7 @@ describe('DemarchesService', () => {
         dueOn: null,
         state: 'en_cours',
         updatedAt: at,
+        steps: [],
         documents: [
           {
             addedAt: new Date('2026-10-01T00:00:00.000Z'),
@@ -197,7 +215,8 @@ describe('DemarchesService', () => {
         dueOn: new Date('2026-05-31T00:00:00.000Z'),
         state: 'en_cours',
         updatedAt: at,
-        _count: { documents: 1 },
+        steps: [],
+          _count: { documents: 1 },
       });
       prisma.demarche.update.mockResolvedValue({
         id: 'm1',
@@ -236,7 +255,8 @@ describe('DemarchesService', () => {
         dueOn: null,
         state: 'terminee',
         updatedAt: at,
-        _count: { documents: 0 },
+        steps: [],
+          _count: { documents: 0 },
       });
       prisma.demarche.update.mockResolvedValue({
         id: 'm1',
@@ -260,7 +280,8 @@ describe('DemarchesService', () => {
         dueOn: null,
         state: 'en_cours',
         updatedAt: at,
-        _count: { documents: 2 },
+        steps: [],
+          _count: { documents: 2 },
       });
       prisma.demarche.delete.mockResolvedValue({});
 
@@ -282,6 +303,7 @@ describe('DemarchesService', () => {
           dueOn: null,
           state: 'en_cours',
           updatedAt: at,
+          steps: [],
           _count: { documents: 0 },
         })
         .mockResolvedValueOnce({
@@ -290,6 +312,7 @@ describe('DemarchesService', () => {
           dueOn: null,
           state: 'en_cours',
           updatedAt: at,
+          steps: [],
           documents: [
             {
               addedAt: at,
@@ -322,6 +345,7 @@ describe('DemarchesService', () => {
           dueOn: null,
           state: 'en_cours',
           updatedAt: at,
+          steps: [],
           _count: { documents: 1 },
         })
         .mockResolvedValueOnce({
@@ -330,6 +354,7 @@ describe('DemarchesService', () => {
           dueOn: null,
           state: 'en_cours',
           updatedAt: at,
+          steps: [],
           documents: [{ addedAt: at, document: docRow }],
         });
       prisma.document.findFirst.mockResolvedValue({ id: 'd1' });
@@ -348,7 +373,8 @@ describe('DemarchesService', () => {
         dueOn: null,
         state: 'en_cours',
         updatedAt: at,
-        _count: { documents: 0 },
+        steps: [],
+          _count: { documents: 0 },
       });
       prisma.document.findFirst.mockResolvedValue(null);
 
@@ -368,6 +394,7 @@ describe('DemarchesService', () => {
           dueOn: null,
           state: 'en_cours',
           updatedAt: at,
+          steps: [],
           _count: { documents: 1 },
         })
         .mockResolvedValueOnce({
@@ -376,6 +403,7 @@ describe('DemarchesService', () => {
           dueOn: null,
           state: 'en_cours',
           updatedAt: at,
+          steps: [],
           documents: [],
         });
       prisma.demarcheDocument.findUnique.mockResolvedValue({
@@ -401,7 +429,8 @@ describe('DemarchesService', () => {
         dueOn: null,
         state: 'en_cours',
         updatedAt: at,
-        _count: { documents: 0 },
+        steps: [],
+          _count: { documents: 0 },
       });
       prisma.demarcheDocument.findUnique.mockResolvedValue(null);
 

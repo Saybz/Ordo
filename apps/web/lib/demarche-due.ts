@@ -99,7 +99,7 @@ export function demarcheDueListLabel(
   if (days === null) return 'Sans date';
   if (days < 0) {
     const ago = -days;
-    return `Dépassée · ${ago} j`;
+    return ago === 1 ? 'Retard · 1 j' : `Retard · ${ago} j`;
   }
   if (days === 0) return 'Aujourd’hui';
   if (days === 1) return 'Demain';

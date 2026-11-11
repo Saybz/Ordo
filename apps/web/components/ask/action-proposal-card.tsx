@@ -22,24 +22,37 @@ export function ActionProposalCard({
   onCancel,
 }: ActionProposalCardProps) {
   const toast = useToast();
+  const needsDemarchePick =
+    proposal.action === 'ajouter_a_demarche' &&
+    proposal.status === 'needs_pick';
+  const needsDocPick = proposal.status === 'needs_pick' && !needsDemarchePick;
+
   const [pickedId, setPickedId] = useState<string | null>(
     proposal.target?.documentId ?? null,
+  );
+  const [pickedDemarcheId, setPickedDemarcheId] = useState<string | null>(
+    proposal.demarcheId ?? null,
   );
   const [demarcheName, setDemarcheName] = useState(proposal.demarcheName ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const needsPick = proposal.status === 'needs_pick';
   const canConfirm =
     !busy &&
     (proposal.action === 'creer_demarche'
       ? demarcheName.trim().length > 0
-      : needsPick
-        ? pickedId != null
-        : true);
+      : needsDemarchePick
+        ? pickedDemarcheId != null
+        : needsDocPick
+          ? pickedId != null
+          : true);
 
   const confirmLabel =
-    proposal.action === 'comparer' ? 'Comparer' : 'Créer la démarche';
+    proposal.action === 'comparer'
+      ? 'Comparer'
+      : proposal.action === 'ajouter_a_demarche'
+        ? 'Ajouter'
+        : 'Créer la démarche';
 
   async function onConfirm() {
     if (!canConfirm) return;
@@ -48,7 +61,10 @@ export function ActionProposalCard({
     try {
       const done = await confirmAsk({
         proposalId: proposal.proposalId,
-        ...(pickedId && needsPick ? { chosenDocumentId: pickedId } : {}),
+        ...(pickedId && needsDocPick ? { chosenDocumentId: pickedId } : {}),
+        ...(pickedDemarcheId && needsDemarchePick
+          ? { chosenDemarcheId: pickedDemarcheId }
+          : {}),
         ...(proposal.action === 'creer_demarche'
           ? { demarcheName: demarcheName.trim() }
           : {}),
@@ -99,7 +115,7 @@ export function ActionProposalCard({
         </ul>
       ) : null}
 
-      {needsPick && proposal.candidates ? (
+      {needsDocPick && proposal.candidates ? (
         <fieldset className="mt-4">
           <legend className="mb-2 text-sm font-medium text-[var(--text-secondary)]">
             Choisissez un document
@@ -136,6 +152,45 @@ export function ActionProposalCard({
                           {candidate.location}
                         </span>
                       ) : null}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </fieldset>
+      ) : null}
+
+      {needsDemarchePick && proposal.demarcheCandidates ? (
+        <fieldset className="mt-4">
+          <legend className="mb-2 text-sm font-medium text-[var(--text-secondary)]">
+            Choisissez une démarche
+          </legend>
+          <ul className="flex max-h-56 flex-col gap-1 overflow-auto">
+            {proposal.demarcheCandidates.map((candidate) => {
+              const selected = pickedDemarcheId === candidate.demarcheId;
+              return (
+                <li key={candidate.demarcheId}>
+                  <button
+                    type="button"
+                    onClick={() => setPickedDemarcheId(candidate.demarcheId)}
+                    aria-pressed={selected}
+                    className={`flex w-full cursor-pointer items-start gap-3 rounded-xl border px-3 py-2.5 text-left text-sm transition-colors ${
+                      selected
+                        ? 'border-[var(--action-primary)] bg-[var(--background-elevated)]'
+                        : 'border-[var(--border-default)] bg-[var(--background-elevated)] hover:bg-[var(--background-subtle)]'
+                    }`}
+                  >
+                    <span
+                      className={`mt-0.5 h-4 w-4 shrink-0 rounded-full border ${
+                        selected
+                          ? 'border-[var(--action-primary)] bg-[var(--action-primary)]'
+                          : 'border-[var(--border-default)]'
+                      }`}
+                      aria-hidden
+                    />
+                    <span className="font-medium text-[var(--text-primary)]">
+                      {candidate.name}
                     </span>
                   </button>
                 </li>

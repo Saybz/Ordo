@@ -99,6 +99,23 @@ describe('parseAskIntent', () => {
       type: 'answer',
     });
   });
+
+  it('detects ajouter_a_demarche with current document', () => {
+    expect(parseAskIntent('ajoute ce document à la démarche Location')).toEqual(
+      {
+        type: 'ajouter_a_demarche',
+        action: 'ajouter_a_demarche',
+        usesCurrentDocument: true,
+        demarcheQuery: 'Location',
+      },
+    );
+  });
+
+  it('does not treat create wording as add-to-demarche', () => {
+    expect(parseAskIntent('Crée une démarche Location')).toMatchObject({
+      type: 'creer_demarche',
+    });
+  });
 });
 
 describe('suggestAskIntents', () => {

@@ -20,7 +20,10 @@ import { CurrentUser } from '../auth/current-user.decorator';
 import { SessionGuard } from '../auth/session.guard';
 import { AddDemarcheDocumentDto } from './dto/add-demarche-document.dto';
 import { CreateDemarcheDto } from './dto/create-demarche.dto';
+import { CreateDemarcheStepDto } from './dto/create-demarche-step.dto';
+import { ReorderDemarcheStepsDto } from './dto/reorder-demarche-steps.dto';
 import { UpdateDemarcheDto } from './dto/update-demarche.dto';
+import { UpdateDemarcheStepDto } from './dto/update-demarche-step.dto';
 import { DemarchesService } from './demarches.service';
 
 @Controller()
@@ -88,5 +91,46 @@ export class DemarchesController {
   ): Promise<DemarcheDetail> {
     assertDemoAllowsWrite(user);
     return this.demarches.removeDocument(user.id, id, documentId);
+  }
+
+  @Post(`${demarchePaths.root}/:id/steps`)
+  addStep(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() body: CreateDemarcheStepDto,
+  ): Promise<DemarcheDetail> {
+    assertDemoAllowsWrite(user);
+    return this.demarches.addStep(user.id, id, body);
+  }
+
+  @Post(`${demarchePaths.root}/:id/steps/reorder`)
+  reorderSteps(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() body: ReorderDemarcheStepsDto,
+  ): Promise<DemarcheDetail> {
+    assertDemoAllowsWrite(user);
+    return this.demarches.reorderSteps(user.id, id, body);
+  }
+
+  @Patch(`${demarchePaths.root}/:id/steps/:stepId`)
+  updateStep(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Param('stepId') stepId: string,
+    @Body() body: UpdateDemarcheStepDto,
+  ): Promise<DemarcheDetail> {
+    assertDemoAllowsWrite(user);
+    return this.demarches.updateStep(user.id, id, stepId, body);
+  }
+
+  @Delete(`${demarchePaths.root}/:id/steps/:stepId`)
+  removeStep(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Param('stepId') stepId: string,
+  ): Promise<DemarcheDetail> {
+    assertDemoAllowsWrite(user);
+    return this.demarches.removeStep(user.id, id, stepId);
   }
 }
