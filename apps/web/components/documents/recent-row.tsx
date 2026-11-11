@@ -33,7 +33,7 @@ export function RecentRow({
   return (
     <Link
       href={href}
-      className={`flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-[var(--background-subtle)] ${className}`.trim()}
+      className={`-mx-2 flex items-center gap-3 rounded-xl px-2 py-2.5 text-sm hover:bg-[var(--background-subtle)] ${className}`.trim()}
     >
       <span className="min-w-0 flex-1 truncate font-medium text-[var(--text-primary)]">
         {document.title}

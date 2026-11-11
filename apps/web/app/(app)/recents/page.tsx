@@ -11,6 +11,7 @@ import { listFolders } from '@/lib/api/folders';
 import { documentLocationLabel } from '@/lib/folders-tree';
 import { usePollWhile } from '@/lib/use-poll-while';
 import { useWhen } from '@/lib/use-when';
+import { pageMeasure } from '@/lib/page-measure';
 import { DocumentsTableSkeleton } from '@/components/ui/skeleton';
 
 export default function RecentsPage() {
@@ -67,7 +68,7 @@ export default function RecentsPage() {
     void refreshQuiet();
   });
   return (
-    <>
+    <div className={pageMeasure.library}>
       <div className="mb-2 flex items-center justify-between gap-4">
         <h1 className="hidden text-2xl font-semibold text-[var(--text-primary)] md:block md:text-3xl">
           Récents
@@ -115,6 +116,6 @@ export default function RecentsPage() {
           }
         />
       )}
-    </>
+    </div>
   );
 }

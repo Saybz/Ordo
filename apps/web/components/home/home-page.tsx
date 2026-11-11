@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { useCallback, useState, type ReactNode } from 'react';
 import {
-  Clock,
   Flag,
   FolderInput,
   GitCompareArrows,
@@ -32,17 +31,19 @@ import { dismissAlerte, listOpenAlertes } from '@/lib/api/alertes';
 import { listComparisonProposals } from '@/lib/api/comparisons';
 import { listDemarches } from '@/lib/api/demarches';
 import { listARanger, listDocuments } from '@/lib/api/documents';
-import { demarcheDueListLabel, demarcheDueUrgency } from '@/lib/demarche-due';
-import { withReturnTo } from '@/lib/nav-return';
+import { demarcheDueUrgency } from '@/lib/demarche-due';
+import { pageMeasure } from '@/lib/page-measure';
 import { usePollWhile } from '@/lib/use-poll-while';
 import { useWhen } from '@/lib/use-when';
 
-const RECENTS_HOME = 3;
+/** Desktop : 6. Mobile (sous lg) : seules les 3 premières restent visibles. */
+const RECENTS_HOME = 6;
+const RECENTS_HOME_MOBILE = 3;
 const ALERTES_HOME = 3;
 const COMPARE_HOME = 2;
 const SUIVRE_HOME = 3;
 
-/** Icône + titre + « Voir tout » sur une seule ligne (même axe vertical). */
+/** Titre de section primaire (attention) — uppercase discret + Voir tout. */
 function SectionHeading({
   icon: Icon,
   href,
@@ -71,6 +72,31 @@ function SectionHeading({
         </Link>
       ) : null}
     </div>
+  );
+}
+
+/** Pastille de suite (ranger / suivre / comparer) — secondaire au héros. */
+function FollowUpChip({
+  href,
+  icon: Icon,
+  label,
+}: {
+  href: string;
+  icon: LucideIcon;
+  label: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className="inline-flex h-9 max-w-full items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:border-[var(--text-brand)]/35 hover:bg-[var(--background-subtle)] hover:text-[var(--text-primary)]"
+    >
+      <Icon
+        aria-hidden
+        className="size-3.5 shrink-0 text-[var(--text-tertiary)]"
+        strokeWidth={1.75}
+      />
+      <span className="truncate">{label}</span>
+    </Link>
   );
 }
 
@@ -158,17 +184,19 @@ export function HomePage() {
   const homeAlertes = alertes.slice(0, ALERTES_HOME);
   const hero = homeAlertes[0];
   const restAlertes = homeAlertes.slice(1);
+  const hasFollowUps =
+    aRanger.length > 0 || aSuivre.length > 0 || compareProposals.length > 0;
 
   return (
-    <>
+    <div className={pageMeasure.library}>
       <SyncAVerifierBadge count={alertes.length} />
-      <header className="mb-8">
+      <header className="mb-10">
         <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)] md:text-3xl">
           Bonjour, {user?.displayName ?? ''}
         </h1>
         {state === 'ready' ? (
           <p className="mt-2 max-w-xl text-sm text-[var(--text-secondary)]">
-            {situationLine(alertes, aRanger.length)}
+            {situationLine(alertes, aRanger.length, aSuivre.length)}
           </p>
         ) : state === 'loading' ? (
           <SkeletonBone className="mt-2 h-5 w-56 max-w-full rounded" />
@@ -191,18 +219,13 @@ export function HomePage() {
           </p>
         }
       >
-        <div className="grid min-w-0 grid-cols-1 items-start gap-10 lg:grid-cols-2">
-          <div className="flex min-w-0 flex-col gap-10">
+        <div className="grid min-w-0 grid-cols-1 items-start gap-12 lg:grid-cols-2 lg:gap-14">
+          <div className="flex min-w-0 flex-col gap-8">
             <section className="min-w-0">
               <div className="mb-4">
                 <SectionHeading icon={TriangleAlert} href="/a-verifier">
                   À votre attention
                 </SectionHeading>
-                {alertes.length > 0 ? (
-                  <p className="mt-1.5 text-xs text-[var(--text-tertiary)]">
-                    {attentionSummary(alertes)}
-                  </p>
-                ) : null}
               </div>
               {alertes.length === 0 ? (
                 <EmptyState message="Tout est sous contrôle." />
@@ -231,118 +254,85 @@ export function HomePage() {
               )}
             </section>
 
-            {aRanger.length > 0 ? (
-              <section className="min-w-0">
-                <div className="mb-4">
-                  <SectionHeading icon={FolderInput} href="/a-ranger">
-                    À ranger
-                  </SectionHeading>
+            {hasFollowUps ? (
+              <section className="min-w-0" aria-label="Autres suites">
+                <div className="flex flex-wrap gap-2">
+                  {aRanger.length > 0 ? (
+                    <FollowUpChip
+                      href="/a-ranger"
+                      icon={FolderInput}
+                      label={
+                        aRanger.length === 1
+                          ? '1 à ranger'
+                          : `${aRanger.length} à ranger`
+                      }
+                    />
+                  ) : null}
+                  {aSuivre.length > 0 ? (
+                    <FollowUpChip
+                      href="/demarches"
+                      icon={Flag}
+                      label={
+                        aSuivre.length === 1
+                          ? '1 à suivre'
+                          : `${aSuivre.length} à suivre`
+                      }
+                    />
+                  ) : null}
+                  {compareProposals.length > 0 ? (
+                    <FollowUpChip
+                      href="#a-comparer"
+                      icon={GitCompareArrows}
+                      label={
+                        compareProposals.length === 1
+                          ? '1 à comparer'
+                          : `${compareProposals.length} à comparer`
+                      }
+                    />
+                  ) : null}
                 </div>
-                <ul className="ordo-list-stagger divide-y divide-[var(--border-default)] overflow-hidden rounded-2xl border border-[var(--border-default)]">
-                  {aRanger.slice(0, 3).map((document) => (
-                    <li key={document.id}>
-                      <Link
-                        href={withReturnTo(`/documents/${document.id}`, '/')}
-                        className="flex items-baseline justify-between gap-3 px-4 py-2.5 text-sm hover:bg-[var(--background-subtle)]"
-                      >
-                        <span className="min-w-0 truncate font-medium text-[var(--text-primary)]">
-                          {document.title}
-                        </span>
-                        <span
-                          className="max-w-[45%] shrink-0 truncate text-right text-[var(--text-tertiary)]"
-                          title={document.rangement.reason ?? undefined}
-                        >
-                          {document.rangement.path.join(' / ')}
-                          {document.rangement.nouveau ? ' · nouveau' : ''}
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ) : null}
 
-            {aSuivre.length > 0 ? (
-              <section className="min-w-0">
-                <div className="mb-4">
-                  <SectionHeading icon={Flag} href="/demarches">
-                    À suivre
-                  </SectionHeading>
-                </div>
-                <ul className="ordo-list-stagger divide-y divide-[var(--border-default)] overflow-hidden rounded-2xl border border-[var(--border-default)]">
-                  {aSuivre.map((demarche) => {
-                    const urgency = demarcheDueUrgency(demarche.dueOn);
-                    const dueLabel = demarcheDueListLabel(demarche.dueOn);
-                    return (
-                      <li key={demarche.id}>
-                        <Link
-                          href={withReturnTo(`/demarches/${demarche.id}`, '/')}
-                          className="flex items-baseline justify-between gap-3 px-4 py-2.5 text-sm hover:bg-[var(--background-subtle)]"
+                {compareProposals.length > 0 ? (
+                  <div id="a-comparer" className="mt-5 scroll-mt-24">
+                    <p className="mb-3 text-sm text-[var(--text-secondary)]">
+                      Ordo suggère de comparer
+                    </p>
+                    <ul className="ordo-list-stagger flex flex-col gap-3">
+                      {compareProposals.map((proposal) => (
+                        <li
+                          key={`${proposal.documentA.id}:${proposal.documentB.id}`}
                         >
-                          <span className="min-w-0">
-                            <span className="block truncate font-medium text-[var(--text-primary)]">
-                              {demarche.name}
-                            </span>
-                            {demarche.nextAction ? (
-                              <span className="mt-0.5 block truncate text-xs text-[var(--text-secondary)]">
-                                Ensuite · {demarche.nextAction}
-                              </span>
-                            ) : null}
-                          </span>
-                          <span
-                            className={`max-w-[40%] shrink-0 truncate text-right text-xs ${
-                              urgency === 'overdue'
-                                ? 'font-medium text-[var(--status-error)]'
-                                : urgency === 'soon'
-                                  ? 'font-medium text-[var(--status-warning-accent)]'
-                                  : 'text-[var(--text-tertiary)]'
-                            }`}
-                          >
-                            {dueLabel}
-                          </span>
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
-            ) : null}
-
-            {compareProposals.length > 0 ? (
-              <section className="min-w-0">
-                <div className="mb-4">
-                  <SectionHeading icon={GitCompareArrows}>
-                    À comparer
-                  </SectionHeading>
-                </div>
-                <ul className="ordo-list-stagger flex flex-col gap-3">
-                  {compareProposals.map((proposal) => (
-                    <li
-                      key={`${proposal.documentA.id}:${proposal.documentB.id}`}
-                    >
-                      <ComparisonProposalCard
-                        proposal={proposal}
-                        onDismissed={() => {
-                          // L’API bloque l’ancre : on retire toute carte pour ce documentA.
-                          setCompareProposals((prev) =>
-                            prev.filter(
-                              (p) => p.documentA.id !== proposal.documentA.id,
-                            ),
-                          );
-                        }}
-                      />
-                    </li>
-                  ))}
-                </ul>
+                          <ComparisonProposalCard
+                            proposal={proposal}
+                            onDismissed={() => {
+                              setCompareProposals((prev) =>
+                                prev.filter(
+                                  (p) =>
+                                    p.documentA.id !== proposal.documentA.id,
+                                ),
+                              );
+                            }}
+                          />
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
               </section>
             ) : null}
           </div>
 
           <section className="min-w-0 lg:sticky lg:top-8 lg:self-start">
-            <div className="mb-4">
-              <SectionHeading icon={Clock} href="/recents">
+            <div className="mb-3 flex min-h-5 items-center gap-3">
+              <h2 className="min-w-0 flex-1 text-sm font-medium text-[var(--text-secondary)]">
                 Récemment ajoutés
-              </SectionHeading>
+              </h2>
+              <Link
+                href="/recents"
+                className="shrink-0 text-xs font-medium text-[var(--text-brand)]"
+              >
+                Voir tout
+              </Link>
             </div>
             {recents.length === 0 ? (
               <EmptyState
@@ -354,9 +344,14 @@ export function HomePage() {
                 action={{ label: 'Mes documents', href: '/documents' }}
               />
             ) : (
-              <ul className="ordo-list-stagger divide-y divide-[var(--border-default)] overflow-hidden rounded-2xl border border-[var(--border-default)]">
-                {recents.map((d) => (
-                  <li key={d.id}>
+              <ul className="ordo-list-stagger divide-y divide-[var(--border-default)]">
+                {recents.map((d, index) => (
+                  <li
+                    key={d.id}
+                    className={
+                      index >= RECENTS_HOME_MOBILE ? 'max-lg:hidden' : undefined
+                    }
+                  >
                     <RecentRow document={d} />
                   </li>
                 ))}
@@ -365,7 +360,7 @@ export function HomePage() {
           </section>
         </div>
       </ContentReveal>
-    </>
+    </div>
   );
 }
 
@@ -393,7 +388,11 @@ function pickASuivre(items: DemarcheSummary[]): DemarcheSummary[] {
     .slice(0, SUIVRE_HOME);
 }
 
-function situationLine(alertes: AlerteSummary[], aRangerCount: number): string {
+function situationLine(
+  alertes: AlerteSummary[],
+  aRangerCount: number,
+  aSuivreCount: number,
+): string {
   const urgentes = alertes.filter((a) => a.priority === 'urgente').length;
   const notes = alertes.length - urgentes;
   const parts: string[] = [];
@@ -410,24 +409,15 @@ function situationLine(alertes: AlerteSummary[], aRangerCount: number): string {
         : `${aRangerCount} documents à ranger`,
     );
   }
+  if (aSuivreCount > 0) {
+    parts.push(
+      aSuivreCount === 1
+        ? '1 démarche à suivre'
+        : `${aSuivreCount} démarches à suivre`,
+    );
+  }
   if (parts.length === 0) {
     return 'Rien d’urgent. Votre bibliothèque est à jour.';
   }
   return parts.join(' · ');
-}
-
-function attentionSummary(alertes: AlerteSummary[]): string {
-  const urgentes = alertes.filter(
-    (alerte) => alerte.priority === 'urgente',
-  ).length;
-  const notes = alertes.length - urgentes;
-  const parts = [
-    urgentes > 0 ? `${urgentes} urgente${urgentes > 1 ? 's' : ''}` : '',
-    notes > 0 ? `${notes} à noter` : '',
-  ].filter((part) => part.length > 0);
-  const counts = parts.join(' · ');
-  if (alertes.length > ALERTES_HOME) {
-    return `${counts} · les ${ALERTES_HOME} premières sont ici`;
-  }
-  return counts;
 }

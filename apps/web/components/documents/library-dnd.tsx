@@ -138,9 +138,10 @@ export function LibraryDndProvider({
     useSensor(PointerSensor, {
       activationConstraint: { distance: 8 },
     }),
-    // Doigt : long-press pour ne pas voler le scroll (WCAG : menu Déplacer en secours).
+    // Doigt : délai > long-press menu grille (450 ms) pour ne pas démarrer un drag
+    // pendant l’ouverture du ⋮ ; tolérance pour le scroll. Secours : Déplacer vers….
     useSensor(TouchSensor, {
-      activationConstraint: { delay: 350, tolerance: 12 },
+      activationConstraint: { delay: 550, tolerance: 12 },
     }),
     useSensor(KeyboardSensor),
   );

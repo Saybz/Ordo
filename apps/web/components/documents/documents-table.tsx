@@ -1,6 +1,12 @@
 'use client';
 
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import {
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { File as FileIcon, Folder } from 'lucide-react';
@@ -48,11 +54,17 @@ function formatDate(iso: string): string {
   });
 }
 
-/** Mobile : carte (nom + ⋮). Tablette : sans Taille. Ordinateur : toutes les colonnes. */
-function rowGrid(withActions: boolean): string {
-  return withActions
-    ? 'grid-cols-[minmax(0,1fr)_2.5rem] md:grid-cols-[minmax(0,1fr)_7rem_7.5rem_2.5rem] lg:grid-cols-[minmax(0,1fr)_7rem_5.5rem_7.5rem_2.5rem]'
-    : 'grid-cols-1 md:grid-cols-[minmax(0,1fr)_7rem_7.5rem] lg:grid-cols-[minmax(0,1fr)_7rem_5.5rem_7.5rem]';
+/** Mobile : carte (nom + actions). Tablette : sans Taille. Ordinateur : toutes les colonnes.
+ * Colonne actions fixe pour aligner l’en-tête et les lignes (⋮ = 2.5rem, CTA = 5.5rem).
+ * Classes entières (Tailwind JIT) — pas d’interpolation. */
+function rowGrid(withActions: boolean, actionsWide: boolean): string {
+  if (!withActions) {
+    return 'grid-cols-1 md:grid-cols-[minmax(0,1fr)_7rem_7.5rem] lg:grid-cols-[minmax(0,1fr)_7rem_5.5rem_7.5rem]';
+  }
+  if (actionsWide) {
+    return 'grid-cols-[minmax(0,1fr)_5.5rem] md:grid-cols-[minmax(0,1fr)_7rem_7.5rem_5.5rem] lg:grid-cols-[minmax(0,1fr)_7rem_5.5rem_7.5rem_5.5rem]';
+  }
+  return 'grid-cols-[minmax(0,1fr)_2.5rem] md:grid-cols-[minmax(0,1fr)_7rem_7.5rem_2.5rem] lg:grid-cols-[minmax(0,1fr)_7rem_5.5rem_7.5rem_2.5rem]';
 }
 
 const iconPastilleClass =
@@ -72,12 +84,15 @@ type LibraryRowShellProps = {
   variant: 'folder' | 'document';
   icon: ReactNode;
   title: string;
-  subtitle?: string;
+  subtitle?: ReactNode;
+  /** Sous-titre aussi visible sous `md` (chemin À ranger). */
+  subtitleOnMobile?: boolean;
   status: ReactNode;
   mobileStatus?: ReactNode;
   size: ReactNode;
   updatedAt: string;
   withActions: boolean;
+  actionsWide?: boolean;
   action?: ReactNode;
   details?: ReactNode;
   renaming: boolean;
@@ -93,11 +108,13 @@ function LibraryRowShell({
   icon,
   title,
   subtitle,
+  subtitleOnMobile = false,
   status,
   mobileStatus,
   size,
   updatedAt,
   withActions,
+  actionsWide = false,
   action,
   details,
   renaming,
@@ -127,7 +144,7 @@ function LibraryRowShell({
     <div
       ref={drag?.setNodeRef}
       style={style}
-      className={`relative grid ${rowGrid(withActions)} items-center gap-3 rounded-2xl px-4 py-3 text-sm outline-none transition-[colors,box-shadow,opacity,border-color,background-color] duration-150 hover:border-[var(--text-brand)]/40 focus:outline-none focus-visible:outline-none ${renaming ? '' : 'cursor-pointer'} ${drag && !renaming ? 'cursor-grab active:cursor-grabbing' : ''} ${cardClass} ${dragSurfaceClass(drag)}`}
+      className={`relative grid ${rowGrid(withActions, actionsWide)} items-center gap-3 rounded-2xl px-4 py-3 text-sm outline-none transition-[colors,box-shadow,opacity,border-color,background-color] duration-150 hover:border-[var(--text-brand)]/40 focus:outline-none focus-visible:outline-none ${renaming ? '' : 'cursor-pointer'} ${drag && !renaming ? 'cursor-grab active:cursor-grabbing' : ''} ${cardClass} ${dragSurfaceClass(drag)}`}
       {...(renaming ? {} : (drag?.attributes ?? {}))}
       {...(renaming ? {} : (drag?.listeners ?? {}))}
     >
@@ -169,9 +186,17 @@ function LibraryRowShell({
             showIcon={false}
           />
           {subtitle && !renaming ? (
-            <span className="mt-0.5 block truncate text-xs font-normal text-[var(--text-tertiary)] max-md:hidden">
-              {subtitle}
-            </span>
+            <div
+              className={`mt-0.5 min-w-0 ${subtitleOnMobile ? '' : 'max-md:hidden'}`}
+            >
+              {typeof subtitle === 'string' ? (
+                <span className="block truncate text-xs font-normal text-[var(--text-tertiary)]">
+                  {subtitle}
+                </span>
+              ) : (
+                subtitle
+              )}
+            </div>
           ) : null}
           {!renaming ? (
             <span className="mt-1 flex items-center gap-2 text-xs font-normal text-[var(--text-tertiary)] md:hidden">
@@ -192,13 +217,13 @@ function LibraryRowShell({
       </div>
       {withActions && !isSource ? (
         <div
-          className="relative z-10 justify-self-end"
+          className="relative z-10 flex shrink-0 justify-self-end"
           onPointerDown={(e) => e.stopPropagation()}
         >
           {action}
         </div>
       ) : withActions ? (
-        <div className="relative z-10 justify-self-end" aria-hidden />
+        <div className="relative z-10 shrink-0 justify-self-end" aria-hidden />
       ) : null}
       {details ? (
         <div className="relative z-10 col-span-full">{details}</div>
@@ -288,8 +313,10 @@ function DocumentLibraryRow({
   doc,
   href,
   withActions,
+  actionsWide,
   action,
   subtitle,
+  subtitleOnMobile,
   details,
   renaming,
   onStartRename,
@@ -300,8 +327,10 @@ function DocumentLibraryRow({
   doc: DocumentSummary;
   href: string;
   withActions: boolean;
+  actionsWide?: boolean;
   action?: ReactNode;
-  subtitle?: string;
+  subtitle?: ReactNode;
+  subtitleOnMobile?: boolean;
   details?: ReactNode;
   renaming: boolean;
   onStartRename: () => void;
@@ -315,6 +344,7 @@ function DocumentLibraryRow({
       variant="document"
       title={doc.title}
       subtitle={subtitle ?? doc.originalFilename}
+      subtitleOnMobile={subtitleOnMobile}
       updatedAt={doc.updatedAt}
       status={<DocumentMarks doc={doc} />}
       mobileStatus={<DocumentMarks doc={doc} />}
@@ -328,6 +358,7 @@ function DocumentLibraryRow({
         </span>
       }
       withActions={withActions}
+      actionsWide={actionsWide}
       action={action}
       details={details}
       renaming={renaming}
@@ -356,10 +387,12 @@ function DocumentLibraryRowDnd(
 
 /** Hauteur unique icône Folder / feuille aperçu → titres alignés. */
 const GRID_MEDIA_H = 'h-14 w-full shrink-0';
+/** Grille tactile : menu avant le délai drag (550 ms dans library-dnd). */
+const GRID_LONG_PRESS_MS = 450;
+const GRID_LONG_PRESS_MOVE_PX = 12;
 
 /**
- * Tuile grille minimaliste : grosse icône Folder / feuille aperçu page 1, nom dessous.
- * Pas de carte bordée. ⋮ au survol (toujours visible sans hover / tactile).
+ * Tuile grille : média + nom. Actions via ⋮ overlay (hover / focus) ou long-press.
  */
 function LibraryTile({
   href,
@@ -392,6 +425,55 @@ function LibraryTile({
 
   const isSource = Boolean(drag?.isDragging || drag?.isPending);
   const dimmed = isSource || Boolean(drag?.isNonTarget);
+  const actionHostRef = useRef<HTMLDivElement>(null);
+  const longPressTimerRef = useRef<number | null>(null);
+  const longPressOriginRef = useRef<{ x: number; y: number } | null>(null);
+  const suppressOpenClickRef = useRef(false);
+
+  function clearLongPress() {
+    if (longPressTimerRef.current != null) {
+      window.clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+    longPressOriginRef.current = null;
+  }
+
+  function openTileMenu() {
+    const btn = actionHostRef.current?.querySelector<HTMLButtonElement>(
+      'button[aria-haspopup="menu"]',
+    );
+    if (!btn) return;
+    tapHaptic(14);
+    if (btn.getAttribute('aria-expanded') !== 'true') {
+      btn.click();
+    }
+  }
+
+  function onTilePointerDown(e: ReactPointerEvent<HTMLDivElement>) {
+    if (renaming || !action || isSource) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if ((e.target as Element | null)?.closest?.('[aria-haspopup="menu"]')) {
+      return;
+    }
+    longPressOriginRef.current = { x: e.clientX, y: e.clientY };
+    clearLongPress();
+    longPressTimerRef.current = window.setTimeout(() => {
+      longPressTimerRef.current = null;
+      longPressOriginRef.current = null;
+      suppressOpenClickRef.current = true;
+      openTileMenu();
+    }, GRID_LONG_PRESS_MS);
+  }
+
+  function onTilePointerMove(e: ReactPointerEvent<HTMLDivElement>) {
+    const origin = longPressOriginRef.current;
+    if (!origin || longPressTimerRef.current == null) return;
+    const dx = e.clientX - origin.x;
+    const dy = e.clientY - origin.y;
+    if (dx * dx + dy * dy > GRID_LONG_PRESS_MOVE_PX * GRID_LONG_PRESS_MOVE_PX) {
+      clearLongPress();
+    }
+  }
 
   return (
     <div
@@ -403,6 +485,44 @@ function LibraryTile({
       className={`relative -m-1 flex w-full flex-col items-center rounded-xl p-2 outline-none transition-[box-shadow,opacity,background-color,border-color] duration-150 focus:outline-none focus-visible:outline-none ${dragSurfaceClass(drag)}`}
       {...(renaming ? {} : (drag?.attributes ?? {}))}
       {...(renaming ? {} : (drag?.listeners ?? {}))}
+      onPointerDown={(e) => {
+        onTilePointerDown(e);
+        if (renaming) return;
+        const dndDown = drag?.listeners?.onPointerDown;
+        if (typeof dndDown === 'function') {
+          dndDown(e as never);
+        }
+      }}
+      onPointerMove={(e) => {
+        onTilePointerMove(e);
+        if (renaming) return;
+        const dndMove = drag?.listeners?.onPointerMove;
+        if (typeof dndMove === 'function') {
+          dndMove(e as never);
+        }
+      }}
+      onPointerUp={(e) => {
+        clearLongPress();
+        if (renaming) return;
+        const dndUp = drag?.listeners?.onPointerUp;
+        if (typeof dndUp === 'function') {
+          dndUp(e as never);
+        }
+      }}
+      onPointerCancel={(e) => {
+        clearLongPress();
+        if (renaming) return;
+        const dndCancel = drag?.listeners?.onPointerCancel;
+        if (typeof dndCancel === 'function') {
+          dndCancel(e as never);
+        }
+      }}
+      onContextMenu={(e) => {
+        if (renaming || !action || isSource) return;
+        e.preventDefault();
+        suppressOpenClickRef.current = true;
+        openTileMenu();
+      }}
     >
       <LibraryDropHereHint
         show={Boolean(drag?.isDropTarget) && !isSource}
@@ -419,32 +539,21 @@ function LibraryTile({
             draggable={false}
             tabIndex={isSource ? -1 : undefined}
             onClick={(e) => {
+              if (suppressOpenClickRef.current) {
+                e.preventDefault();
+                suppressOpenClickRef.current = false;
+                return;
+              }
               if (drag?.isDragging || drag?.isPending) e.preventDefault();
             }}
           />
-        ) : null}
-        {action && !isSource ? (
-          <div
-            className={
-              /* Hors survol : laisse passer le clic « ouvrir ». Compact, coin tuile. */
-              'absolute top-0 right-0 z-20 opacity-0 transition-opacity ' +
-              'pointer-events-none ' +
-              'group-hover:pointer-events-auto group-hover:opacity-100 ' +
-              'group-focus-within:pointer-events-auto group-focus-within:opacity-100 ' +
-              'has-[[aria-expanded=true]]:pointer-events-auto has-[[aria-expanded=true]]:opacity-100 ' +
-              '[@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100'
-            }
-            onPointerDown={(e) => e.stopPropagation()}
-          >
-            {action}
-          </div>
         ) : null}
         <div
           className={`relative z-[1] flex w-full flex-col items-center gap-1.5 ${renaming ? 'pointer-events-auto' : 'pointer-events-none'}`}
         >
           <span
             aria-hidden={variant === 'folder'}
-            className={`${GRID_MEDIA_H} flex items-center justify-center`}
+            className={`relative ${GRID_MEDIA_H} flex items-center justify-center`}
           >
             {variant === 'folder' ? (
               <Folder
@@ -472,6 +581,22 @@ function LibraryTile({
                 )}
               </span>
             )}
+            {action && !isSource ? (
+              <div
+                ref={actionHostRef}
+                className={
+                  /* Overlay sur le média : hover / focus / menu ouvert. Tactile : long-press. */
+                  'absolute top-0.5 right-0.5 z-20 rounded-md bg-[var(--background-elevated)]/90 opacity-0 shadow-sm transition-opacity ' +
+                  'pointer-events-none ' +
+                  'group-hover:pointer-events-auto group-hover:opacity-100 ' +
+                  'group-focus-within:pointer-events-auto group-focus-within:opacity-100 ' +
+                  'has-[[aria-expanded=true]]:pointer-events-auto has-[[aria-expanded=true]]:opacity-100'
+                }
+                onPointerDown={(e) => e.stopPropagation()}
+              >
+                {action}
+              </div>
+            ) : null}
           </span>
           <div
             className="h-8 w-full min-w-0 shrink-0 overflow-hidden"
@@ -560,7 +685,11 @@ type DocumentsTableProps<TDoc extends DocumentSummary = DocumentSummary> = {
     folder: FolderSummary,
     helpers: RowRenameHelpers,
   ) => ReactNode;
-  documentSubtitle?: (doc: TDoc) => string;
+  documentSubtitle?: (doc: TDoc) => ReactNode;
+  /** Sous-titre aussi sous `md` (ex. chemin proposé À ranger). */
+  subtitleOnMobile?: boolean;
+  /** Colonne actions plus large (CTA « Ranger » au lieu du ⋮). */
+  actionsWide?: boolean;
   renderDocumentDetails?: (doc: TDoc) => ReactNode;
   /** Après un rename réussi (recharger la liste). */
   onRenamed?: () => void | Promise<void>;
@@ -578,6 +707,8 @@ export function DocumentsTable<TDoc extends DocumentSummary = DocumentSummary>({
   renderDocumentActions,
   renderFolderActions,
   documentSubtitle,
+  subtitleOnMobile = false,
+  actionsWide = false,
   renderDocumentDetails,
   onRenamed,
   allowRename = true,
@@ -672,7 +803,7 @@ export function DocumentsTable<TDoc extends DocumentSummary = DocumentSummary>({
   return (
     <div className="space-y-2">
       <div
-        className={`hidden md:grid ${rowGrid(withActions)} gap-3 px-4 text-xs font-medium tracking-wide text-[var(--text-tertiary)] uppercase`}
+        className={`hidden md:grid ${rowGrid(withActions, actionsWide)} gap-3 px-4 text-xs font-medium tracking-wide text-[var(--text-tertiary)] uppercase`}
       >
         <span>Nom</span>
         <span>Statut</span>
@@ -710,8 +841,10 @@ export function DocumentsTable<TDoc extends DocumentSummary = DocumentSummary>({
             doc: d,
             href: documentHref(d.id),
             withActions,
+            actionsWide,
             action: renderDocumentActions?.(d, { startRename, ellipsis }),
             subtitle: documentSubtitle?.(d),
+            subtitleOnMobile,
             details: renderDocumentDetails?.(d),
             renaming: renaming?.kind === 'document' && renaming.id === d.id,
             onStartRename: startRename,

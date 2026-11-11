@@ -9,6 +9,7 @@ import { useRegisterPageRefresh } from '@/components/shell/app-shell';
 import { listDocuments } from '@/lib/api/documents';
 import { usePollWhile } from '@/lib/use-poll-while';
 import { useWhen } from '@/lib/use-when';
+import { pageMeasure } from '@/lib/page-measure';
 import { DocumentsTableSkeleton } from '@/components/ui/skeleton';
 
 export default function FavorisPage() {
@@ -59,7 +60,7 @@ export default function FavorisPage() {
     void refreshQuiet();
   });
   return (
-    <>
+    <div className={pageMeasure.library}>
       <div className="mb-6 flex items-center justify-between gap-4">
         <h1 className="hidden text-2xl font-semibold text-[var(--text-primary)] md:block md:text-3xl">
           Favoris
@@ -103,6 +104,6 @@ export default function FavorisPage() {
           }
         />
       )}
-    </>
+    </div>
   );
 }

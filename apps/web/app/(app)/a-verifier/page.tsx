@@ -13,6 +13,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { FindingListSkeleton } from '@/components/ui/skeleton';
 import { dismissAlerte, listOpenAlertes } from '@/lib/api/alertes';
 import { listAVerifier } from '@/lib/api/documents';
+import { pageMeasure } from '@/lib/page-measure';
 import { useWhen } from '@/lib/use-when';
 
 export default function AVerifierPage() {
@@ -64,7 +65,7 @@ export default function AVerifierPage() {
   });
 
   return (
-    <>
+    <div className={pageMeasure.library}>
       <SyncAVerifierBadge count={alertes.length} />
       <h1 className="mb-2 hidden text-2xl font-semibold text-[var(--text-primary)] md:block md:text-3xl">
         À vérifier
@@ -100,7 +101,7 @@ export default function AVerifierPage() {
             className={
               urgentes.length > 0 && notes.length > 0
                 ? 'grid min-w-0 grid-cols-1 items-start gap-8 lg:grid-cols-2'
-                : 'flex max-w-2xl flex-col gap-8'
+                : `flex ${pageMeasure.narrow} flex-col gap-8`
             }
           >
             {urgentes.length > 0 && notes.length > 0 ? (
@@ -127,7 +128,7 @@ export default function AVerifierPage() {
           </div>
         )}
       </ContentReveal>
-    </>
+    </div>
   );
 }
 

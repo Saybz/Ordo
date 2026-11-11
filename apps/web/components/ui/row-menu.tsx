@@ -33,9 +33,9 @@ type RowMenuProps = {
 const defaultTriggerClass =
   'flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg md:h-8 md:w-8 text-[var(--icon-default)] hover:bg-[var(--background-subtle)] hover:text-[var(--text-primary)] aria-expanded:bg-[var(--background-subtle)]';
 
-/** Grille : cible compacte pour ne pas manger le clic ouvrir. */
+/** Grille : cible sur le média (overlay) — assez large au doigt si visible. */
 const gridTriggerClass =
-  'flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-[var(--icon-default)] hover:bg-[var(--background-subtle)] hover:text-[var(--text-primary)] aria-expanded:bg-[var(--background-subtle)]';
+  'flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-[var(--icon-default)] hover:bg-[var(--background-subtle)] hover:text-[var(--text-primary)] aria-expanded:bg-[var(--background-subtle)]';
 
 const MENU_MS = 200;
 const GAP = 4;
