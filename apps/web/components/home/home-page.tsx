@@ -263,13 +263,10 @@ export function HomePage() {
                       <ComparisonProposalCard
                         proposal={proposal}
                         onDismissed={() => {
+                          // L’API bloque l’ancre : on retire toute carte pour ce documentA.
                           setCompareProposals((prev) =>
                             prev.filter(
-                              (p) =>
-                                !(
-                                  p.documentA.id === proposal.documentA.id &&
-                                  p.documentB.id === proposal.documentB.id
-                                ),
+                              (p) => p.documentA.id !== proposal.documentA.id,
                             ),
                           );
                         }}
