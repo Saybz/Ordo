@@ -63,8 +63,8 @@ Référence visuelle : screenshots dans `screens/` + liens dans `figma.md`. Pas 
 - Vue à part. Le Document de départ est le premier : à gauche dès `lg`, en haut en dessous. Chaque Document a **Aperçu** et son type. Un titre trop long est coupé pour que le bouton reste dans l'écran.
 - Ordinateur : tableau ; noms des deux Documents dans l’entête sticky (sous « Comparaison »), alignés sur les colonnes. Libellé, valeur, **Page N**. Tablette et téléphone : une carte par écart, titre du Document sur la valeur.
 - Un côté vide est un tiret. **Page N** et **Aperçu** ouvrent la lecture par-dessus. Fermer ramène à la liste. Pas la fiche.
-- « Comparaison en cours… » · « Aucun écart cité » · « Ordo n'a pas pu comparer ces documents. » et Relancer. Rien n'est gardé.
-- **À comparer** (propositions, hors maquette) : l’API rapproche deux Documents prêts avec Notice du **même type**, proches dans le temps et le contexte (titre, résumé, émetteur, boost Démarche). Pas d’appel modèle. Accueil : jusqu’à deux cartes après « À ranger ». Fiche Démarche : paires dont au moins un Document est lié. Carte AI : raison · deux titres · **Comparer** (lien lecture ponctuelle) · **Écarter** (Redis, ~90 j). Le web n’infère pas.
+- « Comparaison en cours… » · sans écart : message clair (pas comparable / trop proches) + **Écarter la proposition** + retour fiche · « Ordo n'a pas pu comparer ces documents. » et Relancer. Rien n'est gardé.
+- **À comparer** (propositions, hors maquette) : l’API rapproche deux Documents prêts avec Notice (type **égal** ou **compatible** : Bail/Avenant, Devis/Facture…) via un score déterministe : faits (émetteur, adresse, référence, période), titre/résumé, même Folder, même Démarche. Types larges (Facture, Attestation…) exigent un fait partagé, un dossier ou un résumé proche. Le meilleur partenaire doit clairement battre le 2ᵉ. Pas d’appel modèle. Accueil : jusqu’à deux cartes après « À ranger ». Fiche Démarche : paires liées. Carte AI : **raison concrète** (ex. « même émetteur EDF ») · deux titres · **Comparer** · **Écarter** (paire ~90 j ; ancre `documentA` ~14 j). Le web n’infère pas.
 
 ## Demander à Ordo (#44 / #92, hors maquette)
 

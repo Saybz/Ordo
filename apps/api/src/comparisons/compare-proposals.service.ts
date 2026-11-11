@@ -20,7 +20,7 @@ export class CompareProposalsService {
 
   /**
    * Propose des paires : chaque ancre = Notice récente ;
-   * partenaire = même type + contexte / temporalité (ou même Démarche).
+   * partenaire = type compatible + faits / contexte / dossier / démarche.
    */
   async list(
     ownerId: string,
@@ -57,6 +57,7 @@ export class CompareProposalsService {
         id: true,
         title: true,
         createdAt: true,
+        folderId: true,
         notice: {
           select: {
             type: true,
@@ -81,13 +82,21 @@ export class CompareProposalsService {
         facts: row.notice.facts,
         noticedAt: row.notice.updatedAt.getTime(),
         createdAt: row.createdAt.getTime(),
+        folderId: row.folderId,
       });
     }
 
-    const dismissed = await this.dismissals.listDismissedKeys(ownerId);
+    const demarcheMembership = await this.demarcheMembership(
+      ownerId,
+      candidates.map((c) => c.id),
+    );
+
+    const { pairs, anchors } = await this.dismissals.listDismissals(ownerId);
     const matches = matchCompareProposals(candidates, {
       demarcheIds: demarcheDocIds,
-      dismissed,
+      demarcheMembership,
+      dismissedPairs: pairs,
+      dismissedAnchors: anchors,
     });
 
     const byId = new Map(candidates.map((c) => [c.id, c]));
@@ -100,7 +109,7 @@ export class CompareProposalsService {
         documentA: { id: a.id, title: a.title, type: a.type },
         documentB: { id: b.id, title: b.title, type: b.type },
         type: match.type,
-        reason: reasonPhrase(match.type, match.reasonKind),
+        reason: reasonPhrase(match.type, match.reasonKind, match.reasonDetail),
         href: `/documents/${a.id}/comparer?avec=${encodeURIComponent(b.id)}`,
       });
     }
@@ -125,5 +134,30 @@ export class CompareProposalsService {
       throw new NotFoundException('Document introuvable');
     }
     await this.dismissals.dismiss(ownerId, documentId, otherId);
+  }
+
+  /** docId → ids de Démarches qui le lient (pour le bonus hors filtre). */
+  private async demarcheMembership(
+    ownerId: string,
+    documentIds: string[],
+  ): Promise<Map<string, Set<string>>> {
+    const map = new Map<string, Set<string>>();
+    if (documentIds.length === 0) return map;
+    const links = await this.prisma.demarcheDocument.findMany({
+      where: {
+        documentId: { in: documentIds },
+        demarche: { ownerId },
+      },
+      select: { documentId: true, demarcheId: true },
+    });
+    for (const link of links) {
+      let set = map.get(link.documentId);
+      if (!set) {
+        set = new Set();
+        map.set(link.documentId, set);
+      }
+      set.add(link.demarcheId);
+    }
+    return map;
   }
 }

@@ -1,4 +1,5 @@
 import { BadGatewayException } from '@nestjs/common';
+import { assistantMessageText, chatCompletionBody } from '../ask/llm-chat';
 import type { LlmConfig } from '../ask/llm-config';
 import type { ReadingAlerteModel } from './reading-alerte.model';
 
@@ -43,14 +44,12 @@ export class HttpReadingAlerteModel implements ReadingAlerteModel {
             Authorization: `Bearer ${this.config.apiKey}`,
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify({
-            model: this.config.model,
-            temperature: 0,
-            messages: [
+          body: JSON.stringify(
+            chatCompletionBody(this.config, [
               { role: 'system', content: SYSTEM_PROMPT },
               { role: 'user', content: `Titre : ${title}\n\n${listed}` },
-            ],
-          }),
+            ]),
+          ),
           signal: AbortSignal.timeout(TIMEOUT_MS),
         },
       );
@@ -65,10 +64,10 @@ export class HttpReadingAlerteModel implements ReadingAlerteModel {
     const body = (await response.json()) as {
       choices?: { message?: { content?: unknown } }[];
     };
-    const content = body.choices?.[0]?.message?.content;
-    if (typeof content !== 'string' || content.trim().length === 0) {
+    const content = assistantMessageText(body.choices?.[0]?.message);
+    if (!content) {
       throw new BadGatewayException('Le modèle n’a pas pu répondre');
     }
-    return content.trim().slice(0, 4000);
+    return content.slice(0, 4000);
   }
 }

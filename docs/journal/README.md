@@ -147,6 +147,8 @@ Les phases sont définies dans [`phases.mjs`](./phases.mjs) (miroir Notion : une
 | [084-compare-proposals.md](./084-compare-proposals.md)               | Proposer Comparer : type, contexte, temporalité (accueil + démarche)         | polish hors ticket                                     |
 | [085-invite-register.md](./085-invite-register.md)                   | Inscription privée : clé d’invitation + plafond perso                        | polish hors ticket                                     |
 | [086-demo-login-credit.md](./086-demo-login-credit.md)               | Connexion depuis la démo / landing + crédit auteur                           | polish hors ticket                                     |
+| [087-compare-gpt-oss-empty.md](./087-compare-gpt-oss-empty.md)       | Comparaison gpt-oss + matching resserré + UX sans écart                      | bug / polish hors ticket                               |
+| [088-compare-proposals-relevance.md](./088-compare-proposals-relevance.md) | Propositions Comparer : faits, types, folder, marge, raisons          | polish hors ticket                                     |
 
 ## Template
 

@@ -1,6 +1,7 @@
 import { BadGatewayException } from '@nestjs/common';
 import type { AskSource } from '@ordo/shared-types';
 import type { AnswerModel } from './answer-model';
+import { assistantMessageText, chatCompletionBody } from './llm-chat';
 import type { LlmConfig } from './llm-config';
 
 const SYSTEM_PROMPT = [
@@ -42,17 +43,15 @@ export class HttpChatAnswerModel implements AnswerModel {
             Authorization: `Bearer ${this.config.apiKey}`,
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify({
-            model: this.config.model,
-            temperature: 0,
-            messages: [
+          body: JSON.stringify(
+            chatCompletionBody(this.config, [
               { role: 'system', content: SYSTEM_PROMPT },
               {
                 role: 'user',
                 content: `Question : ${question}\n\nExtraits :\n${excerpts}`,
               },
-            ],
-          }),
+            ]),
+          ),
           signal: AbortSignal.timeout(TIMEOUT_MS),
         },
       );
@@ -67,10 +66,10 @@ export class HttpChatAnswerModel implements AnswerModel {
     const body = (await response.json()) as {
       choices?: { message?: { content?: unknown } }[];
     };
-    const content = body.choices?.[0]?.message?.content;
-    if (typeof content !== 'string' || content.trim().length === 0) {
+    const content = assistantMessageText(body.choices?.[0]?.message);
+    if (!content) {
       throw new BadGatewayException('Le modèle n’a pas pu répondre');
     }
-    return content.trim().slice(0, 2000);
+    return content.slice(0, 2000);
   }
 }
