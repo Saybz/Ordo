@@ -6,13 +6,14 @@ const DEFAULT_MAX_COMPLETION_TOKENS = 2048;
 export function isReasoningChatModel(model: string): boolean {
   const id = model.toLowerCase();
   return (
-    id.includes('gpt-oss') ||
-    id.includes('qwen3') ||
-    id.startsWith('qwen/')
+    id.includes('gpt-oss') || id.includes('qwen3') || id.startsWith('qwen/')
   );
 }
 
-export type ChatMessage = { role: 'system' | 'user' | 'assistant'; content: string };
+export type ChatMessage = {
+  role: 'system' | 'user' | 'assistant';
+  content: string;
+};
 
 /**
  * Corps chat/completions compatible OpenAI.
@@ -49,7 +50,10 @@ export function assistantMessageText(
   message: AssistantMessage | undefined,
 ): string | null {
   if (!message) return null;
-  if (typeof message.content === 'string' && message.content.trim().length > 0) {
+  if (
+    typeof message.content === 'string' &&
+    message.content.trim().length > 0
+  ) {
     return message.content.trim();
   }
   if (

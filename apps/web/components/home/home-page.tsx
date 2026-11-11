@@ -266,8 +266,7 @@ export function HomePage() {
                           // L’API bloque l’ancre : on retire toute carte pour ce documentA.
                           setCompareProposals((prev) =>
                             prev.filter(
-                              (p) =>
-                                p.documentA.id !== proposal.documentA.id,
+                              (p) => p.documentA.id !== proposal.documentA.id,
                             ),
                           );
                         }}
