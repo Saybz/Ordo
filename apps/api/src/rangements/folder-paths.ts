@@ -14,21 +14,29 @@ export function folderKey(name: string): string {
     .trim();
 }
 
+/** Noms depuis la racine jusqu’au Folder donné. Vide si l’id est inconnu. */
+export function pathOfFolder(
+  folders: readonly FolderNode[],
+  folderId: string,
+): string[] {
+  const byId = new Map(folders.map((folder) => [folder.id, folder]));
+  const names: string[] = [];
+  const seen = new Set<string>();
+  let current: FolderNode | undefined = byId.get(folderId);
+  while (current && !seen.has(current.id)) {
+    seen.add(current.id);
+    names.unshift(current.name);
+    current = current.parentId ? byId.get(current.parentId) : undefined;
+  }
+  return names;
+}
+
 /** Chemins complets (« Impôts / 2026 »), triés. Ce que le modèle voit des Folders. */
 export function listFolderPaths(folders: readonly FolderNode[]): string[] {
-  const byId = new Map(folders.map((folder) => [folder.id, folder]));
-  const paths = folders.map((folder) => {
-    const names: string[] = [];
-    const seen = new Set<string>();
-    let current: FolderNode | undefined = folder;
-    while (current && !seen.has(current.id)) {
-      seen.add(current.id);
-      names.unshift(current.name);
-      current = current.parentId ? byId.get(current.parentId) : undefined;
-    }
-    return names.join(' / ');
-  });
-  return paths.sort((a, b) => a.localeCompare(b, 'fr'));
+  return folders
+    .map((folder) => pathOfFolder(folders, folder.id).join(' / '))
+    .filter((path) => path.length > 0)
+    .sort((a, b) => a.localeCompare(b, 'fr'));
 }
 
 export type ResolvedPath = {

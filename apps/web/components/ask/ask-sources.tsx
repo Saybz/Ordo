@@ -1,8 +1,12 @@
+'use client';
+
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { ChevronRight, File as FileIcon } from 'lucide-react';
 import type { AskSource } from '@ordo/shared-types';
 import { excerptParts, groupSourcesByDocument } from '@/lib/ask-sources';
 import { documentPageHref } from '@/lib/document-preview';
+import { returnPathFor, withReturnTo } from '@/lib/nav-return';
 import { PassageNumber } from './passage-number';
 
 function Excerpt({ excerpt }: { excerpt: string }) {
@@ -32,6 +36,8 @@ type AskSourcesProps = {
 
 /** Une carte par Document trouvé ; chaque passage garde le numéro cité dans la réponse. */
 export function AskSources({ sources, onLeave }: AskSourcesProps) {
+  const pathname = usePathname();
+  const returnTo = returnPathFor(pathname);
   const groups = groupSourcesByDocument(sources);
   return (
     <section>
@@ -49,7 +55,10 @@ export function AskSources({ sources, onLeave }: AskSourcesProps) {
               className="rounded-2xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-4 py-3 text-sm"
             >
               <Link
-                href={documentPageHref(group.documentId, firstPage)}
+                href={withReturnTo(
+                  documentPageHref(group.documentId, firstPage),
+                  returnTo,
+                )}
                 onClick={onLeave}
                 className="group flex items-center gap-3"
               >
@@ -74,7 +83,10 @@ export function AskSources({ sources, onLeave }: AskSourcesProps) {
               </Link>
               <ul className="mt-2 space-y-1.5 pl-7">
                 {group.passages.map((passage) => {
-                  const href = documentPageHref(group.documentId, passage.page);
+                  const href = withReturnTo(
+                    documentPageHref(group.documentId, passage.page),
+                    returnTo,
+                  );
                   return (
                     <li
                       key={passage.n}

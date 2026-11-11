@@ -2,9 +2,11 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { Info, TriangleAlert } from 'lucide-react';
 import type { AlerteSummary } from '@ordo/shared-types';
 import { documentPageHref } from '@/lib/document-preview';
+import { returnPathFor, withReturnTo } from '@/lib/nav-return';
 
 const EXIT_MS = 180;
 
@@ -22,10 +24,14 @@ export function FindingCard({
   onDismiss,
   featured = false,
 }: FindingCardProps) {
+  const pathname = usePathname();
   const [leaving, setLeaving] = useState(false);
   const urgent = alerte.priority === 'urgente';
   const Icon = urgent ? TriangleAlert : Info;
-  const href = documentPageHref(alerte.documentId, alerte.page);
+  const href = withReturnTo(
+    documentPageHref(alerte.documentId, alerte.page),
+    returnPathFor(pathname),
+  );
 
   async function handleDismiss() {
     if (leaving) return;

@@ -221,6 +221,8 @@ model Rangement {
   ownerId     String
   /// Noms des Folders depuis la racine (« Impôts », « 2026 »). Retrouvés dans l'arbre à l'acceptation.
   path        String[]
+  /// Pourquoi ce chemin (carte « À ranger »). Null sur les anciennes propositions.
+  reason      String?
   /// Écarté ou refusé par un déplacement manuel : ne revient pas, même après une nouvelle lecture.
   dismissedAt DateTime?
   createdAt   DateTime  @default(now())

@@ -25,6 +25,7 @@ export function RangementBand({
 }) {
   const path = rangement.path.join(' / ');
   const hint = creationHint(rangement);
+  const reason = rangement.reason?.trim() || null;
   return (
     <section className="w-fit max-w-full rounded-2xl border border-[var(--border-default)] bg-[var(--background-subtle)] px-3.5 py-2.5">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -32,6 +33,11 @@ export function RangementBand({
           <p className="text-sm font-medium text-[var(--text-primary)]">
             Ranger dans {path}&nbsp;?
           </p>
+          {reason ? (
+            <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+              {reason}
+            </p>
+          ) : null}
           {hint ? (
             <p className="mt-0.5 text-xs text-[var(--text-tertiary)]">{hint}</p>
           ) : null}

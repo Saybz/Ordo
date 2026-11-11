@@ -5,6 +5,8 @@ export type RangementInput = {
   title: string;
   notice: DocumentNotice;
   folderPaths: string[];
+  /** Habitudes récentes (type Notice → chemin déjà rangé). */
+  recentAccepted?: { type: string; path: string[] }[];
 };
 
 /** Le modèle propose un chemin. Il ne range rien. */

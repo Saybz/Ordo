@@ -1,12 +1,11 @@
 'use client';
 
-import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useState } from 'react';
 import type { Comparison } from '@ordo/shared-types';
 import { DemoLimitNotice } from '@/components/ask/demo-limit-notice';
 import { ComparisonView } from '@/components/documents/comparison-view';
-
+import { NavBackLink } from '@/components/shell/nav-back-link';
 import { ComparisonSkeleton } from '@/components/ui/skeleton';
 import { compareDocuments } from '@/lib/api/documents';
 import { demoLimitFromError, type DemoLimitInfo } from '@/lib/demo-limit';
@@ -55,12 +54,11 @@ function CompareDocument() {
       <div className="sticky -top-[calc(1.5rem+1px)] z-20 -mx-4 -mt-6 mb-6 border-b border-[var(--border-default)] bg-[var(--background-default)] px-4 pt-3 md:-top-8 md:-mx-6 md:-mt-8 md:px-6 lg:-top-10 lg:-mx-10 lg:-mt-10 lg:px-10">
         <div className="mx-auto w-full max-w-6xl">
           <p className="text-sm text-[var(--text-tertiary)]">
-            <Link
-              href={`/documents/${id}`}
-              className="hover:text-[var(--text-brand)]"
-            >
-              ← Document
-            </Link>
+            <NavBackLink
+              fallbackHref={`/documents/${id}`}
+              fallbackLabel="Document"
+              arrow
+            />
           </p>
           <h1 className="mt-1 text-lg font-semibold text-[var(--text-primary)] md:text-xl">
             Comparaison
