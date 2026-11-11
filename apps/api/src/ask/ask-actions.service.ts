@@ -376,12 +376,12 @@ export class AskActionsService {
       }
     }
 
-    if (matched.length === 1) {
-      const demarche = matched[0]!;
+    const [sole] = matched;
+    if (matched.length === 1 && sole) {
       const proposalId = await this.store.save({
         userId: ownerId,
         action: 'ajouter_a_demarche',
-        demarcheId: demarche.id,
+        demarcheId: sole.id,
         documentIds: [documentId],
       });
       return {
@@ -389,8 +389,8 @@ export class AskActionsService {
         proposalId,
         action: 'ajouter_a_demarche',
         status: 'ready',
-        summary: `Ajouter « ${candidate.title} » à « ${demarche.name} » ?`,
-        demarcheId: demarche.id,
+        summary: `Ajouter « ${candidate.title} » à « ${sole.name} » ?`,
+        demarcheId: sole.id,
         documents: [candidate],
       };
     }
