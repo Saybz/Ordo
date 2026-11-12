@@ -47,6 +47,7 @@ import { useDocumentSearch } from '@/lib/use-document-search';
 import { usePollWhile } from '@/lib/use-poll-while';
 import { useWhen } from '@/lib/use-when';
 import { DocumentsTableSkeleton } from '@/components/ui/skeleton';
+import { useToast } from '@/components/ui/toast-provider';
 
 export default function DocumentsPage() {
   return (
@@ -60,6 +61,7 @@ function DocumentsContent() {
   const router = useRouter();
   const params = useSearchParams();
   const { user } = useAuth();
+  const toast = useToast();
   const [docs, setDocs] = useState<DocumentSummary[]>([]);
   const [allFolders, setAllFolders] = useState<FolderSummary[]>([]);
   const [query, setQuery] = useState(() => params.get('q') ?? '');
@@ -228,7 +230,14 @@ function DocumentsContent() {
   );
 
   async function onDescribeAll() {
-    if (describeAllPending || sansNoticeCount === 0) return;
+    if (describeAllPending) return;
+    if (sansNoticeCount === 0) {
+      toast({
+        message:
+          'Aucun document à décrire — tous les prêts ont déjà une Notice.',
+      });
+      return;
+    }
     setDescribeAllPending(true);
     setDescribeAllError(null);
     describeAllStarted.current = Date.now();
