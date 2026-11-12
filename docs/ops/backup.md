@@ -39,11 +39,21 @@ Sans age : `BACKUP_PASSPHRASE=...` dans `/etc/ordo/backup.env` (openssl AES-256)
 
 ## Récupérer hors machine
 
+`/var/backups/ordo` est `root:700` : `scp` direct échoue. Exporter via un dossier temporaire lisible :
+
 ```bash
-scp ubuntu@IP_VPS:/var/backups/ordo/ordo-backup-*.tar.age ~/Backups/ordo/
+# Sur le VPS
+sudo bash -lc 'mkdir -p /tmp/ordo-bak-export && cp -a /var/backups/ordo/ordo-backup-YYYYMMDDT*.tar.age /tmp/ordo-bak-export/ && chown ubuntu:ubuntu /tmp/ordo-bak-export/*'
+
+# Sur le Mac
+mkdir -p ~/Backups/ordo
+scp ubuntu@IP_VPS:/tmp/ordo-bak-export/\*.tar.age ~/Backups/ordo/
+ssh ubuntu@IP_VPS 'sudo rm -rf /tmp/ordo-bak-export'
 ```
 
-Rétention serveur : 14 jours (`BACKUP_KEEP_DAYS`). Garder aussi des copies sur le Mac / disque externe.
+Rétention serveur : 14 jours (`BACKUP_KEEP_DAYS`). Garder aussi des copies sur le Mac / disque externe (clé privée age : `~/Backups/ordo-age.key`, ne quitte pas le Mac).
+
+Vérifier une fois : `age -d -i ~/Backups/ordo-age.key -o /tmp/b.tar … && tar tf /tmp/b.tar` (attendu : `pg-….dump` + `minio-….tar.gz`).
 
 ## Restaurer (disaster)
 

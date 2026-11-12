@@ -34,7 +34,7 @@ User SSH typique : `ubuntu` (sinon `debian` / mail de livraison).
 - [x] Comptes figés + seed démo (`ORDO_*`, `AUTH_OPEN_REGISTER=false`)
 - [x] Démo : TTL session court + quota LLM + écritures structurelles bloquées
 - [ ] 2ᵉ clé SSH dans `authorized_keys` (voir ci-dessous)
-- [ ] Backup chiffré quotidien hors VPS (`docs/ops/backup.md`)
+- [x] Backup chiffré quotidien sur VPS (`docs/ops/backup.md` : cron 03:40 UTC, age) — **garder aussi des copies hors machine** (`scp` → Mac / disque)
 
 ## Commandes (ordre)
 
