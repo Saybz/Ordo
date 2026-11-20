@@ -160,9 +160,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <div
               key={toast.id}
               ref={panelRef}
-              className="pointer-events-auto flex max-w-md items-center gap-3 rounded-xl bg-[var(--text-primary)] py-2.5 pr-2 pl-4 text-sm text-[var(--background-elevated)] opacity-0 shadow-lg"
+              className="pointer-events-auto flex w-full min-w-0 max-w-md items-start gap-3 rounded-xl bg-[var(--text-primary)] py-2.5 pr-2 pl-4 text-sm text-[var(--background-elevated)] opacity-0 shadow-lg"
             >
-              <span className="min-w-0 flex-1">{toast.message}</span>
+              <span className="min-w-0 flex-1 break-words [overflow-wrap:anywhere]">
+                {toast.message}
+              </span>
               {toast.action ? (
                 <button
                   type="button"

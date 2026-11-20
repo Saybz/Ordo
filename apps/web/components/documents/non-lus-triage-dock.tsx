@@ -31,7 +31,7 @@ export function NonLusTriageDock({
     <div
       role="toolbar"
       aria-label="Triage des non lus"
-      className="pointer-events-none fixed inset-x-3 z-[45] mx-auto flex max-w-lg justify-center bottom-[calc(env(safe-area-inset-bottom)+5.75rem)] md:inset-x-0 md:bottom-6 md:left-1/2 md:max-w-md md:-translate-x-1/2"
+      className="pointer-events-none fixed inset-x-3 z-[55] mx-auto flex max-w-lg justify-center bottom-[calc(env(safe-area-inset-bottom)+5.75rem)] md:inset-x-0 md:bottom-6 md:left-1/2 md:max-w-md md:-translate-x-1/2"
     >
       <div className="pointer-events-auto flex w-full gap-2 rounded-2xl border border-[var(--border-default)] bg-[var(--background-elevated)]/95 p-2 shadow-lg backdrop-blur">
         <button
