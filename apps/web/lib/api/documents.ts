@@ -86,12 +86,16 @@ export function decrireDocument(id: string): Promise<DocumentDetail> {
   });
 }
 
-/** Écarts cités entre ce Document et un second. Rien n'est enregistré. */
+/** Écarts cités entre ce Document et 1 à 3 autres. Rien n'est enregistré. */
 export function compareDocuments(
   id: string,
-  documentId: string,
+  documentIds: string[],
+  focus?: string | null,
 ): Promise<Comparison> {
-  const body: CompareDocumentsRequest = { documentId };
+  const body: CompareDocumentsRequest = {
+    documentIds,
+    ...(focus ? { focus } : {}),
+  };
   return apiFetch<Comparison>(documentPaths.comparer(id), {
     method: 'POST',
     body,

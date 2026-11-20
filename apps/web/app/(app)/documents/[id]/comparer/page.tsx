@@ -1,8 +1,8 @@
 'use client';
 
 import { useParams, useSearchParams } from 'next/navigation';
-import { Suspense, useCallback, useState } from 'react';
-import type { Comparison } from '@ordo/shared-types';
+import { Suspense, useCallback, useMemo, useState } from 'react';
+import { sanitizeComparisonFocus, type Comparison } from '@ordo/shared-types';
 import { DemoLimitNotice } from '@/components/ask/demo-limit-notice';
 import { ComparisonView } from '@/components/documents/comparison-view';
 import { NavBackLink } from '@/components/shell/nav-back-link';
@@ -24,31 +24,44 @@ function CompareDocument() {
   const params = useParams<{ id: string }>();
   const searchParams = useSearchParams();
   const id = params.id;
-  const otherId = searchParams.get('avec');
+  const otherIds = useMemo(() => {
+    const raw = searchParams
+      .getAll('avec')
+      .map((v) => v.trim())
+      .filter(Boolean);
+    return [...new Set(raw)].filter((other) => other !== id);
+  }, [searchParams, id]);
+  const focus = useMemo(
+    () => sanitizeComparisonFocus(searchParams.get('focus')),
+    [searchParams],
+  );
   const [comparison, setComparison] = useState<Comparison | null>(null);
   const [limit, setLimit] = useState<DemoLimitInfo | null>(null);
   const [phase, setPhase] = useState<'loading' | 'ready' | 'error' | 'missing'>(
-    otherId ? 'loading' : 'missing',
+    otherIds.length > 0 ? 'loading' : 'missing',
   );
 
   const load = useCallback(async () => {
-    if (!id || !otherId) return;
+    if (!id || otherIds.length === 0) return;
     setPhase('loading');
     setComparison(null);
     setLimit(null);
     try {
-      setComparison(await compareDocuments(id, otherId));
+      setComparison(await compareDocuments(id, otherIds, focus));
       setPhase('ready');
     } catch (err) {
       setLimit(demoLimitFromError(err));
       setPhase('error');
     }
-  }, [id, otherId]);
+  }, [id, otherIds, focus]);
 
-  useWhen(Boolean(id && otherId), load);
+  useWhen(Boolean(id && otherIds.length > 0), load);
 
   const columnTitles =
     phase === 'ready' && comparison ? comparison.documents : null;
+  const headerCols = columnTitles
+    ? `minmax(8rem,14rem) repeat(${columnTitles.length}, minmax(11rem,14rem))`
+    : undefined;
 
   return (
     <>
@@ -64,13 +77,29 @@ function CompareDocument() {
           <h1 className="mt-1 text-lg font-semibold text-[var(--text-primary)] md:text-xl">
             Comparaison
           </h1>
-          {columnTitles ? (
-            <div className="mt-3 hidden grid-cols-[minmax(8rem,14rem)_1fr_1fr] gap-4 border-t border-[var(--border-default)] pt-2 pb-2 text-xs font-medium text-[var(--text-tertiary)] lg:grid">
-              <span className="sr-only">Écart</span>
-              <span className="col-start-2 truncate">
-                {columnTitles[0].title}
-              </span>
-              <span className="truncate">{columnTitles[1].title}</span>
+          {focus ? (
+            <p className="mt-1 text-sm text-[var(--text-secondary)]">
+              Focus : {focus}
+            </p>
+          ) : null}
+          {columnTitles && headerCols ? (
+            <div className="mt-3 hidden overflow-x-auto border-t border-[var(--border-default)] pt-2 pb-2 lg:block">
+              <div
+                className="grid gap-4 text-xs font-medium text-[var(--text-tertiary)]"
+                style={{
+                  gridTemplateColumns: headerCols,
+                  minWidth: `max(100%, ${8 + columnTitles.length * 11}rem)`,
+                }}
+              >
+                <span className="sticky left-0 z-[1] bg-[var(--background-default)] sr-only">
+                  Écart
+                </span>
+                {columnTitles.map((doc) => (
+                  <span key={doc.id} className="truncate">
+                    {doc.title}
+                  </span>
+                ))}
+              </div>
             </div>
           ) : (
             <div className="pb-3" />
@@ -108,7 +137,11 @@ function CompareDocument() {
             </div>
           )
         ) : (
-          <ComparisonView comparison={comparison} />
+          <ComparisonView
+            comparison={comparison}
+            focus={focus}
+            onRetry={() => void load()}
+          />
         )}
       </div>
     </>

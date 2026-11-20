@@ -114,6 +114,64 @@ export class DocumentsService {
     return toDocumentSummary(document);
   }
 
+  /**
+   * Dépose un PDF déjà produit (Outils Signer / Compresser) comme nouveau Document.
+   * Même Emplacement que la source si fourni ; Non lu ; pipeline lecture.
+   */
+  async createFromBuffer(
+    ownerId: string,
+    input: {
+      buffer: Buffer;
+      title: string;
+      originalFilename: string;
+      folderId: string | null;
+      mimeType?: string;
+    },
+  ): Promise<DocumentSummary> {
+    const mimeType = input.mimeType ?? 'application/pdf';
+    if (input.buffer.length === 0) {
+      throw new BadRequestException('file is required');
+    }
+    if (input.buffer.length > MAX_BYTES) {
+      throw new BadRequestException('file exceeds 20MB limit');
+    }
+    if (!ALLOWED_MIME.has(mimeType)) {
+      throw new BadRequestException('unsupported file type');
+    }
+
+    const documentTitle = input.title.trim();
+    if (!documentTitle) {
+      throw new BadRequestException('title is required');
+    }
+    if (input.folderId) {
+      await this.requireOwnedFolder(ownerId, input.folderId);
+    }
+
+    const id = randomUUID();
+    const storageKey = `users/${ownerId}/documents/${id}`;
+    const safeName = sanitizeFilename(input.originalFilename);
+
+    await this.storage.putObject(storageKey, input.buffer, mimeType);
+
+    const document = await this.createOrCleanup(storageKey, () =>
+      this.prisma.document.create({
+        data: {
+          id,
+          ownerId,
+          title: documentTitle,
+          storageKey,
+          mimeType,
+          sizeBytes: input.buffer.length,
+          originalFilename: safeName,
+          folderId: input.folderId,
+          source: 'manuel',
+        },
+      }),
+    );
+    this.reading.schedule(document.id);
+    return toDocumentSummary(document);
+  }
+
   async list(ownerId: string, location?: string): Promise<DocumentSummary[]> {
     if (location !== undefined && location !== 'root') {
       throw new BadRequestException('location must be "root"');

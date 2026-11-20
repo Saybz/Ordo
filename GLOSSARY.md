@@ -61,7 +61,7 @@ Description courte d'un Document prêt : un type, un résumé en deux phrases qu
 _Avoid_: Analyse, En analyse
 
 **Comparaison**:
-Lecture de deux Documents prêts qui ont une Notice : les écarts concrets entre eux, chaque côté cité par sa page. Elle se consulte puis se quitte, sans être rangée et sans poser d'Alerte.
+Lecture de deux à quatre Documents prêts qui ont une Notice : les écarts concrets alignés, chaque côté cité par sa page. L'utilisateur peut ajouter un **focus** court (objectif libre) pour orienter quels écarts prioriser ; ce n'est pas une question Demander. Au-delà de quatre, la lecture et le modèle se dégradent. Elle se consulte puis se quitte, sans être rangée et sans poser d'Alerte. Les propositions « À comparer » restent des paires.
 _Avoid_: Recherche, Demander à Ordo, page Outils
 
 **Démarche**:
@@ -84,8 +84,16 @@ _Avoid_: mot de passe mail, IMAP, transfert, libellé « Ordo »
 Option d’**Importer** (à côté de **Fichier**) : une ou plusieurs photos, chacune recadrée à la main (plein écran, gestes verrouillés), option de rendu **Document** (contraste / luminosité légers côté canvas), assemblées en un seul PDF puis déposées comme un Document (`source: manuel`), Non lu, à la racine ou dans le Folder courant. Ce n'est pas une entité distincte ; la PWA installable facilite l'accès caméra. Pas de détection automatique des bords ni d’enhance type CamScanner.
 _Avoid_: Outils PDF, source `scan`, CamScanner, bouton Scanner séparé de Importer
 
+**Outil**:
+Geste sur un Document (ou un fichier choisi) qui produit un **nouveau Document** dans la bibliothèque, sans Démarche ni Notice en entrée. L’original n’est jamais écrasé. Le résultat est Non lu et suit le pipeline de lecture comme un import. En v1 : Signer un PDF, Compresser un PDF. Pas de LLM.
+_Avoid_: tampon, certificat, signature électronique qualifiée, eIDAS, fusion/split
+
+**Signature**:
+Tracé ou image PNG enregistrée par l’utilisateur, réutilisable pour tamponner un PDF via l’Outil Signer. Distincte d’un Document : elle n’apparaît pas dans la bibliothèque, n’a ni Notice ni Alerte. Stockée côté API (PNG transparent) ; le web ne reçoit qu’une URL signée courte à la demande.
+_Avoid_: Document, tampon, certificat, signature électronique qualifiée
+
 **Isolation**:
-Chaque User ne voit et ne modifie que ses propres Documents, Folders, Démarches, Alertes et Notices. Pas de partage en MVP.
+Chaque User ne voit et ne modifie que ses propres Documents, Folders, Démarches, Alertes, Notices et Signatures. Pas de partage en MVP.
 _Avoid_: workspace partagé, organisation multi-utilisateur
 
 **Statut de lecture**:

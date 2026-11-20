@@ -5,6 +5,7 @@ import {
   LayoutGrid,
   Star,
   Trash2,
+  Wrench,
   type LucideIcon,
 } from 'lucide-react';
 import { NavInboxIcon, NavMailIcon } from '@/components/shell/nav-icons';
@@ -70,6 +71,11 @@ export const NAV_ITEMS: ReadonlyArray<NavItem> = [
   },
   { href: '/favoris', label: 'Favoris', icon: Star },
   {
+    href: '/outils',
+    label: 'Outils',
+    icon: Wrench,
+  },
+  {
     href: '/boite',
     label: 'Boîte mail',
     icon: NavMailIcon,
@@ -79,7 +85,7 @@ export const NAV_ITEMS: ReadonlyArray<NavItem> = [
   },
 ];
 
-/** Onglets mobile : le quotidien. Favoris, Boîte et Corbeille restent dans le tiroir / la sidebar. */
+/** Onglets mobile : le quotidien. Favoris, Outils, Boîte et Corbeille restent dans le tiroir / la sidebar. */
 export const TAB_ITEMS = NAV_ITEMS.filter((item) => item.tab);
 
 /** Masque Boîte pour le compte démo. */
@@ -128,6 +134,9 @@ const MOBILE_SHELL_TITLES: ReadonlyArray<{ path: string; title: string }> = [
   { path: '/non-lus', title: 'Non lus' },
   { path: '/a-verifier', title: 'À vérifier' },
   { path: '/favoris', title: 'Favoris' },
+  { path: '/outils', title: 'Outils' },
+  { path: '/outils/signer', title: 'Signer' },
+  { path: '/outils/compresser', title: 'Compresser' },
   { path: '/boite', title: 'Boîte mail' },
   { path: '/corbeille', title: 'Corbeille' },
   { path: '/demarches', title: 'Démarches' },

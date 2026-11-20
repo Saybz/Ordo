@@ -28,18 +28,18 @@ describe('parseComparison', () => {
       lines: [
         {
           label: 'Cotisation annuelle',
-          first: { value: '212,03 €', page: 3 },
-          second: { value: '198,00 €', page: 2 },
+          sides: [
+            { value: '212,03 €', page: 3 },
+            { value: '198,00 €', page: 2 },
+          ],
         },
         {
           label: 'Franchise',
-          first: { value: '150 €', page: 4 },
-          second: null,
+          sides: [{ value: '150 €', page: 4 }, null],
         },
         {
           label: 'Date',
-          first: null,
-          second: { value: '2 mai 2026', page: 2 },
+          sides: [null, { value: '2 mai 2026', page: 2 }],
         },
       ],
     });
@@ -53,6 +53,42 @@ describe('parseComparison', () => {
     if (!parseComparison(raw, pages).ok) return;
     expect(parseComparison(raw, pages)).toMatchObject({
       lines: [{ label: 'Cotisation annuelle' }, { label: 'Franchise' }],
+    });
+  });
+
+  it('parses three documents', () => {
+    const three = [new Set([1]), new Set([2]), new Set([3])] as const;
+    const raw = 'écart | Cotisation | 200 € | 1 | 180 € | 2 | 190 € | 3';
+    expect(parseComparison(raw, three)).toEqual({
+      ok: true,
+      lines: [
+        {
+          label: 'Cotisation',
+          sides: [
+            { value: '200 €', page: 1 },
+            { value: '180 €', page: 2 },
+            { value: '190 €', page: 3 },
+          ],
+        },
+      ],
+    });
+  });
+
+  it('pads missing trailing sides with null', () => {
+    const three = [new Set([1]), new Set([2]), new Set([3])] as const;
+    const raw = 'écart | Franchise | 150 € | 1 | 100 € | 2';
+    expect(parseComparison(raw, three)).toEqual({
+      ok: true,
+      lines: [
+        {
+          label: 'Franchise',
+          sides: [
+            { value: '150 €', page: 1 },
+            { value: '100 €', page: 2 },
+            null,
+          ],
+        },
+      ],
     });
   });
 });

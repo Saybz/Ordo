@@ -22,6 +22,51 @@ describe('isNavItemActive', () => {
     assert.equal(isNavItemActive('/non-lus', '/documents'), false);
   });
 
+  it('on a document from Non lus, lights Non lus not Mes documents', () => {
+    assert.equal(
+      isNavItemActive('/non-lus', '/documents/d1', '/non-lus'),
+      true,
+    );
+    assert.equal(
+      isNavItemActive('/documents', '/documents/d1', '/non-lus'),
+      false,
+    );
+    assert.equal(
+      isNavItemActive('/a-verifier', '/documents/d1', '/non-lus'),
+      false,
+    );
+  });
+
+  it('on a document from À vérifier, lights À vérifier not Mes documents', () => {
+    assert.equal(
+      isNavItemActive('/a-verifier', '/documents/d1', '/a-verifier'),
+      true,
+    );
+    assert.equal(
+      isNavItemActive('/documents', '/documents/d1', '/a-verifier'),
+      false,
+    );
+  });
+
+  it('ignores unrelated from on document details', () => {
+    assert.equal(
+      isNavItemActive('/documents', '/documents/d1', '/favoris'),
+      true,
+    );
+    assert.equal(
+      isNavItemActive('/favoris', '/documents/d1', '/favoris'),
+      false,
+    );
+  });
+
+  it('does not apply queue from on folders', () => {
+    assert.equal(
+      isNavItemActive('/documents', '/folders/f1', '/non-lus'),
+      true,
+    );
+    assert.equal(isNavItemActive('/non-lus', '/folders/f1', '/non-lus'), false);
+  });
+
   it('matches other sections by prefix', () => {
     assert.equal(isNavItemActive('/favoris', '/favoris'), true);
     assert.equal(isNavItemActive('/a-verifier', '/favoris'), false);

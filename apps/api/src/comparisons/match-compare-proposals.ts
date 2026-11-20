@@ -118,6 +118,34 @@ export function normalizeCompareKey(raw: string): string {
   return raw.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
 }
 
+/** Suffixes posés par Signer / Compresser (outils.service). */
+const OUTIL_TITLE_SUFFIX =
+  /\s*\((?:compresse\s*·\s*(?:legere|moyenne|forte)|signe)\)\s*$/i;
+
+function stripOutilTitleSuffix(title: string): string {
+  return normalizeCompareKey(title).replace(OUTIL_TITLE_SUFFIX, '').trim();
+}
+
+/**
+ * Original ↔ version signée / compressée : même papier, pas à Comparer.
+ * Détecte le suffixe d’outil et le préfixe du titre source.
+ */
+export function isOutilVariantPair(titleA: string, titleB: string): boolean {
+  const a = normalizeCompareKey(titleA);
+  const b = normalizeCompareKey(titleB);
+  if (!a || !b || a === b) return false;
+
+  const baseA = stripOutilTitleSuffix(titleA);
+  const baseB = stripOutilTitleSuffix(titleB);
+  const aDerived = baseA !== a;
+  const bDerived = baseB !== b;
+
+  if (aDerived && bDerived) return baseA === baseB && baseA.length > 0;
+  if (aDerived) return baseA === b || a.startsWith(`${b} (`);
+  if (bDerived) return baseB === a || b.startsWith(`${a} (`);
+  return false;
+}
+
 function pairTypeKey(a: string, b: string): string {
   return a < b ? `${a}|${b}` : `${b}|${a}`;
 }
@@ -202,6 +230,7 @@ export function scoreComparePair(
   options: { inDemarche?: boolean; sameFolder?: boolean } = {},
 ): ScoreCompareResult | null {
   if (newer.id === older.id) return null;
+  if (isOutilVariantPair(newer.title, older.title)) return null;
   if (!typesCompatible(newer.type, older.type)) return null;
 
   const gap = daysBetween(newer.noticedAt, older.noticedAt);

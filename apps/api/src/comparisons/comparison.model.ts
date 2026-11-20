@@ -1,4 +1,4 @@
-/** Ce que le modèle a le droit de lire : deux Notices, et quelques extraits. */
+/** Ce que le modèle a le droit de lire : Notices + quelques extraits (2 à 4). */
 export type ComparisonMaterialDocument = {
   title: string;
   type: string;
@@ -8,7 +8,9 @@ export type ComparisonMaterialDocument = {
 };
 
 export type ComparisonMaterial = {
-  documents: [ComparisonMaterialDocument, ComparisonMaterialDocument];
+  documents: ComparisonMaterialDocument[];
+  /** Objectif court de l’utilisateur, déjà nettoyé. */
+  focus?: string | null;
 };
 
 /** Le modèle aligne les écarts. Il n'écrit rien, et il ne choisit pas les Documents. */
