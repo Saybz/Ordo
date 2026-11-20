@@ -94,10 +94,7 @@ function SignerInner() {
       .catch(() => toast({ message: 'Document introuvable.' }));
   }, [doc?.id, presetDocId, toast]);
 
-  useWhen(
-    Boolean(presetDocId) && doc?.id !== presetDocId,
-    loadPresetDoc,
-  );
+  useWhen(Boolean(presetDocId) && doc?.id !== presetDocId, loadPresetDoc);
 
   useEffect(() => {
     if (!signatureId) {

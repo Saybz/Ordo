@@ -18,8 +18,7 @@ const TIMEOUT_MAX_MS = 60_000;
 function systemPrompt(count: number): string {
   const pairs = Array.from(
     { length: count },
-    (_, i) =>
-      `valeur du document ${i + 1} | page du document ${i + 1}`,
+    (_, i) => `valeur du document ${i + 1} | page du document ${i + 1}`,
   ).join(' | ');
   const exampleAdmin = Array.from({ length: count }, (_, i) => {
     if (i === 0) return '212,03 € | 3';

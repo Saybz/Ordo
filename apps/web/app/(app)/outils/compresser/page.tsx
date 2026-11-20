@@ -82,10 +82,7 @@ function CompresserInner() {
       .catch(() => toast({ message: 'Document introuvable.' }));
   }, [doc?.id, presetDocId, toast]);
 
-  useWhen(
-    Boolean(presetDocId) && doc?.id !== presetDocId,
-    loadPresetDoc,
-  );
+  useWhen(Boolean(presetDocId) && doc?.id !== presetDocId, loadPresetDoc);
 
   const onConfirm = async () => {
     if (!doc) {

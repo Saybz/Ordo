@@ -27,9 +27,9 @@ type ToastState = ToastInput & { id: number };
 const ToastContext = createContext<((toast: ToastInput) => void) | null>(null);
 
 /** Compteur de zones basses (dock triage…) : toast reste en haut tant que > 0. */
-const ToastPreferTopContext = createContext<
-  ((delta: 1 | -1) => void) | null
->(null);
+const ToastPreferTopContext = createContext<((delta: 1 | -1) => void) | null>(
+  null,
+);
 
 function reducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -37,10 +37,7 @@ function reducedMotion(): boolean {
 
 /** Desktop : depuis le bas. Mobile / preferTop : depuis le haut. */
 function offscreenTransform(preferTop: boolean): string {
-  if (
-    preferTop ||
-    !window.matchMedia('(min-width: 768px)').matches
-  ) {
+  if (preferTop || !window.matchMedia('(min-width: 768px)').matches) {
     return 'translateY(-16px)';
   }
   return 'translateY(16px)';

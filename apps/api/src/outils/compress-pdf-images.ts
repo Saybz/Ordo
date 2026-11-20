@@ -100,7 +100,10 @@ async function maybeRecompressImage(
 
   let sourceBytes: Buffer;
   try {
-    if (filters.includes('DCTDecode') && filters[filters.length - 1] === 'DCTDecode') {
+    if (
+      filters.includes('DCTDecode') &&
+      filters[filters.length - 1] === 'DCTDecode'
+    ) {
       // Dernier filtre = JPEG brut (éventuellement après ASCII85, etc. déjà décodé
       // par pdf-lib dans contents quand un seul DCTDecode).
       if (filters.length === 1) {

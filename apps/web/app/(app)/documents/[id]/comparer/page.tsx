@@ -2,10 +2,7 @@
 
 import { useParams, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useMemo, useState } from 'react';
-import {
-  sanitizeComparisonFocus,
-  type Comparison,
-} from '@ordo/shared-types';
+import { sanitizeComparisonFocus, type Comparison } from '@ordo/shared-types';
 import { DemoLimitNotice } from '@/components/ask/demo-limit-notice';
 import { ComparisonView } from '@/components/documents/comparison-view';
 import { NavBackLink } from '@/components/shell/nav-back-link';

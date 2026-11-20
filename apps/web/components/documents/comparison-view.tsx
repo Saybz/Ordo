@@ -117,7 +117,10 @@ export function ComparisonView({
       ) : (
         <>
           <div className="mt-8 hidden overflow-x-auto lg:block">
-            <ul className="min-w-0" style={{ minWidth: `max(100%, ${8 + docs.length * 11}rem)` }}>
+            <ul
+              className="min-w-0"
+              style={{ minWidth: `max(100%, ${8 + docs.length * 11}rem)` }}
+            >
               {comparison.lines.map((line) => (
                 <li
                   key={lineKey(line)}

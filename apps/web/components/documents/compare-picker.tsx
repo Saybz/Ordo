@@ -261,9 +261,7 @@ export function ComparePicker({
             type="button"
             className={btnPrimary}
             disabled={!canConfirm || documents === null}
-            onClick={() =>
-              onConfirm(selected, sanitizeComparisonFocus(focus))
-            }
+            onClick={() => onConfirm(selected, sanitizeComparisonFocus(focus))}
           >
             Comparer
             {selected.length > 0 ? ` (${selected.length})` : ''}
@@ -401,7 +399,10 @@ export function ComparePicker({
                   </button>
                 </li>
                 {ancestors.map((folder) => (
-                  <li key={folder.id} className="flex min-w-0 items-center gap-1">
+                  <li
+                    key={folder.id}
+                    className="flex min-w-0 items-center gap-1"
+                  >
                     <span aria-hidden>/</span>
                     <button
                       type="button"
@@ -596,9 +597,7 @@ function DocRow({
               : 'border-[var(--border-default)] bg-[var(--background-elevated)]'
           }`}
         >
-          {checked ? (
-            <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
-          ) : null}
+          {checked ? <Check className="h-3.5 w-3.5" strokeWidth={2.5} /> : null}
         </span>
         <FileText
           aria-hidden

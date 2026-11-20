@@ -64,10 +64,7 @@ describe('isNavItemActive', () => {
       isNavItemActive('/documents', '/folders/f1', '/non-lus'),
       true,
     );
-    assert.equal(
-      isNavItemActive('/non-lus', '/folders/f1', '/non-lus'),
-      false,
-    );
+    assert.equal(isNavItemActive('/non-lus', '/folders/f1', '/non-lus'), false);
   });
 
   it('matches other sections by prefix', () => {

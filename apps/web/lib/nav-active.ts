@@ -1,7 +1,28 @@
-import { parseReturnTo } from '@/lib/nav-return';
-
 /** Files où la fiche Document reste rattachée à l’entrée de liste, pas à Mes documents. */
 const QUEUE_NAV = new Set(['/non-lus', '/a-verifier']);
+
+/**
+ * `?from=` exact allowlisté (mêmes garde-fous que `sanitizeReturnTo`, sans import
+ * pour rester chargeable sous `node --test --experimental-strip-types`).
+ */
+function parseQueueFrom(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(raw.trim());
+  } catch {
+    return null;
+  }
+  if (
+    !decoded.startsWith('/') ||
+    decoded.startsWith('//') ||
+    decoded.includes('://') ||
+    /[\n\r?]/.test(decoded)
+  ) {
+    return null;
+  }
+  return QUEUE_NAV.has(decoded) ? decoded : null;
+}
 
 /**
  * `?from=/non-lus` ou `?from=/a-verifier` sur une fiche Document :
@@ -12,9 +33,7 @@ function activeQueueNav(
   from: string | null | undefined,
 ): string | null {
   if (!pathname.startsWith('/documents/')) return null;
-  const ret = parseReturnTo(from);
-  if (!ret || !QUEUE_NAV.has(ret.href)) return null;
-  return ret.href;
+  return parseQueueFrom(from);
 }
 
 /**

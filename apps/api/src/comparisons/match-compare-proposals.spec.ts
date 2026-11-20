@@ -51,21 +51,13 @@ describe('isOutilVariantPair', () => {
         'Attestation habitation (compressé · moyenne)',
       ),
     ).toBe(true);
+    expect(isOutilVariantPair('Contrat bail (signé)', 'Contrat bail')).toBe(
+      true,
+    );
     expect(
-      isOutilVariantPair(
-        'Contrat bail (signé)',
-        'Contrat bail',
-      ),
+      isOutilVariantPair('Devis A (compressé · forte)', 'Devis A (signé)'),
     ).toBe(true);
-    expect(
-      isOutilVariantPair(
-        'Devis A (compressé · forte)',
-        'Devis A (signé)',
-      ),
-    ).toBe(true);
-    expect(
-      isOutilVariantPair('Devis Harmonie', 'Devis Alan'),
-    ).toBe(false);
+    expect(isOutilVariantPair('Devis Harmonie', 'Devis Alan')).toBe(false);
   });
 });
 

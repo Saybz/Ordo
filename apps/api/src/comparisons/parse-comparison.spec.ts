@@ -58,8 +58,7 @@ describe('parseComparison', () => {
 
   it('parses three documents', () => {
     const three = [new Set([1]), new Set([2]), new Set([3])] as const;
-    const raw =
-      'écart | Cotisation | 200 € | 1 | 180 € | 2 | 190 € | 3';
+    const raw = 'écart | Cotisation | 200 € | 1 | 180 € | 2 | 190 € | 3';
     expect(parseComparison(raw, three)).toEqual({
       ok: true,
       lines: [
@@ -83,7 +82,11 @@ describe('parseComparison', () => {
       lines: [
         {
           label: 'Franchise',
-          sides: [{ value: '150 €', page: 1 }, { value: '100 €', page: 2 }, null],
+          sides: [
+            { value: '150 €', page: 1 },
+            { value: '100 €', page: 2 },
+            null,
+          ],
         },
       ],
     });

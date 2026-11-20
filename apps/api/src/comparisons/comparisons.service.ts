@@ -58,7 +58,9 @@ export class ComparisonsService {
     otherIds: string[],
     focusRaw?: string | null,
   ): Promise<Comparison> {
-    const uniqueOthers = [...new Set(otherIds.map((id) => id.trim()).filter(Boolean))];
+    const uniqueOthers = [
+      ...new Set(otherIds.map((id) => id.trim()).filter(Boolean)),
+    ];
     if (uniqueOthers.length !== otherIds.length) {
       throw new ConflictException('Duplicate Document in comparison');
     }
@@ -99,10 +101,7 @@ export class ComparisonsService {
       );
       materials.push(toMaterial(current, excerpts));
       const pages = pagesOf(current.notice, excerpts);
-      for (const page of await this.textPages(
-        ownerId,
-        current.document.id,
-      )) {
+      for (const page of await this.textPages(ownerId, current.document.id)) {
         pages.add(page);
       }
       knownPages.push(pages);

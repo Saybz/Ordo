@@ -9,8 +9,7 @@ const MAX_LABEL = 80;
 const MAX_VALUE = 240;
 
 export type ParsedComparison =
-  | { ok: false }
-  | { ok: true; lines: ComparisonLine[] };
+  { ok: false } | { ok: true; lines: ComparisonLine[] };
 
 /**
  * Lignes `écart | libellé | valeur 1 | page 1 | … | valeur N | page N`.

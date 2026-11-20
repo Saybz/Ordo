@@ -394,7 +394,10 @@ export function sanitizeComparisonFocus(
   raw: string | null | undefined,
 ): string | null {
   if (!raw) return null;
-  const cleaned = raw.replace(/\s+/g, ' ').trim().slice(0, COMPARISON_FOCUS_MAX);
+  const cleaned = raw
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, COMPARISON_FOCUS_MAX);
   return cleaned.length > 0 ? cleaned : null;
 }
 
