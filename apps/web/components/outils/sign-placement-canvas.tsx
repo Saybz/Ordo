@@ -113,7 +113,7 @@ function resizeFromCorner(
   }
 
   width = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, width));
-  let height = width / safeAspect;
+  const height = width / safeAspect;
 
   if (corner === 'ne' || corner === 'nw') {
     y = bottom - height;
@@ -184,7 +184,9 @@ export function SignPlacementCanvas({
 
   useEffect(() => {
     let cancelled = false;
-    setReady(false);
+    void Promise.resolve().then(() => {
+      if (!cancelled) setReady(false);
+    });
     void (async () => {
       if (!pdfIsOpen(pdf)) return;
       let pdfPage;

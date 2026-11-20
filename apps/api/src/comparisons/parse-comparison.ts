@@ -43,7 +43,12 @@ export function parseComparison(
     for (let i = 0; i < count; i++) {
       const valueRaw = parts[2 + i * 2] ?? '';
       const pageRaw = parts[3 + i * 2] ?? '';
-      sides.push(side(valueRaw, pageRaw, knownPages[i]!));
+      const pages = knownPages[i];
+      if (!pages) {
+        sides.push(null);
+        continue;
+      }
+      sides.push(side(valueRaw, pageRaw, pages));
     }
     if (!sides.some(Boolean)) continue;
 

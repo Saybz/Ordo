@@ -52,12 +52,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [preferTopCount, setPreferTopCount] = useState(0);
   const preferTop = preferTopCount > 0;
   const preferTopRef = useRef(preferTop);
-  preferTopRef.current = preferTop;
   const panelRef = useRef<HTMLDivElement>(null);
   const hideTimer = useRef(0);
   const leaving = useRef(false);
   /** Incrémenté à chaque show : ignore un dismiss obsolète. */
   const generation = useRef(0);
+
+  useEffect(() => {
+    preferTopRef.current = preferTop;
+  }, [preferTop]);
 
   const bumpPreferTop = useCallback((delta: 1 | -1) => {
     setPreferTopCount((n) => Math.max(0, n + delta));

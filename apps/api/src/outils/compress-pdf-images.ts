@@ -286,14 +286,14 @@ function rawPixelsToPng(
   for (let i = 0, p = 0; i < width * height; i += 1, p += channels) {
     const o = i * 4;
     if (channels === 1) {
-      const g = pixels[p]!;
+      const g = pixels[p] ?? 0;
       imageData.data[o] = g;
       imageData.data[o + 1] = g;
       imageData.data[o + 2] = g;
     } else {
-      imageData.data[o] = pixels[p]!;
-      imageData.data[o + 1] = pixels[p + 1]!;
-      imageData.data[o + 2] = pixels[p + 2]!;
+      imageData.data[o] = pixels[p] ?? 0;
+      imageData.data[o + 1] = pixels[p + 1] ?? 0;
+      imageData.data[o + 2] = pixels[p + 2] ?? 0;
     }
     imageData.data[o + 3] = 255;
   }

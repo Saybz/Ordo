@@ -1,5 +1,4 @@
 import {
-  BadGatewayException,
   ConflictException,
   NotFoundException,
   ServiceUnavailableException,

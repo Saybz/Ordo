@@ -78,11 +78,13 @@ export function BottomNav({ counts }: BottomNavProps) {
     isNavItemActive(item.href, pathname, from),
   );
 
-  const closeAsk = useCallback(() => setAskOpen(false), []);
-  const openAsk = useCallback(() => {
+  function closeAsk() {
+    setAskOpen(false);
+  }
+  function openAsk() {
     setAskPath(pathname);
     setAskOpen(true);
-  }, [pathname]);
+  }
 
   const measureTabAt = useCallback((index: number): TabPill | null => {
     const tab = tabRefs.current[index];

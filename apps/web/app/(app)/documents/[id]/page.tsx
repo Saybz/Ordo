@@ -295,7 +295,7 @@ export default function DocumentDetailPage() {
       return;
     }
     router.push(doc?.folderId ? `/folders/${doc.folderId}` : '/documents');
-  }, [doc?.folderId, fromNonLus, id, router, searchParams]);
+  }, [doc, fromNonLus, id, router, searchParams]);
 
   const goNextNonLu = useCallback(() => {
     void resolveNextNonLuPath(id ?? null).then((path) => {

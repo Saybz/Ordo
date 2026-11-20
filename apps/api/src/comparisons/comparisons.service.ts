@@ -1,5 +1,4 @@
 import {
-  BadGatewayException,
   ConflictException,
   Inject,
   Injectable,
@@ -90,7 +89,8 @@ export class ComparisonsService {
     const knownPages: Set<number>[] = [];
 
     for (let i = 0; i < all.length; i++) {
-      const current = all[i]!;
+      const current = all[i];
+      if (!current) continue;
       const peers = all.filter((_, j) => j !== i).map((c) => c.notice);
       const excerpts = await this.excerpts(
         ownerId,

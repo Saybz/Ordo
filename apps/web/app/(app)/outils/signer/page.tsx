@@ -68,18 +68,6 @@ function SignerInner() {
     setActiveIndex(null);
   }, []);
 
-  const openPlacement = useCallback(() => {
-    if (!signatureId) {
-      toast({ message: 'Choisissez ou créez une Signature d’abord.' });
-      return;
-    }
-    if (!doc) {
-      toast({ message: 'Choisissez un PDF.' });
-      return;
-    }
-    setPlacing(true);
-  }, [doc, signatureId, toast]);
-
   const loadPresetDoc = useCallback(() => {
     if (!presetDocId) return;
     if (doc?.id === presetDocId) return;
@@ -97,54 +85,62 @@ function SignerInner() {
   useWhen(Boolean(presetDocId) && doc?.id !== presetDocId, loadPresetDoc);
 
   useEffect(() => {
-    if (!signatureId) {
-      setSignatureUrl(null);
-      return;
-    }
     let cancelled = false;
-    void downloadSignature(signatureId)
-      .then(({ url }) => {
-        if (!cancelled) setSignatureUrl(url);
-      })
-      .catch(() => {
-        if (!cancelled) setSignatureUrl(null);
-      });
+    void Promise.resolve().then(() => {
+      if (cancelled) return;
+      if (!signatureId) {
+        setSignatureUrl(null);
+        return;
+      }
+      void downloadSignature(signatureId)
+        .then(({ url }) => {
+          if (!cancelled) setSignatureUrl(url);
+        })
+        .catch(() => {
+          if (!cancelled) setSignatureUrl(null);
+        });
+    });
     return () => {
       cancelled = true;
     };
   }, [signatureId]);
 
   useEffect(() => {
-    if (!doc) {
-      setPdf(null);
-      return;
-    }
     let cancelled = false;
     let task: { destroy: () => Promise<void> } | null = null;
-    void (async () => {
-      try {
-        const bytes = await fetchDocumentBytes(doc.id);
-        const pdfjs = await import('pdfjs-dist');
-        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
-        const loading = pdfjs.getDocument({ data: bytes.slice() });
-        task = loading;
-        const proxy = await loading.promise;
-        if (cancelled) {
-          void loading.destroy();
-          return;
-        }
-        setPdf(proxy);
-        setPageCount(proxy.numPages);
-        setPage(1);
-        setPlacements([]);
-        setActiveIndex(null);
-      } catch {
-        if (!cancelled) toast({ message: 'Aperçu PDF indisponible.' });
+    void Promise.resolve().then(() => {
+      if (cancelled) return;
+      if (!doc) {
+        setPdf(null);
+        return;
       }
-    })();
+      void (async () => {
+        try {
+          const bytes = await fetchDocumentBytes(doc.id);
+          const pdfjs = await import('pdfjs-dist');
+          pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+          const loading = pdfjs.getDocument({ data: bytes.slice() });
+          task = loading;
+          const proxy = await loading.promise;
+          if (cancelled) {
+            void loading.destroy();
+            return;
+          }
+          setPdf(proxy);
+          setPageCount(proxy.numPages);
+          setPage(1);
+          setPlacements([]);
+          setActiveIndex(null);
+        } catch {
+          if (!cancelled) toast({ message: 'Aperçu PDF indisponible.' });
+        }
+      })();
+    });
     return () => {
       cancelled = true;
-      setPdf(null);
+      void Promise.resolve().then(() => {
+        setPdf(null);
+      });
       const pendingTask = task;
       if (pendingTask) window.setTimeout(() => void pendingTask.destroy(), 0);
     };
@@ -159,13 +155,32 @@ function SignerInner() {
     ? selectedSig.width / Math.max(selectedSig.height, 1)
     : 3;
 
-  /** Première ouverture : une pose sur la page courante. */
+  /** Première pose : différée (pas de setState sync dans l’effet). */
   useEffect(() => {
     if (!placing || placements.length > 0) return;
     const first = defaultPlacement(page, aspect);
-    setPlacements([first]);
-    setActiveIndex(0);
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (cancelled) return;
+      setPlacements([first]);
+      setActiveIndex(0);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [placing, placements.length, page, aspect]);
+
+  const openPlacement = useCallback(() => {
+    if (!signatureId) {
+      toast({ message: 'Choisissez ou créez une Signature d’abord.' });
+      return;
+    }
+    if (!doc) {
+      toast({ message: 'Choisissez un PDF.' });
+      return;
+    }
+    setPlacing(true);
+  }, [doc, signatureId, toast]);
 
   const onConfirm = async () => {
     if (!doc || !signatureId || placements.length === 0) {
