@@ -54,6 +54,7 @@ model User {
   alertes       Alerte[]
   notices       Notice[]
   rangements    Rangement[]
+  signatures    Signature[]
   boites        Boite[]
   boiteMessages BoiteMessage[]
 }
@@ -285,4 +286,23 @@ model BoiteMessage {
   @@unique([boiteId, gmailMessageId])
   @@index([ownerId])
   @@index([boiteId])
+}
+
+/// Tracé / PNG réutilisable pour Signer (ADR 007). Hors bibliothèque — pas un Document.
+model Signature {
+  id         String   @id @default(cuid())
+  ownerId    String
+  label      String
+  /// Clé objet MinIO (interne — jamais exposée au web).
+  storageKey String
+  mimeType   String
+  width      Int
+  height     Int
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@unique([storageKey])
+  @@index([ownerId])
 }

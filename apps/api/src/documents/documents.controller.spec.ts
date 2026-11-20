@@ -134,9 +134,14 @@ describe('DocumentsController', () => {
 
   it('compares two Documents for the current user', async () => {
     comparisons.compare.mockResolvedValue({ documents: [], lines: [] });
-    await controller.compare(user, 'd1', { documentId: 'd2' }, req);
+    await controller.compare(user, 'd1', { documentIds: ['d2'] }, req);
     expect(demoLlmIp.consume).toHaveBeenCalled();
-    expect(comparisons.compare).toHaveBeenCalledWith('u1', 'd1', 'd2');
+    expect(comparisons.compare).toHaveBeenCalledWith(
+      'u1',
+      'd1',
+      ['d2'],
+      undefined,
+    );
   });
 
   it('replaces an existing Notice for the current user', async () => {

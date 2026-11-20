@@ -5,9 +5,11 @@ import { useRouter } from 'next/navigation';
 import {
   Copy,
   Download,
+  FileSignature,
   Flag,
   FolderInput,
   GitCompare,
+  Minimize2,
   Pencil,
   Star,
   Trash2,
@@ -25,6 +27,7 @@ import { RowMenu } from '@/components/ui/row-menu';
 import { useToast } from '@/components/ui/toast-provider';
 import { copyDocument, updateDocument } from '@/lib/api/documents';
 import { createFolder } from '@/lib/api/folders';
+import { comparisonHref } from '@/lib/comparison-href';
 import { documentLocationLabel } from '@/lib/folders-tree';
 import { tapHaptic } from '@/lib/haptic';
 
@@ -94,6 +97,7 @@ export function DocumentRowActions({
   const [compareOpen, setCompareOpen] = useState(false);
   const isDetail = variant === 'detail';
   const canCompare = isDetail && doc.readingStatus === 'pret';
+  const isPdf = doc.mimeType === 'application/pdf';
 
   return (
     <>
@@ -135,6 +139,22 @@ export function DocumentRowActions({
                   label: 'Comparer avec…',
                   icon: <GitCompare className={menuIconClass} aria-hidden />,
                   onSelect: () => setCompareOpen(true),
+                },
+              ]
+            : []),
+          ...(isDetail && isPdf
+            ? [
+                {
+                  label: 'Signer…',
+                  icon: <FileSignature className={menuIconClass} aria-hidden />,
+                  onSelect: () =>
+                    router.push(`/outils/signer?documentId=${doc.id}`),
+                },
+                {
+                  label: 'Compresser…',
+                  icon: <Minimize2 className={menuIconClass} aria-hidden />,
+                  onSelect: () =>
+                    router.push(`/outils/compresser?documentId=${doc.id}`),
                 },
               ]
             : []),
@@ -205,11 +225,9 @@ export function DocumentRowActions({
           open={compareOpen}
           excludeId={doc.id}
           onClose={() => setCompareOpen(false)}
-          onPick={(otherId) => {
+          onConfirm={(otherIds, focus) => {
             setCompareOpen(false);
-            router.push(
-              `/documents/${doc.id}/comparer?avec=${encodeURIComponent(otherId)}`,
-            );
+            router.push(comparisonHref(doc.id, otherIds, focus));
           }}
         />
       ) : null}
@@ -227,6 +245,9 @@ export function DocumentLocationDialog({
   submitLabel,
   pendingLabel,
   hint,
+  title,
+  cancelLabel,
+  allowSamePlace = false,
   markCurrent = true,
   onPlaced,
 }: {
@@ -240,6 +261,10 @@ export function DocumentLocationDialog({
   submitLabel?: string;
   pendingLabel?: string;
   hint?: string;
+  title?: string;
+  cancelLabel?: string;
+  /** Autorise « Ranger ici » même si l’emplacement n’a pas changé (outils). */
+  allowSamePlace?: boolean;
   /** « — actuel » sur l'emplacement du Document. Inutile à l'import, il vient d'arriver. */
   markCurrent?: boolean;
   /** Après un déplacement réussi, le chemin choisi (« Impôts / 2025 »). */
@@ -256,6 +281,7 @@ export function DocumentLocationDialog({
   const submit = submitLabel ?? labels.submit;
   const pendingText = pendingLabel ?? labels.pending;
   const hintText = hint ?? labels.hint;
+  const dialogTitle = title ?? labels.title;
   const samePlace = mode === 'move' && target === doc.folderId;
   const pickerCreating = createMode != null;
 
@@ -281,6 +307,10 @@ export function DocumentLocationDialog({
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (mode === 'move' && target === doc.folderId) {
+      if (allowSamePlace) {
+        await onDone();
+        return;
+      }
       onClose();
       return;
     }
@@ -332,13 +362,13 @@ export function DocumentLocationDialog({
   ) : (
     <>
       <button type="button" className={btnSecondary} onClick={onClose}>
-        Annuler
+        {cancelLabel ?? 'Annuler'}
       </button>
       <button
         type="submit"
         form={embedded ? undefined : 'ordo-document-location'}
         className={btnPrimary}
-        disabled={pending || samePlace}
+        disabled={pending || (samePlace && !allowSamePlace)}
       >
         {pending ? pendingText : submit}
       </button>
@@ -386,7 +416,7 @@ export function DocumentLocationDialog({
   }
 
   return (
-    <Modal open title={labels.title} onClose={onClose} footer={actions}>
+    <Modal open title={dialogTitle} onClose={onClose} footer={actions}>
       <form id="ordo-document-location" onSubmit={(e) => void handleSubmit(e)}>
         {body}
       </form>

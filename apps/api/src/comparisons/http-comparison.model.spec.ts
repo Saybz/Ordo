@@ -72,8 +72,31 @@ describe('HttpComparisonModel', () => {
     expect(sent).not.toContain('storageKey');
     expect(sent).not.toContain('secret-bucket');
     expect(body.messages[0]?.content).toContain('illégale');
-    expect(body.messages[0]?.content).toContain('consommation');
-    expect(body.messages[0]?.content).toContain('couverture');
+    expect(body.messages[0]?.content).toContain('Langues');
+    expect(body.messages[0]?.content).toContain('expérience');
+  });
+
+  it('puts a user focus before the documents', async () => {
+    fetchImpl.mockResolvedValue({
+      ok: true,
+      json: () =>
+        Promise.resolve({
+          choices: [
+            { message: { content: 'écart | Loyer | 800 € | 2 | 850 € | 1' } },
+          ],
+        }),
+    });
+
+    await model.compare({ ...material, focus: 'loyers uniquement' });
+    const [, init] = fetchImpl.mock.calls[0] as [string, RequestInit];
+    if (typeof init.body !== 'string') throw new Error('expected a JSON body');
+    const body = JSON.parse(init.body) as {
+      messages: { content: string }[];
+    };
+    const user = body.messages[1]?.content ?? '';
+    expect(user).toContain('Objectif de comparaison : loyers uniquement');
+    expect(user.indexOf('Objectif')).toBeLessThan(user.indexOf('Bail'));
+    expect(body.messages[0]?.content).toContain('objectif de comparaison');
   });
 
   it('rejects an empty model answer', async () => {

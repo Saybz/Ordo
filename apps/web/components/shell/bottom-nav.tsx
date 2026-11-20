@@ -8,7 +8,7 @@ import {
   useState,
 } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { OrdoMark, OrdoMarkSvg } from '@/components/brand/ordo-mark';
 import { MobileAskDock } from '@/components/shell/mobile-ask-dock';
 import {
@@ -65,6 +65,7 @@ function easeOutCubic(t: number) {
 /** Onglets mobile (< md) : Accueil, Documents, bulle Demander, Non lus, À vérifier. */
 export function BottomNav({ counts }: BottomNavProps) {
   const pathname = usePathname();
+  const from = useSearchParams().get('from');
   const onAskPage = pathname === '/demander';
   const [askOpen, setAskOpen] = useState(false);
   const [askPath, setAskPath] = useState(pathname);
@@ -74,14 +75,16 @@ export function BottomNav({ counts }: BottomNavProps) {
   const tabRefs = useRef<(HTMLAnchorElement | null)[]>([]);
   const pillRef = useRef<HTMLSpanElement>(null);
   const pillVisible = TAB_ITEMS.some((item) =>
-    isNavItemActive(item.href, pathname),
+    isNavItemActive(item.href, pathname, from),
   );
 
-  const closeAsk = useCallback(() => setAskOpen(false), []);
-  const openAsk = useCallback(() => {
+  function closeAsk() {
+    setAskOpen(false);
+  }
+  function openAsk() {
     setAskPath(pathname);
     setAskOpen(true);
-  }, [pathname]);
+  }
 
   const measureTabAt = useCallback((index: number): TabPill | null => {
     const tab = tabRefs.current[index];
@@ -139,7 +142,7 @@ export function BottomNav({ counts }: BottomNavProps) {
 
   useLayoutEffect(() => {
     const toIndex = TAB_ITEMS.findIndex((item) =>
-      isNavItemActive(item.href, pathname),
+      isNavItemActive(item.href, pathname, from),
     );
     if (toIndex < 0) return;
 
@@ -147,24 +150,24 @@ export function BottomNav({ counts }: BottomNavProps) {
       const to = measureTabAt(toIndex);
       if (!to) return;
 
-      let from: TabPill | null = null;
+      let fromPill: TabPill | null = null;
       if (persistedTabPill && persistedTabPill.pathname !== pathname) {
         const fromIndex = TAB_ITEMS.findIndex((item) =>
           isNavItemActive(item.href, persistedTabPill!.pathname),
         );
-        from =
+        fromPill =
           (fromIndex >= 0 ? measureTabAt(fromIndex) : null) ??
           persistedTabPill.pill;
       }
-      placePill(to, from);
+      placePill(to, fromPill);
     });
     return () => cancelAnimationFrame(id);
-  }, [pathname, counts, measureTabAt, placePill]);
+  }, [pathname, from, counts, measureTabAt, placePill]);
 
   useEffect(() => {
     function onResize() {
       const toIndex = TAB_ITEMS.findIndex((item) =>
-        isNavItemActive(item.href, pathname),
+        isNavItemActive(item.href, pathname, from),
       );
       if (toIndex < 0) return;
       const to = measureTabAt(toIndex);
@@ -172,7 +175,7 @@ export function BottomNav({ counts }: BottomNavProps) {
     }
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
-  }, [pathname, measureTabAt, placePill]);
+  }, [pathname, from, measureTabAt, placePill]);
 
   /**
    * Ouverture : un seul tour infini, accéléré au départ puis croisière
@@ -355,7 +358,8 @@ function TabLink({
   tabRef: (el: HTMLAnchorElement | null) => void;
 }) {
   const pathname = usePathname();
-  const active = isNavItemActive(item.href, pathname);
+  const from = useSearchParams().get('from');
+  const active = isNavItemActive(item.href, pathname, from);
   const Icon = item.icon;
   const count = navItemCount(item, counts);
 

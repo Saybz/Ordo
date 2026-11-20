@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { ChevronRight } from 'lucide-react';
 import type { DemarcheSummary } from '@ordo/shared-types';
 import { useAuth } from '@/components/auth-provider';
@@ -50,6 +50,7 @@ export function SidebarNav({
 }: SidebarNavProps) {
   const { user } = useAuth();
   const pathname = usePathname();
+  const from = useSearchParams().get('from');
   const base = navItemsForRole(user?.role, NAV_ITEMS);
   const items = hideTabItems ? base.filter((item) => !item.tab) : base;
 
@@ -64,7 +65,7 @@ export function SidebarNav({
             key={item.href}
             item={item}
             variant={variant}
-            active={isNavItemActive(item.href, pathname)}
+            active={isNavItemActive(item.href, pathname, from)}
             count={navItemCount(item, counts)}
             onNavigate={onNavigate}
           />
@@ -89,7 +90,7 @@ export function SidebarNav({
         <SidebarLink
           item={CORBEILLE_ITEM}
           variant={variant}
-          active={isNavItemActive(CORBEILLE_ITEM.href, pathname)}
+          active={isNavItemActive(CORBEILLE_ITEM.href, pathname, from)}
           count={0}
           onNavigate={onNavigate}
         />

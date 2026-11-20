@@ -14,13 +14,14 @@ Livré (`dev`) :
 - **Demander à Ordo** : question ou action depuis la barre, le dock ou `/demander` (`POST /ask/actions/propose`). Réponse citée (`POST /ask` inchangé en secours) : extraits par mots puis sens, modèle chat completions. **Action proposée** (catalogue : comparer, créer une Démarche) : résumé + confirmation (`POST /ask/actions/confirm`, token Redis) ; le contexte de page (`doc=`) résout « ce document » ; plusieurs cibles → picker. Sans confirmation, aucun effet.
 - **Favoris**, **À vérifier** (Documents avec une Alerte ouverte), **Non lus** (fiche pas encore ouverte, pastille « Nouveau »). **Récents** : page hors menu, depuis « Voir tout » sur l'accueil.
 - **Corbeille** : suppression d'un Document ou d'un Folder, restauration pendant 30 jours, puis destruction par un job d'ops (ADR 003).
-- **Comparaison** : deux Documents prêts avec Notice, écarts cités par page, lecture ponctuelle sans enregistrement.
+- **Comparaison** : deux à quatre Documents prêts avec Notice, écarts cités par page (matrice desktop, cartes mobile), lecture ponctuelle sans enregistrement. Les propositions « À comparer » restent des paires.
 - **Démarche** : objectif nommé qui lie des Documents sans les ranger (ADR 005). Navigation (sidebar, rail, `/demarches`), page, ajout depuis la fiche ou depuis la page.
 - **Boîte** : menu du compte, `/boite`. Plusieurs Gmail en lecture seule (ADR 006). Le jeton est chiffré dans l'API ; le web voit l'adresse et le Folder cible (ou racine). **Relever** (`POST /boites/:id/relever`) dépose PDF/images dans ce Folder (sinon racine), Non lus, pastille « Mail » ; messages déjà vus mémorisés **par Boîte**.
 - **Scanner** : PWA installable ; depuis **Importer** → **Scanner** (`/scanner`) : photos (caméra ou galerie) → recadrage plein écran (gestes verrouillés, preset Document optionnel) → PDF multipage → `POST /documents` (`source: manuel`), Non lu. **Importer** → **Fichier** garde le sélecteur PDF/image. Pas de détection de bords ni d’offline ([#85](https://github.com/Saybz/Ordo/issues/85)).
+- **Outils PDF** : hub `/outils` (sidebar / tiroir, pas bottom nav). **Signer** : Signature PNG réutilisable (entité hors biblio) posée sur un PDF → nouveau Document. **Compresser** : trois niveaux (`peu` / `moyen` / `beaucoup`) via Ghostscript (secours images Node) → nouveau Document. L’original n’est jamais écrasé ; pas de LLM ([ADR 007](docs/adr/007-outils-pdf.md)).
 - **Responsive** : ordinateur, tablette (rail), mobile (onglets + tiroir) — `docs/design/responsive.md`.
 
-Absent pour l'instant : page Outils PDF.
+Absent pour l'instant : fusion / split PDF, OCR outils.
 
 ## Stack
 
