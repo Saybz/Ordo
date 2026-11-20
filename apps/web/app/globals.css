@@ -366,7 +366,9 @@ button:disabled {
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    /* `none` : un `translateY(0)` résiduel piégerait encore les `fixed`
+       (barre de pages, etc.) dans le défilement du `main`. */
+    transform: none;
   }
 }
 

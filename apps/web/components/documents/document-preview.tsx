@@ -7,6 +7,7 @@ import {
   useState,
   type KeyboardEvent,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Info, TriangleAlert } from 'lucide-react';
 import type { AlerteSummary } from '@ordo/shared-types';
@@ -26,6 +27,7 @@ import {
 } from '@/components/documents/document-reader';
 import { PageStack } from '@/components/documents/page-stack';
 import { DocumentSheetSkeleton } from '@/components/ui/skeleton';
+import { useIsClient } from '@/lib/use-is-client';
 
 type DocumentPreviewProps = {
   documentId: string;
@@ -67,6 +69,7 @@ export function DocumentPreview({
   const readingRef = useRef(false);
   const shownRef = useRef(1);
   const targetRef = useRef<number | null>(null);
+  const mounted = useIsClient();
 
   if (seenId !== documentId) {
     setSeenId(documentId);
@@ -310,23 +313,28 @@ export function DocumentPreview({
         <DocumentSheetSkeleton />
       ) : null}
 
-      {pageCount > 1 && !reading ? (
-        <div
-          className={
-            raisePageBar
-              ? 'fixed inset-x-0 z-40 bottom-[calc(env(safe-area-inset-bottom)+10.5rem)] md:bottom-24'
-              : 'fixed inset-x-0 bottom-24 z-40 md:bottom-6'
-          }
-        >
-          <PageBar
-            page={focusPage}
-            pageCount={pageCount}
-            onPage={goTo}
-            compact
-            className="mx-auto w-fit rounded-full border border-[var(--border-default)] bg-[var(--background-elevated)] shadow-sm"
-          />
-        </div>
-      ) : null}
+      {pageCount > 1 && !reading && mounted
+        ? createPortal(
+            <div
+              className={
+                raisePageBar
+                  ? 'pointer-events-none fixed inset-x-0 z-40 flex justify-center bottom-[calc(env(safe-area-inset-bottom)+10.5rem)] md:bottom-24'
+                  : 'pointer-events-none fixed inset-x-0 bottom-24 z-40 flex justify-center md:bottom-6'
+              }
+            >
+              <div className="pointer-events-auto">
+                <PageBar
+                  page={focusPage}
+                  pageCount={pageCount}
+                  onPage={goTo}
+                  compact
+                  className="w-fit rounded-full border border-[var(--border-default)] bg-[var(--background-elevated)] shadow-sm"
+                />
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
 
       {reading && phase === 'ready' && origin ? (
         <DocumentReader
