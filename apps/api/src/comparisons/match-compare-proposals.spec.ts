@@ -1,6 +1,7 @@
 import {
   BEST_SCORE_MARGIN,
   anchorDismissKey,
+  isOutilVariantPair,
   matchCompareProposals,
   normalizeCompareKey,
   pairKey,
@@ -42,12 +43,63 @@ describe('typesCompatible', () => {
   });
 });
 
+describe('isOutilVariantPair', () => {
+  it('detects compressé / signé variants of the same title', () => {
+    expect(
+      isOutilVariantPair(
+        'Attestation habitation',
+        'Attestation habitation (compressé · moyenne)',
+      ),
+    ).toBe(true);
+    expect(
+      isOutilVariantPair(
+        'Contrat bail (signé)',
+        'Contrat bail',
+      ),
+    ).toBe(true);
+    expect(
+      isOutilVariantPair(
+        'Devis A (compressé · forte)',
+        'Devis A (signé)',
+      ),
+    ).toBe(true);
+    expect(
+      isOutilVariantPair('Devis Harmonie', 'Devis Alan'),
+    ).toBe(false);
+  });
+});
+
 describe('scoreComparePair', () => {
   it('rejects incompatible types', () => {
     expect(
       scoreComparePair(
         doc({ id: 'a', title: 'A', type: 'Devis' }),
         doc({ id: 'b', title: 'B', type: 'Bail' }),
+      ),
+    ).toBeNull();
+  });
+
+  it('rejects original vs compressed / signed outil copy', () => {
+    expect(
+      scoreComparePair(
+        doc({
+          id: 'new',
+          title: 'Attestation habitation (compressé · légère)',
+          type: 'Attestation',
+          summary: 'Attestation d assurance habitation.',
+          facts: [{ label: 'Émetteur', value: 'Assureur' }],
+          noticedAt: now,
+          folderId: 'f1',
+        }),
+        doc({
+          id: 'old',
+          title: 'Attestation habitation',
+          type: 'Attestation',
+          summary: 'Attestation d assurance habitation.',
+          facts: [{ label: 'Émetteur', value: 'Assureur' }],
+          noticedAt: now - day,
+          folderId: 'f1',
+        }),
       ),
     ).toBeNull();
   });

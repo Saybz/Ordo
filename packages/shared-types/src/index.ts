@@ -382,14 +382,32 @@ export type ComparisonSide = {
   page: number;
 };
 
-/** Écart entre les deux Documents, dans l'ordre de la demande. */
+/** Au moins deux Documents, au plus quatre (lisibilité + coût modèle). */
+export const COMPARISON_MIN_DOCUMENTS = 2;
+export const COMPARISON_MAX_DOCUMENTS = 4;
+
+/** Court objectif saisi par l’utilisateur pour orienter les écarts. */
+export const COMPARISON_FOCUS_MAX = 280;
+
+/** Nettoie un focus de comparaison, ou `null` s’il est vide. */
+export function sanitizeComparisonFocus(
+  raw: string | null | undefined,
+): string | null {
+  if (!raw) return null;
+  const cleaned = raw.replace(/\s+/g, ' ').trim().slice(0, COMPARISON_FOCUS_MAX);
+  return cleaned.length > 0 ? cleaned : null;
+}
+
+/**
+ * Écart aligné sur les Documents, dans le même ordre.
+ * `sides.length` === `documents.length`.
+ */
 export type ComparisonLine = {
   label: string;
-  first: ComparisonSide | null;
-  second: ComparisonSide | null;
+  sides: Array<ComparisonSide | null>;
 };
 
-/** Les deux Documents comparés. Le premier est celui d'où part la demande. */
+/** Un Document de la Comparaison. Le premier est celui d'où part la demande. */
 export type ComparisonDocument = {
   id: string;
   title: string;
@@ -399,17 +417,22 @@ export type ComparisonDocument = {
 };
 
 /**
- * Lecture ponctuelle de deux Documents. Rien n'est enregistré.
+ * Lecture ponctuelle de 2 à 4 Documents. Rien n'est enregistré.
  * `lines` vide : aucun écart cité.
  */
 export type Comparison = {
-  documents: [ComparisonDocument, ComparisonDocument];
+  documents: ComparisonDocument[];
   lines: ComparisonLine[];
 };
 
-/** Le second Document. Le premier est l'identifiant du chemin. */
+/**
+ * Autres Documents à comparer (1 à 3).
+ * Le premier est l'identifiant du chemin.
+ */
 export type CompareDocumentsRequest = {
-  documentId: string;
+  documentIds: string[];
+  /** Objectif court optionnel (ex. « cotisations et franchise »). */
+  focus?: string;
 };
 
 /**
@@ -657,4 +680,69 @@ export type BoiteAutorisation = {
 export type BoiteReleve = {
   imported: number;
   messages: number;
+};
+
+/** Plafond de Signatures par User (stockage hors biblio). */
+export const signatureLimits = {
+  maxPerUser: 5,
+  maxBytes: 2 * 1024 * 1024,
+} as const;
+
+export const signaturePaths = {
+  root: 'signatures',
+  byId: (id: string) => `signatures/${id}`,
+  download: (id: string) => `signatures/${id}/download`,
+} as const;
+
+/** Signature exposée au web — jamais de clé MinIO. */
+export type SignatureSummary = {
+  id: string;
+  label: string;
+  mimeType: string;
+  width: number;
+  height: number;
+  createdAt: string;
+};
+
+export type UpdateSignatureRequest = {
+  label: string;
+};
+
+export type SignatureDownloadResponse = {
+  url: string;
+  expiresAt: string;
+};
+
+export const outilsPaths = {
+  signer: 'outils/signer',
+  compresser: 'outils/compresser',
+} as const;
+
+/** Placement normalisé (origine coin haut-gauche de la page, 0–1). */
+export type SignaturePlacement = {
+  page: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
+export type SignerDocumentRequest = {
+  documentId: string;
+  signatureId: string;
+  placements: SignaturePlacement[];
+};
+
+export type CompressLevel = 'peu' | 'moyen' | 'beaucoup';
+
+export type CompresserDocumentRequest = {
+  documentId: string;
+  level: CompressLevel;
+};
+
+/** Résultat d’un Outil : nouveau Document + tailles utiles à l’UI. */
+export type OutilDocumentResult = {
+  document: DocumentSummary;
+  sizeBytesBefore: number;
+  sizeBytesAfter: number;
 };

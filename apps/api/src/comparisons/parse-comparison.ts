@@ -9,17 +9,21 @@ const MAX_LABEL = 80;
 const MAX_VALUE = 240;
 
 export type ParsedComparison =
-  { ok: false } | { ok: true; lines: ComparisonLine[] };
+  | { ok: false }
+  | { ok: true; lines: ComparisonLine[] };
 
 /**
- * Lignes `écart | libellé | valeur 1 | page 1 | valeur 2 | page 2`.
+ * Lignes `écart | libellé | valeur 1 | page 1 | … | valeur N | page N`.
  * « aucune » : aucun écart. De la prose, ou aucune ligne gardée : illisible.
- * Un côté sans page connue ou sans valeur reste vide. Il ne dit pas que le papier ne contient pas le fait.
+ * Un côté sans page connue ou sans valeur reste vide.
  */
 export function parseComparison(
   raw: string,
-  knownPages: readonly [ReadonlySet<number>, ReadonlySet<number>],
+  knownPages: readonly ReadonlySet<number>[],
 ): ParsedComparison {
+  const count = knownPages.length;
+  if (count < 2) return { ok: false };
+
   const trimmed = raw.trim();
   if (/^aucune\.?$/i.test(trimmed)) return { ok: true, lines: [] };
 
@@ -31,19 +35,23 @@ export function parseComparison(
       .trim()
       .split('|')
       .map((part) => part.trim());
-    if (parts.length !== 6 || !ECART.test(parts[0] ?? '')) continue;
+    if (parts.length < 4 || !ECART.test(parts[0] ?? '')) continue;
 
     const label = clean(parts[1] ?? '', MAX_LABEL);
     if (!label || ILLEGAL.test(label)) continue;
 
-    const first = side(parts[2] ?? '', parts[3] ?? '', knownPages[0]);
-    const second = side(parts[4] ?? '', parts[5] ?? '', knownPages[1]);
-    if (!first && !second) continue;
+    const sides: Array<ComparisonSide | null> = [];
+    for (let i = 0; i < count; i++) {
+      const valueRaw = parts[2 + i * 2] ?? '';
+      const pageRaw = parts[3 + i * 2] ?? '';
+      sides.push(side(valueRaw, pageRaw, knownPages[i]!));
+    }
+    if (!sides.some(Boolean)) continue;
 
-    const key = `${label}|${first?.value ?? ''}|${first?.page ?? ''}|${second?.value ?? ''}|${second?.page ?? ''}`;
+    const key = `${label}|${sides.map((s) => `${s?.value ?? ''}:${s?.page ?? ''}`).join('|')}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    lines.push({ label, first, second });
+    lines.push({ label, sides });
   }
 
   if (lines.length === 0) return { ok: false };

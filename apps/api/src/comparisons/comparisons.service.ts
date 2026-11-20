@@ -9,10 +9,13 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import type {
-  Comparison,
-  ComparisonDocument,
-  DocumentNotice,
+import {
+  COMPARISON_MAX_DOCUMENTS,
+  COMPARISON_MIN_DOCUMENTS,
+  sanitizeComparisonFocus,
+  type Comparison,
+  type ComparisonDocument,
+  type DocumentNotice,
 } from '@ordo/shared-types';
 import { NoticesService } from '../notices/notices.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -24,7 +27,9 @@ import {
 import { parseComparison } from './parse-comparison';
 
 const MAX_EXCERPTS = 4;
+const MAX_EXCERPTS_WITH_FOCUS = 6;
 const MAX_EXCERPT_CHARS = 400;
+const FALLBACK_PAGES = 2;
 
 type Comparable = {
   document: ComparisonDocument;
@@ -44,44 +49,84 @@ export class ComparisonsService {
   ) {}
 
   /**
-   * Aligne deux Documents prêts qui ont une Notice.
+   * Aligne 2 à 4 Documents prêts qui ont une Notice.
    * Le premier est celui d'où part la demande. Rien n'est écrit.
    */
   async compare(
     ownerId: string,
     firstId: string,
-    secondId: string,
+    otherIds: string[],
+    focusRaw?: string | null,
   ): Promise<Comparison> {
-    const first = await this.requireComparable(ownerId, firstId);
-    if (secondId === firstId) {
+    const uniqueOthers = [...new Set(otherIds.map((id) => id.trim()).filter(Boolean))];
+    if (uniqueOthers.length !== otherIds.length) {
+      throw new ConflictException('Duplicate Document in comparison');
+    }
+    if (uniqueOthers.some((id) => id === firstId)) {
       throw new ConflictException('Cannot compare a Document with itself');
     }
-    const second = await this.requireComparable(ownerId, secondId);
+
+    const total = 1 + uniqueOthers.length;
+    if (total < COMPARISON_MIN_DOCUMENTS || total > COMPARISON_MAX_DOCUMENTS) {
+      throw new ConflictException(
+        `Comparison needs ${COMPARISON_MIN_DOCUMENTS} to ${COMPARISON_MAX_DOCUMENTS} Documents`,
+      );
+    }
+
+    const focus = sanitizeComparisonFocus(focusRaw);
+    const first = await this.requireComparable(ownerId, firstId);
+    const others = await Promise.all(
+      uniqueOthers.map((id) => this.requireComparable(ownerId, id)),
+    );
+    const all = [first, ...others];
+
     if (!this.model) {
       throw new ServiceUnavailableException("Le modèle n'est pas configuré");
     }
 
-    const [firstExcerpts, secondExcerpts] = await Promise.all([
-      this.excerpts(ownerId, first.document.id, first.notice, second.notice),
-      this.excerpts(ownerId, second.document.id, second.notice, first.notice),
-    ]);
+    const materials: ComparisonMaterialDocument[] = [];
+    const knownPages: Set<number>[] = [];
 
-    const material: [ComparisonMaterialDocument, ComparisonMaterialDocument] = [
-      toMaterial(first, firstExcerpts),
-      toMaterial(second, secondExcerpts),
-    ];
-    const raw = await this.model.compare({ documents: material });
-    const parsed = parseComparison(raw, [
-      pagesOf(first.notice, firstExcerpts),
-      pagesOf(second.notice, secondExcerpts),
-    ]);
+    for (let i = 0; i < all.length; i++) {
+      const current = all[i]!;
+      const peers = all.filter((_, j) => j !== i).map((c) => c.notice);
+      const excerpts = await this.excerpts(
+        ownerId,
+        current.document.id,
+        current.notice,
+        peers,
+        focus,
+      );
+      materials.push(toMaterial(current, excerpts));
+      const pages = pagesOf(current.notice, excerpts);
+      for (const page of await this.textPages(
+        ownerId,
+        current.document.id,
+      )) {
+        pages.add(page);
+      }
+      knownPages.push(pages);
+    }
+
+    const raw = await this.model.compare({
+      documents: materials,
+      focus,
+    });
+    const parsed = parseComparison(raw, knownPages);
     if (!parsed.ok) {
-      this.logger.warn(`Comparaison illisible pour ${firstId} et ${secondId}`);
-      throw new BadGatewayException('Le modèle n’a pas pu répondre');
+      // Le modèle a répondu hors format ou avec des pages non retenues :
+      // mieux un résultat vide + Relancer qu’un 502 opaque.
+      this.logger.warn(
+        `Comparaison illisible pour ${[firstId, ...uniqueOthers].join(', ')} : ${raw.slice(0, 240)}`,
+      );
+      return {
+        documents: all.map((c) => c.document),
+        lines: [],
+      };
     }
 
     return {
-      documents: [first.document, second.document],
+      documents: all.map((c) => c.document),
       lines: parsed.lines,
     };
   }
@@ -117,16 +162,18 @@ export class ComparisonsService {
   }
 
   /**
-   * Quelques extraits du texte déjà lu : pages des faits de ce Document,
-   * puis pages trouvées avec les faits de l'autre Notice.
-   * Le modèle ne reçoit pas la page entière.
+   * Extraits du texte déjà lu : pages des faits, recherche sur les faits
+   * des pairs + le focus utilisateur, puis premières pages si rien trouvé
+   * (CV / image souvent page 1 seule).
    */
   private async excerpts(
     ownerId: string,
     documentId: string,
     own: DocumentNotice,
-    other: DocumentNotice,
+    peers: DocumentNotice[],
+    focus: string | null,
   ): Promise<{ page: number; text: string }[]> {
+    const limit = focus ? MAX_EXCERPTS_WITH_FOCUS : MAX_EXCERPTS;
     const byPage = new Map<number, string>();
 
     const factPages = [
@@ -150,13 +197,80 @@ export class ComparisonsService {
       }
     }
 
-    const query = other.facts
+    const peerQuery = peers
+      .flatMap((notice) => notice.facts)
       .flatMap((fact) => [fact.label, fact.value])
       .join(' ')
       .replace(/\s+/g, ' ')
       .trim()
       .slice(0, 300);
-    if (query.length >= 2) {
+    await this.searchPagesInto(byPage, ownerId, documentId, peerQuery, limit);
+
+    if (focus) {
+      await this.searchPagesInto(
+        byPage,
+        ownerId,
+        documentId,
+        focus.slice(0, 300),
+        limit,
+      );
+    }
+
+    if (byPage.size === 0) {
+      const firstPages = await this.prisma.$queryRaw<
+        { page: number; text: string }[]
+      >(Prisma.sql`
+        SELECT p.page, left(p.text, ${MAX_EXCERPT_CHARS}::int) AS text
+        FROM "DocumentPage" p
+        JOIN "Document" d ON d.id = p."documentId"
+        WHERE d.id = ${documentId}
+          AND d."ownerId" = ${ownerId}
+          AND d."deletedAt" IS NULL
+          AND length(trim(p.text)) > 0
+        ORDER BY p.page ASC
+        LIMIT ${FALLBACK_PAGES}::int
+      `);
+      for (const row of firstPages) {
+        const text = row.text.trim();
+        if (text.length > 0) byPage.set(row.page, text);
+      }
+    }
+
+    return [...byPage.entries()]
+      .sort(([a], [b]) => a - b)
+      .slice(0, limit)
+      .map(([page, text]) => ({ page, text }));
+  }
+
+  /** Pages avec du texte (pour valider les citations du modèle, hors seuls faits). */
+  private async textPages(
+    ownerId: string,
+    documentId: string,
+  ): Promise<number[]> {
+    const rows = await this.prisma.$queryRaw<{ page: number }[]>(Prisma.sql`
+      SELECT p.page
+      FROM "DocumentPage" p
+      JOIN "Document" d ON d.id = p."documentId"
+      WHERE d.id = ${documentId}
+        AND d."ownerId" = ${ownerId}
+        AND d."deletedAt" IS NULL
+        AND length(trim(p.text)) > 0
+      ORDER BY p.page ASC
+      LIMIT 40
+    `);
+    return rows.map((row) => row.page);
+  }
+
+  private async searchPagesInto(
+    byPage: Map<number, string>,
+    ownerId: string,
+    documentId: string,
+    query: string,
+    limit: number,
+  ): Promise<void> {
+    const safe = toSearchQuery(query);
+    if (!safe) return;
+    try {
       const searched = await this.prisma.$queryRaw<
         { page: number; text: string }[]
       >(Prisma.sql`
@@ -166,25 +280,31 @@ export class ComparisonsService {
         WHERE d.id = ${documentId}
           AND d."ownerId" = ${ownerId}
           AND d."deletedAt" IS NULL
-          AND p."searchVector" @@ websearch_to_tsquery('ordo_fr', ${query})
+          AND p."searchVector" @@ websearch_to_tsquery('ordo_fr', ${safe})
         ORDER BY ts_rank(
           p."searchVector",
-          websearch_to_tsquery('ordo_fr', ${query})
+          websearch_to_tsquery('ordo_fr', ${safe})
         ) DESC
-        LIMIT ${MAX_EXCERPTS}::int
+        LIMIT ${limit}::int
       `);
       for (const row of searched) {
         if (byPage.has(row.page)) continue;
         const text = row.text.trim();
         if (text.length > 0) byPage.set(row.page, text);
       }
+    } catch (error) {
+      this.logger.warn(
+        `Comparaison search skipped: ${error instanceof Error ? error.message : 'error'}`,
+      );
     }
-
-    return [...byPage.entries()]
-      .sort(([a], [b]) => a - b)
-      .slice(0, MAX_EXCERPTS)
-      .map(([page, text]) => ({ page, text }));
   }
+}
+
+/** Mots seuls pour websearch_to_tsquery — évite une syntaxe utilisateur fragile. */
+function toSearchQuery(raw: string): string | null {
+  const words = raw.match(/[\p{L}\p{N}]{2,}/gu) ?? [];
+  if (words.length === 0) return null;
+  return words.slice(0, 12).join(' ');
 }
 
 function toMaterial(

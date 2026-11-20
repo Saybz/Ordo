@@ -163,6 +163,11 @@ Les phases sont définies dans [`phases.mjs`](./phases.mjs) (miroir Notion : une
 | [100-demarche-ajouter-parcours.md](./100-demarche-ajouter-parcours.md)       | Démarche : ajouter docs via parcours dossiers + coches persistantes          | polish hors ticket                                     |
 | [101-page-measure-ultrawide.md](./101-page-measure-ultrawide.md)             | Grands écrans : pageMeasure (list / library / read / narrow)                 | polish hors ticket                                     |
 | [102-refonte-ui-choix.md](./102-refonte-ui-choix.md)                         | Synthèse arbitrages UI : Démarches, Ranger, Accueil, ultrawide               | polish hors ticket                                     |
+| [103-outils-socle.md](./103-outils-socle.md)                                 | Outils PDF : glossaire, ADR 007, hub `/outils`                               | polish hors ticket                                     |
+| [104-outils-signatures-signer-compresser.md](./104-outils-signatures-signer-compresser.md) | Signatures CRUD, Signer, Compresser → nouveau Document              | polish hors ticket                                     |
+| [105-compress-ghostscript.md](./105-compress-ghostscript.md)                 | Compression PDF : Ghostscript + seam swappable SaaS                          | polish hors ticket                                     |
+| [106-comparaison-multi.md](./106-comparaison-multi.md)                       | Comparaison 2–4 docs, focus, Démarche, prompt CV                             | polish hors ticket                                     |
+| [107-non-lus-triage-nav.md](./107-non-lus-triage-nav.md)                     | Dock triage Non lus, toast haut, nav `?from=` Non lus / À vérifier           | polish hors ticket                                     |
 
 ## Template
 

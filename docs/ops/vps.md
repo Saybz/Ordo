@@ -121,7 +121,8 @@ sudo fail2ban-client status sshd
 
 ## Premier déploiement (#95)
 
-Fichiers dans le repo : `apps/*/Dockerfile`, `docker-compose.prod.yml`, `deploy/Caddyfile`, `.env.production.example`.
+Fichiers dans le repo : `apps/*/Dockerfile`, `docker-compose.prod.yml`, `deploy/Caddyfile`, `.env.production.example`.  
+L’image API embarque **Ghostscript** (`gs`) pour Compresser (ADR 007) ; rebuild requis après ajout du paquet.
 
 ### DNS
 

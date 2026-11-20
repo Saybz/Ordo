@@ -1,14 +1,16 @@
 'use client';
 
 import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useRef, useState, type ReactNode } from 'react';
 import { DocumentBreadcrumb } from '@/components/documents/document-breadcrumb';
 import {
   Download,
+  FileSignature,
   Flag,
   FolderInput,
   GitCompare,
+  Minimize2,
   RefreshCw,
   Star,
   Trash2,
@@ -34,6 +36,7 @@ import { RangementBand } from '@/components/documents/rangement-band';
 import { DocumentNoticeBand } from '@/components/documents/document-notice-band';
 import { DocumentPreview } from '@/components/documents/document-preview';
 import { DocumentReadingPrompt } from '@/components/documents/document-reading-prompt';
+import { NonLusTriageDock } from '@/components/documents/non-lus-triage-dock';
 import {
   useRegisterPageRefresh,
   useRefreshShellBadge,
@@ -61,7 +64,10 @@ import {
 import { listFolders } from '@/lib/api/folders';
 import { buildFolderAncestors } from '@/lib/folders-tree';
 import { tapHaptic } from '@/lib/haptic';
-import { fileKindLabel } from '@/lib/document-preview';
+import { fileKindLabel, formatFileSize } from '@/lib/document-preview';
+import { comparisonHref } from '@/lib/comparison-href';
+import { parseReturnTo } from '@/lib/nav-return';
+import { resolveNextNonLuPath } from '@/lib/non-lus-queue';
 import { pageMeasure } from '@/lib/page-measure';
 import { usePollWhile } from '@/lib/use-poll-while';
 import { useWhen } from '@/lib/use-when';
@@ -105,6 +111,7 @@ export default function DocumentDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const toast = useToast();
   const refreshBadge = useRefreshShellBadge();
   const [deleting, setDeleting] = useState(false);
@@ -272,6 +279,32 @@ export default function DocumentDetailPage() {
       );
     }
   }
+
+  const fromNonLus =
+    parseReturnTo(searchParams.get('from'))?.href === '/non-lus';
+
+  /** Depuis Non lus : enchaîner au suivant ; sinon liste / Folder d’origine. */
+  const leaveAfterDelete = useCallback(() => {
+    if (fromNonLus) {
+      void resolveNextNonLuPath(id ?? null).then((path) => router.push(path));
+      return;
+    }
+    const from = parseReturnTo(searchParams.get('from'));
+    if (from) {
+      router.push(from.href);
+      return;
+    }
+    router.push(doc?.folderId ? `/folders/${doc.folderId}` : '/documents');
+  }, [doc?.folderId, fromNonLus, id, router, searchParams]);
+
+  const goNextNonLu = useCallback(() => {
+    void resolveNextNonLuPath(id ?? null).then((path) => {
+      if (path === '/non-lus') {
+        toast({ message: 'Plus de documents non lus.' });
+      }
+      router.push(path);
+    });
+  }, [id, router, toast]);
 
   async function onToggleFavori() {
     if (!doc || !id || favoriPending) return;
@@ -492,7 +525,7 @@ export default function DocumentDetailPage() {
                   </p>
                 ) : null}
               </div>
-              {/* Desktop : trois icônes. Mobile : un ⋮ pour laisser le titre respirer. */}
+              {/* Desktop / tablette : entretien. Supprimer → dock si triage Non lus. */}
               <div className="hidden shrink-0 gap-2 md:flex">
                 <DeskButton
                   label={
@@ -521,13 +554,19 @@ export default function DocumentDetailPage() {
                     strokeWidth={1.75}
                   />
                 </DeskButton>
-                <DeskButton
-                  label="Supprimer"
-                  tone="danger"
-                  onClick={() => setDeleting(true)}
-                >
-                  <Trash2 aria-hidden className="h-5 w-5" strokeWidth={1.75} />
-                </DeskButton>
+                {!fromNonLus ? (
+                  <DeskButton
+                    label="Supprimer"
+                    tone="danger"
+                    onClick={() => setDeleting(true)}
+                  >
+                    <Trash2
+                      aria-hidden
+                      className="h-5 w-5"
+                      strokeWidth={1.75}
+                    />
+                  </DeskButton>
+                ) : null}
               </div>
               <div className="shrink-0 md:hidden">
                 <DocumentRowActions
@@ -540,11 +579,7 @@ export default function DocumentDetailPage() {
                     try {
                       setDoc(await getDocument(id));
                     } catch {
-                      router.push(
-                        doc.folderId
-                          ? `/folders/${doc.folderId}`
-                          : '/documents',
-                      );
+                      leaveAfterDelete();
                     }
                   }}
                   fileCare={{
@@ -590,7 +625,7 @@ export default function DocumentDetailPage() {
       >
         {doc ? (
           <div
-            className={`mx-auto flex ${pageMeasure.read} flex-col gap-4 ${showEnBrefColumn ? 'xl:max-w-6xl' : ''}`}
+            className={`mx-auto flex ${pageMeasure.read} flex-col gap-4 ${showEnBrefColumn ? 'xl:max-w-6xl' : ''} ${fromNonLus ? 'pb-16 md:pb-20' : ''}`}
           >
             <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-[var(--text-tertiary)]">
               {doc.title.trim() === doc.originalFilename.trim() ? (
@@ -605,6 +640,8 @@ export default function DocumentDetailPage() {
                 </>
               ) : null}
               <span className="shrink-0">{fileKindLabel(doc.mimeType)}</span>
+              <span aria-hidden>·</span>
+              <span className="shrink-0">{formatFileSize(doc.sizeBytes)}</span>
               <span aria-hidden>·</span>
               <ReadingStatusLabel status={doc.readingStatus} />
             </p>
@@ -772,6 +809,38 @@ export default function DocumentDetailPage() {
                   Comparer…
                 </button>
               ) : null}
+              {doc.mimeType === 'application/pdf' ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      router.push(`/outils/signer?documentId=${doc.id}`)
+                    }
+                    className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]"
+                  >
+                    <FileSignature
+                      aria-hidden
+                      className="h-4 w-4 shrink-0"
+                      strokeWidth={1.75}
+                    />
+                    Signer…
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      router.push(`/outils/compresser?documentId=${doc.id}`)
+                    }
+                    className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]"
+                  >
+                    <Minimize2
+                      aria-hidden
+                      className="h-4 w-4 shrink-0"
+                      strokeWidth={1.75}
+                    />
+                    Compresser…
+                  </button>
+                </>
+              ) : null}
             </div>
 
             <div
@@ -787,6 +856,7 @@ export default function DocumentDetailPage() {
                   mimeType={doc.mimeType}
                   title={doc.title}
                   alertes={alertes}
+                  raisePageBar={fromNonLus}
                 />
               </Suspense>
               {doc.notice ? (
@@ -840,11 +910,9 @@ export default function DocumentDetailPage() {
             open={compareOpen}
             excludeId={doc.id}
             onClose={() => setCompareOpen(false)}
-            onPick={(otherId) => {
+            onConfirm={(otherIds, focus) => {
               setCompareOpen(false);
-              router.push(
-                `/documents/${doc.id}/comparer?avec=${encodeURIComponent(otherId)}`,
-              );
+              router.push(comparisonHref(doc.id, otherIds, focus));
             }}
           />
         </>
@@ -873,12 +941,16 @@ export default function DocumentDetailPage() {
         <DeleteDocumentDialog
           doc={doc}
           onClose={() => setDeleting(false)}
-          onDeleted={() =>
-            router.push(
-              doc.folderId ? `/folders/${doc.folderId}` : '/documents',
-            )
-          }
+          onDeleted={leaveAfterDelete}
           onRestored={() => router.push(`/documents/${doc.id}`)}
+        />
+      ) : null}
+
+      {fromNonLus && state === 'ready' && doc ? (
+        <NonLusTriageDock
+          onDelete={() => setDeleting(true)}
+          onMove={() => void onChooseRangement()}
+          onNext={goNextNonLu}
         />
       ) : null}
     </>

@@ -26,15 +26,24 @@ type ToastState = ToastInput & { id: number };
 
 const ToastContext = createContext<((toast: ToastInput) => void) | null>(null);
 
+/** Compteur de zones basses (dock triage…) : toast reste en haut tant que > 0. */
+const ToastPreferTopContext = createContext<
+  ((delta: 1 | -1) => void) | null
+>(null);
+
 function reducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-/** Desktop : depuis le bas. Mobile : depuis le haut. */
-function offscreenTransform(): string {
-  return window.matchMedia('(min-width: 768px)').matches
-    ? 'translateY(16px)'
-    : 'translateY(-16px)';
+/** Desktop : depuis le bas. Mobile / preferTop : depuis le haut. */
+function offscreenTransform(preferTop: boolean): string {
+  if (
+    preferTop ||
+    !window.matchMedia('(min-width: 768px)').matches
+  ) {
+    return 'translateY(-16px)';
+  }
+  return 'translateY(16px)';
 }
 
 /**
@@ -43,11 +52,19 @@ function offscreenTransform(): string {
  */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<ToastState | null>(null);
+  const [preferTopCount, setPreferTopCount] = useState(0);
+  const preferTop = preferTopCount > 0;
+  const preferTopRef = useRef(preferTop);
+  preferTopRef.current = preferTop;
   const panelRef = useRef<HTMLDivElement>(null);
   const hideTimer = useRef(0);
   const leaving = useRef(false);
   /** Incrémenté à chaque show : ignore un dismiss obsolète. */
   const generation = useRef(0);
+
+  const bumpPreferTop = useCallback((delta: 1 | -1) => {
+    setPreferTopCount((n) => Math.max(0, n + delta));
+  }, []);
 
   const clearHideTimer = useCallback(() => {
     window.clearTimeout(hideTimer.current);
@@ -66,7 +83,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         await el.animate(
           [
             { opacity: 1, transform: 'translateY(0)' },
-            { opacity: 0, transform: offscreenTransform() },
+            {
+              opacity: 0,
+              transform: offscreenTransform(preferTopRef.current),
+            },
           ],
           { duration: TOAST_OUT_MS, easing: EASING, fill: 'forwards' },
         ).finished;
@@ -111,7 +131,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     el.getAnimations().forEach((a) => a.cancel());
     el.animate(
       [
-        { opacity: 0, transform: offscreenTransform() },
+        {
+          opacity: 0,
+          transform: offscreenTransform(preferTopRef.current),
+        },
         { opacity: 1, transform: 'translateY(0)' },
       ],
       { duration: TOAST_IN_MS, easing: EASING, fill: 'forwards' },
@@ -122,44 +145,50 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   return (
     <ToastContext.Provider value={show}>
-      {children}
-      <div
-        role="status"
-        aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 top-[max(0.75rem,env(safe-area-inset-top))] z-[80] flex justify-center px-4 md:top-auto md:bottom-6"
-      >
-        {toast ? (
-          <div
-            key={toast.id}
-            ref={panelRef}
-            className="pointer-events-auto flex max-w-md items-center gap-3 rounded-xl bg-[var(--text-primary)] py-2.5 pr-2 pl-4 text-sm text-[var(--background-elevated)] opacity-0 shadow-lg"
-          >
-            <span className="min-w-0 flex-1">{toast.message}</span>
-            {toast.action ? (
+      <ToastPreferTopContext.Provider value={bumpPreferTop}>
+        {children}
+        <div
+          role="status"
+          aria-live="polite"
+          className={
+            preferTop
+              ? 'pointer-events-none fixed inset-x-0 top-[max(0.75rem,env(safe-area-inset-top))] z-[80] flex justify-center px-4'
+              : 'pointer-events-none fixed inset-x-0 top-[max(0.75rem,env(safe-area-inset-top))] z-[80] flex justify-center px-4 md:top-auto md:bottom-6'
+          }
+        >
+          {toast ? (
+            <div
+              key={toast.id}
+              ref={panelRef}
+              className="pointer-events-auto flex max-w-md items-center gap-3 rounded-xl bg-[var(--text-primary)] py-2.5 pr-2 pl-4 text-sm text-[var(--background-elevated)] opacity-0 shadow-lg"
+            >
+              <span className="min-w-0 flex-1">{toast.message}</span>
+              {toast.action ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const action = toast.action;
+                    void dismiss().then(() => {
+                      void action?.onSelect();
+                    });
+                  }}
+                  className="shrink-0 cursor-pointer rounded-lg px-2 py-1 font-medium underline-offset-2 hover:underline"
+                >
+                  {toast.action.label}
+                </button>
+              ) : null}
               <button
                 type="button"
-                onClick={() => {
-                  const action = toast.action;
-                  void dismiss().then(() => {
-                    void action?.onSelect();
-                  });
-                }}
-                className="shrink-0 cursor-pointer rounded-lg px-2 py-1 font-medium underline-offset-2 hover:underline"
+                aria-label="Fermer"
+                onClick={() => void dismiss()}
+                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg opacity-70 hover:opacity-100"
               >
-                {toast.action.label}
+                <X className="h-4 w-4" strokeWidth={1.75} aria-hidden />
               </button>
-            ) : null}
-            <button
-              type="button"
-              aria-label="Fermer"
-              onClick={() => void dismiss()}
-              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg opacity-70 hover:opacity-100"
-            >
-              <X className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-            </button>
-          </div>
-        ) : null}
-      </div>
+            </div>
+          ) : null}
+        </div>
+      </ToastPreferTopContext.Provider>
     </ToastContext.Provider>
   );
 }
@@ -168,4 +197,17 @@ export function useToast(): (toast: ToastInput) => void {
   const show = useContext(ToastContext);
   if (!show) throw new Error('useToast must be used inside ToastProvider');
   return show;
+}
+
+/**
+ * Tant que le composant est monté, le bandeau toast reste en haut
+ * (évite de recouvrir un dock bas : triage Non lus, etc.).
+ */
+export function useToastPreferTop(): void {
+  const bump = useContext(ToastPreferTopContext);
+  useEffect(() => {
+    if (!bump) return;
+    bump(1);
+    return () => bump(-1);
+  }, [bump]);
 }

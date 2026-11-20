@@ -33,6 +33,14 @@ export function fileKindLabel(mimeType: string): string {
   return 'Fichier';
 }
 
+/** Taille affichée (fiche, listes) — o / Ko / Mo. */
+export function formatFileSize(sizeBytes: number): string {
+  if (!Number.isFinite(sizeBytes) || sizeBytes < 0) return '—';
+  if (sizeBytes < 1024) return `${Math.round(sizeBytes)} o`;
+  if (sizeBytes < 1024 * 1024) return `${Math.round(sizeBytes / 1024)} Ko`;
+  return `${(sizeBytes / (1024 * 1024)).toFixed(1)} Mo`;
+}
+
 const ZOOM_STEPS = [1, 1.5, 2, 3, 4] as const;
 
 export function clampZoom(value: number): number {

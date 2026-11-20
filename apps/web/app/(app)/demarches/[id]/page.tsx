@@ -2,10 +2,11 @@
 
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Calendar,
   CheckCircle2,
+  GitCompare,
   MoreHorizontal,
   Pencil,
   Plus,
@@ -26,6 +27,7 @@ import {
   RenameDemarcheDialog,
 } from '@/components/demarches/demarche-dialogs';
 import { DemarcheSteps } from '@/components/demarches/demarche-steps';
+import { ComparePicker } from '@/components/documents/compare-picker';
 import { DocumentsTable } from '@/components/documents/documents-table';
 import { FindingCard } from '@/components/findings/finding-card';
 import {
@@ -47,17 +49,19 @@ import {
   updateDemarcheStep,
 } from '@/lib/api/demarches';
 import { listFolders } from '@/lib/api/folders';
+import { comparisonHref } from '@/lib/comparison-href';
 import {
   demarcheDueDotLabel,
   demarcheDuePageLabel,
   demarcheDueUrgency,
 } from '@/lib/demarche-due';
 import { documentLocationLabel } from '@/lib/folders-tree';
+import { warnHaptic } from '@/lib/haptic';
+import { withReturnTo } from '@/lib/nav-return';
 import { pageMeasure } from '@/lib/page-measure';
 import { useWhen } from '@/lib/use-when';
 import { DemarcheDetailSkeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast-provider';
-import { warnHaptic } from '@/lib/haptic';
 
 const menuIconClass = 'h-4 w-4 shrink-0';
 
@@ -173,11 +177,21 @@ function DemarcheBody({
     null,
   );
   const [addDocsOpen, setAddDocsOpen] = useState(false);
+  const [compareOpen, setCompareOpen] = useState(false);
   const [stepsPending, setStepsPending] = useState(false);
   const [stepsError, setStepsError] = useState<string | null>(null);
   const [compareProposals, setCompareProposals] = useState<
     ComparisonProposal[]
   >([]);
+  const demarcheDocIds = useMemo(
+    () => new Set(detail.documents.map((d) => d.id)),
+    [detail.documents],
+  );
+  const demarcheDocOrder = useMemo(
+    () => detail.documents.map((d) => d.id),
+    [detail.documents],
+  );
+  const canCompareMany = detail.documents.length >= 2;
 
   useEffect(() => {
     if (!openAddFromQuery) return;
@@ -462,14 +476,30 @@ function DemarcheBody({
               <h2 className="text-sm font-medium tracking-wide text-[var(--text-tertiary)] uppercase">
                 Documents
               </h2>
-              <button
-                type="button"
-                className={btnSecondary}
-                onClick={() => setAddDocsOpen(true)}
-              >
-                <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-                Ajouter des documents
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                {canCompareMany ? (
+                  <button
+                    type="button"
+                    className={btnSecondary}
+                    onClick={() => setCompareOpen(true)}
+                  >
+                    <GitCompare
+                      className="h-4 w-4"
+                      strokeWidth={1.75}
+                      aria-hidden
+                    />
+                    Comparer…
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  className={btnSecondary}
+                  onClick={() => setAddDocsOpen(true)}
+                >
+                  <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+                  Ajouter des documents
+                </button>
+              </div>
             </div>
             <DocumentsTable
               documents={detail.documents}
@@ -508,11 +538,32 @@ function DemarcheBody({
         </div>
       </div>
 
+      {compareOpen ? (
+        <ComparePicker
+          open={compareOpen}
+          scopeIds={demarcheDocIds}
+          preferredOrderIds={demarcheDocOrder}
+          title="Comparer dans cette démarche…"
+          onClose={() => setCompareOpen(false)}
+          onConfirm={(ids, focus) => {
+            const [anchor, ...others] = ids;
+            if (!anchor || others.length === 0) return;
+            setCompareOpen(false);
+            router.push(
+              withReturnTo(
+                comparisonHref(anchor, others, focus),
+                `/demarches/${detail.id}`,
+              ),
+            );
+          }}
+        />
+      ) : null}
+
       <AddDocumentsToDemarchePicker
         open={addDocsOpen}
         demarcheId={detail.id}
         demarcheName={detail.name}
-        linkedIds={new Set(detail.documents.map((d) => d.id))}
+        linkedIds={demarcheDocIds}
         onClose={() => setAddDocsOpen(false)}
         onAdded={async () => {
           onDetailChange(await getDemarche(detail.id));

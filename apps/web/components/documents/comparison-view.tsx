@@ -18,21 +18,35 @@ type ReadingTarget = {
   page: number;
 };
 
+const LABEL_COL = 'minmax(8rem,14rem)';
+const DOC_COL = 'minmax(11rem,14rem)';
+
 /** Liste des écarts. L'aperçu s'ouvre par-dessus et se ferme sans quitter la vue. */
-export function ComparisonView({ comparison }: { comparison: Comparison }) {
-  const [first, second] = comparison.documents;
+export function ComparisonView({
+  comparison,
+  focus,
+  onRetry,
+}: {
+  comparison: Comparison;
+  /** Objectif saisi à la demande — ajuste le message si aucun écart. */
+  focus?: string | null;
+  onRetry?: () => void;
+}) {
+  const docs = comparison.documents;
   const [reading, setReading] = useState<ReadingTarget | null>(null);
   const [dismissing, setDismissing] = useState(false);
   const toast = useToast();
   const router = useRouter();
 
+  const gridCols = `${LABEL_COL} repeat(${docs.length}, ${DOC_COL})`;
+
   async function onEcarter() {
-    if (dismissing) return;
+    if (dismissing || docs.length < 2) return;
     setDismissing(true);
     try {
       await ecarterComparisonProposal({
-        documentId: first.id,
-        otherId: second.id,
+        documentId: docs[0]!.id,
+        otherId: docs[1]!.id,
       });
       toast({ message: 'Proposition écartée' });
       router.push('/');
@@ -46,48 +60,54 @@ export function ComparisonView({ comparison }: { comparison: Comparison }) {
 
   return (
     <div>
-      <div className="grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-2">
-        <DocumentCard
-          document={first}
-          onOpen={() =>
-            setReading({
-              document: first,
-              page: firstCitedPage(comparison.lines, 'first'),
-            })
-          }
-        />
-        <DocumentCard
-          document={second}
-          onOpen={() =>
-            setReading({
-              document: second,
-              page: firstCitedPage(comparison.lines, 'second'),
-            })
-          }
-        />
+      <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-1">
+        {docs.map((document, index) => (
+          <div key={document.id} className="min-w-[14rem] max-w-sm flex-1">
+            <DocumentCard
+              document={document}
+              onOpen={() =>
+                setReading({
+                  document,
+                  page: firstCitedPage(comparison.lines, index),
+                })
+              }
+            />
+          </div>
+        ))}
       </div>
 
       {comparison.lines.length === 0 ? (
         <div className="mt-8 max-w-xl" role="status">
           <p className="text-sm text-[var(--text-primary)]">
-            Ces documents ne se prêtent pas à une comparaison citée.
+            Aucun écart cité pour cette comparaison.
           </p>
           <p className="mt-2 text-sm text-[var(--text-secondary)]">
-            Ordo n’a trouvé aucun écart concret à aligner (montant, date,
-            référence…). Ils sont peut-être trop différents, ou trop proches
-            sans détail utile.
+            {focus
+              ? `Ordo n’a pas trouvé de faits alignables liés à « ${focus} » dans les Notices ou le texte lu. Reformulez le focus (ex. « langues », « expérience restauration ») ou vérifiez que ces points apparaissent dans les documents.`
+              : 'Ordo n’a trouvé aucun fait alignable (montant, date, langue, formation, expérience…). Les documents sont peut-être trop différents, ou trop proches sans détail utile.'}
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              disabled={dismissing}
-              onClick={() => void onEcarter()}
-              className="inline-flex h-10 cursor-pointer items-center rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              Écarter la proposition
-            </button>
+            {onRetry ? (
+              <button
+                type="button"
+                onClick={onRetry}
+                className="inline-flex h-10 cursor-pointer items-center rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]"
+              >
+                Relancer
+              </button>
+            ) : null}
+            {docs.length === 2 ? (
+              <button
+                type="button"
+                disabled={dismissing}
+                onClick={() => void onEcarter()}
+                className="inline-flex h-10 cursor-pointer items-center rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                Écarter la proposition
+              </button>
+            ) : null}
             <Link
-              href={`/documents/${first.id}`}
+              href={`/documents/${docs[0]!.id}`}
               className="inline-flex h-10 items-center rounded-xl px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]"
             >
               Retour au document
@@ -96,26 +116,28 @@ export function ComparisonView({ comparison }: { comparison: Comparison }) {
         </div>
       ) : (
         <>
-          <ul className="mt-8 hidden lg:block">
-            {comparison.lines.map((line) => (
-              <li
-                key={lineKey(line)}
-                className="grid grid-cols-[minmax(8rem,14rem)_1fr_1fr] gap-4 border-b border-[var(--border-default)] py-3"
-              >
-                <p className="text-sm font-medium text-[var(--text-primary)]">
-                  {line.label}
-                </p>
-                <SideValue
-                  side={line.first}
-                  onOpen={(page) => setReading({ document: first, page })}
-                />
-                <SideValue
-                  side={line.second}
-                  onOpen={(page) => setReading({ document: second, page })}
-                />
-              </li>
-            ))}
-          </ul>
+          <div className="mt-8 hidden overflow-x-auto lg:block">
+            <ul className="min-w-0" style={{ minWidth: `max(100%, ${8 + docs.length * 11}rem)` }}>
+              {comparison.lines.map((line) => (
+                <li
+                  key={lineKey(line)}
+                  className="grid gap-4 border-b border-[var(--border-default)] py-3"
+                  style={{ gridTemplateColumns: gridCols }}
+                >
+                  <p className="sticky left-0 z-[1] bg-[var(--background-default)] text-sm font-medium text-[var(--text-primary)]">
+                    {line.label}
+                  </p>
+                  {docs.map((document, index) => (
+                    <SideValue
+                      key={document.id}
+                      side={line.sides[index] ?? null}
+                      onOpen={(page) => setReading({ document, page })}
+                    />
+                  ))}
+                </li>
+              ))}
+            </ul>
+          </div>
 
           <ul className="mt-6 flex min-w-0 flex-col gap-3 lg:hidden">
             {comparison.lines.map((line) => (
@@ -127,16 +149,14 @@ export function ComparisonView({ comparison }: { comparison: Comparison }) {
                   {line.label}
                 </h3>
                 <div className="mt-3 flex flex-col gap-3">
-                  <SideValue
-                    title={first.title}
-                    side={line.first}
-                    onOpen={(page) => setReading({ document: first, page })}
-                  />
-                  <SideValue
-                    title={second.title}
-                    side={line.second}
-                    onOpen={(page) => setReading({ document: second, page })}
-                  />
+                  {docs.map((document, index) => (
+                    <SideValue
+                      key={document.id}
+                      title={document.title}
+                      side={line.sides[index] ?? null}
+                      onOpen={(page) => setReading({ document, page })}
+                    />
+                  ))}
                 </div>
               </li>
             ))}
@@ -231,12 +251,9 @@ function SideValue({
   );
 }
 
-function firstCitedPage(
-  lines: ComparisonLine[],
-  side: 'first' | 'second',
-): number {
+function firstCitedPage(lines: ComparisonLine[], index: number): number {
   for (const line of lines) {
-    const page = line[side]?.page;
+    const page = line.sides[index]?.page;
     if (page) return page;
   }
   return 1;
@@ -245,9 +262,6 @@ function firstCitedPage(
 function lineKey(line: ComparisonLine): string {
   return [
     line.label,
-    line.first?.page ?? '',
-    line.first?.value ?? '',
-    line.second?.page ?? '',
-    line.second?.value ?? '',
+    ...line.sides.map((s) => `${s?.page ?? ''}:${s?.value ?? ''}`),
   ].join('|');
 }

@@ -32,6 +32,8 @@ type DocumentPreviewProps = {
   mimeType: string;
   title: string;
   alertes: AlerteSummary[];
+  /** Remonte la barre de pages au-dessus du dock de triage Non lus. */
+  raisePageBar?: boolean;
 };
 
 type Phase = 'loading' | 'ready' | 'error';
@@ -41,6 +43,7 @@ export function DocumentPreview({
   mimeType,
   title,
   alertes,
+  raisePageBar = false,
 }: DocumentPreviewProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -308,7 +311,13 @@ export function DocumentPreview({
       ) : null}
 
       {pageCount > 1 && !reading ? (
-        <div className="fixed inset-x-0 bottom-24 z-40 md:bottom-6">
+        <div
+          className={
+            raisePageBar
+              ? 'fixed inset-x-0 z-40 bottom-[calc(env(safe-area-inset-bottom)+10.5rem)] md:bottom-24'
+              : 'fixed inset-x-0 bottom-24 z-40 md:bottom-6'
+          }
+        >
           <PageBar
             page={focusPage}
             pageCount={pageCount}

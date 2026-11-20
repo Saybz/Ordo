@@ -5,6 +5,7 @@ import {
   clampZoom,
   documentPageHref,
   fileKindLabel,
+  formatFileSize,
   leadingPage,
   liftTransform,
   orderAlertesForPage,
@@ -41,6 +42,12 @@ test('a PDF reads as PDF and a photo as Image', () => {
   assert.equal(fileKindLabel('application/pdf'), 'PDF');
   assert.equal(fileKindLabel('image/jpeg'), 'Image');
   assert.equal(fileKindLabel('text/plain'), 'Fichier');
+});
+
+test('file size uses o / Ko / Mo', () => {
+  assert.equal(formatFileSize(500), '500 o');
+  assert.equal(formatFileSize(2048), '2 Ko');
+  assert.equal(formatFileSize(6.7 * 1024 * 1024), '6.7 Mo');
 });
 
 test('zoom steps stay between fit and four times', () => {

@@ -77,7 +77,7 @@ describe('ComparisonsService', () => {
   });
 
   it('returns cited gaps and sends only notices plus short excerpts', async () => {
-    const result = await service().compare('u1', 'd1', 'd2');
+    const result = await service().compare('u1', 'd1', ['d2']);
 
     expect(result).toEqual({
       documents: [
@@ -92,8 +92,10 @@ describe('ComparisonsService', () => {
       lines: [
         {
           label: 'Loyer',
-          first: { value: '800 €', page: 2 },
-          second: { value: '850 €', page: 1 },
+          sides: [
+            { value: '800 €', page: 2 },
+            { value: '850 €', page: 1 },
+          ],
         },
       ],
     });
@@ -116,27 +118,40 @@ describe('ComparisonsService', () => {
 
   it('returns an empty list when the model says aucune', async () => {
     model.compare.mockResolvedValue('aucune');
-    await expect(service().compare('u1', 'd1', 'd2')).resolves.toMatchObject({
+    await expect(service().compare('u1', 'd1', ['d2'])).resolves.toMatchObject({
       lines: [],
     });
   });
 
-  it('refuses an unreadable answer instead of inventing an empty comparison', async () => {
+  it('returns an empty comparison when the model answer is unreadable', async () => {
     model.compare.mockResolvedValue('Voici une analyse.');
-    await expect(service().compare('u1', 'd1', 'd2')).rejects.toBeInstanceOf(
-      BadGatewayException,
-    );
+    prisma.$queryRaw.mockResolvedValue([]);
+    await expect(service().compare('u1', 'd1', ['d2'])).resolves.toMatchObject({
+      lines: [],
+    });
   });
 
-  it('drops a page that was neither in the Notice nor in an excerpt', async () => {
+  it('keeps a cited page that exists in the Document text even outside excerpts', async () => {
     model.compare.mockResolvedValue('écart | Caution | 900 € | 9 | |');
-    await expect(service().compare('u1', 'd1', 'd2')).rejects.toBeInstanceOf(
-      BadGatewayException,
-    );
+    prisma.$queryRaw
+      .mockResolvedValueOnce([{ page: 2, text: 'loyer mensuel de 800 euros' }])
+      .mockResolvedValueOnce([]) // peer search
+      .mockResolvedValueOnce([{ page: 9 }, { page: 2 }]) // textPages d1
+      .mockResolvedValueOnce([{ page: 1, text: 'avenant' }])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ page: 1 }]); // textPages d2
+    await expect(service().compare('u1', 'd1', ['d2'])).resolves.toMatchObject({
+      lines: [
+        {
+          label: 'Caution',
+          sides: [{ value: '900 €', page: 9 }, null],
+        },
+      ],
+    });
   });
 
   it('refuses to compare a Document with itself', async () => {
-    await expect(service().compare('u1', 'd1', 'd1')).rejects.toBeInstanceOf(
+    await expect(service().compare('u1', 'd1', ['d1'])).rejects.toBeInstanceOf(
       ConflictException,
     );
     expect(model.compare).not.toHaveBeenCalled();
@@ -149,26 +164,26 @@ describe('ComparisonsService', () => {
       readingStatus: 'illisible',
       mimeType: 'application/pdf',
     });
-    await expect(service().compare('u1', 'd1', 'd2')).rejects.toBeInstanceOf(
+    await expect(service().compare('u1', 'd1', ['d2'])).rejects.toBeInstanceOf(
       ConflictException,
     );
 
     notices.findForDocument.mockResolvedValueOnce(null);
-    await expect(service().compare('u1', 'd1', 'd2')).rejects.toBeInstanceOf(
+    await expect(service().compare('u1', 'd1', ['d2'])).rejects.toBeInstanceOf(
       ConflictException,
     );
   });
 
   it('hides a Document the user does not own', async () => {
-    await expect(service().compare('u1', 'other', 'd2')).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
+    await expect(
+      service().compare('u1', 'other', ['d2']),
+    ).rejects.toBeInstanceOf(NotFoundException);
     expect(model.compare).not.toHaveBeenCalled();
   });
 
   it('fails when no model is configured', async () => {
     await expect(
-      service(false).compare('u1', 'd1', 'd2'),
+      service(false).compare('u1', 'd1', ['d2']),
     ).rejects.toBeInstanceOf(ServiceUnavailableException);
     expect(prisma.$queryRaw).not.toHaveBeenCalled();
   });

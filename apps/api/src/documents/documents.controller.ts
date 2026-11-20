@@ -216,7 +216,7 @@ export class DocumentsController {
   ): Promise<Comparison> {
     await this.demoLlmIp.consume(user, clientIp(req));
     await this.demoLlmQuota.consume(user);
-    return this.comparisons.compare(user.id, id, body.documentId);
+    return this.comparisons.compare(user.id, id, body.documentIds, body.focus);
   }
 
   @Post(documentPaths.redecrire(':id'))
