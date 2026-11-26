@@ -272,20 +272,24 @@ model Boite {
   @@index([folderId])
 }
 
-/// Message Gmail déjà vu pour une Boîte. Ordo ne le relit pas (ADR 006).
+/// Message Gmail déjà vu pour une adresse. Survit au disconnect (ADR 006).
 model BoiteMessage {
   id             String   @id @default(cuid())
   ownerId        String
-  boiteId        String
+  /// Adresse Gmail au moment du relevé — clé durable si la Boîte est recréée.
+  email          String
+  /// Boîte courante si encore connectée ; null après disconnect.
+  boiteId        String?
   gmailMessageId String
   seenAt         DateTime @default(now())
 
-  owner User  @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  boite Boite @relation(fields: [boiteId], references: [id], onDelete: Cascade)
+  owner User   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  boite Boite? @relation(fields: [boiteId], references: [id], onDelete: SetNull)
 
-  @@unique([boiteId, gmailMessageId])
+  @@unique([ownerId, email, gmailMessageId])
   @@index([ownerId])
   @@index([boiteId])
+  @@index([ownerId, email])
 }
 
 /// Tracé / PNG réutilisable pour Signer (ADR 007). Hors bibliothèque — pas un Document.

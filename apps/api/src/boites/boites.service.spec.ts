@@ -1,6 +1,11 @@
 import { NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { BoitesService } from './boites.service';
-import { openToken, readBoiteState, sealToken } from './boite-seal';
+import {
+  openToken,
+  readBoiteState,
+  sealToken,
+  signBoiteState,
+} from './boite-seal';
 import { GmailOAuthError } from './gmail-oauth';
 
 const key = Buffer.alloc(32, 3);
@@ -24,6 +29,7 @@ describe('BoitesService', () => {
     boiteMessage: {
       findMany: jest.fn(),
       create: jest.fn(),
+      updateMany: jest.fn(),
       deleteMany: jest.fn(),
     },
     document: {
@@ -118,6 +124,11 @@ describe('BoitesService', () => {
       accessToken: 'access',
     });
     gmail.profileEmail.mockResolvedValue('ada@gmail.com');
+    prisma.boite.upsert.mockResolvedValue({
+      id: 'b1',
+      email: 'ada@gmail.com',
+    });
+    prisma.boiteMessage.updateMany.mockResolvedValue({ count: 0 });
     const state = service.authorize('u1').url;
     expect(state).toBe('https://accounts.google.com/start');
     const signed = (
@@ -179,10 +190,11 @@ describe('BoitesService', () => {
     expect(() => disabled.authorize('u1')).toThrow(ServiceUnavailableException);
   });
 
-  it('imports into the linked folder and remembers the message', async () => {
+  it('imports into the linked folder and remembers the message by email', async () => {
     prisma.boite.findFirst.mockResolvedValue({
       id: 'b1',
       ownerId: 'u1',
+      email: 'ada@gmail.com',
       folderId: 'f1',
       refreshTokenCipher: sealToken('refresh-secret', key),
     });
@@ -211,6 +223,14 @@ describe('BoitesService', () => {
       messages: 1,
     });
 
+    expect(prisma.boiteMessage.findMany).toHaveBeenCalledWith({
+      where: {
+        ownerId: 'u1',
+        email: 'ada@gmail.com',
+        gmailMessageId: { in: ['m1', 'm2'] },
+      },
+      select: { gmailMessageId: true },
+    });
     expect(documents.upload).toHaveBeenCalledWith(
       'u1',
       expect.objectContaining({
@@ -223,11 +243,50 @@ describe('BoitesService', () => {
       'b1',
     );
     expect(prisma.boiteMessage.create).toHaveBeenCalledWith({
-      data: { ownerId: 'u1', boiteId: 'b1', gmailMessageId: 'm1' },
+      data: {
+        ownerId: 'u1',
+        email: 'ada@gmail.com',
+        boiteId: 'b1',
+        gmailMessageId: 'm1',
+      },
     });
     expect(prisma.boite.update).toHaveBeenCalledWith({
       where: { id: 'b1' },
       data: { lastReleveAt: expect.any(Date) as Date },
+    });
+  });
+
+  it('disconnects without wiping seen messages', async () => {
+    prisma.boite.findFirst.mockResolvedValue({ id: 'b1', ownerId: 'u1' });
+    prisma.boite.delete.mockResolvedValue({ id: 'b1' });
+
+    await service.disconnect('u1', 'b1');
+
+    expect(prisma.boite.delete).toHaveBeenCalledWith({ where: { id: 'b1' } });
+    expect(prisma.boiteMessage.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('reattaches orphan seen messages when reconnecting the same email', async () => {
+    gmail.exchange.mockResolvedValue({
+      accessToken: 'access',
+      refreshToken: 'refresh-secret',
+    });
+    gmail.profileEmail.mockResolvedValue('ada@gmail.com');
+    prisma.boite.upsert.mockResolvedValue({
+      id: 'b2',
+      email: 'ada@gmail.com',
+    });
+    prisma.boiteMessage.updateMany.mockResolvedValue({ count: 3 });
+
+    const state = signBoiteState('u1', key);
+
+    await expect(service.complete('u1', { code: 'c', state })).resolves.toEqual(
+      { ok: true },
+    );
+
+    expect(prisma.boiteMessage.updateMany).toHaveBeenCalledWith({
+      where: { ownerId: 'u1', email: 'ada@gmail.com', boiteId: null },
+      data: { boiteId: 'b2' },
     });
   });
 

@@ -96,7 +96,7 @@ export class BoitesService {
       const tokens = await this.gmail.exchange(this.config, query.code);
       const email = await this.gmail.profileEmail(tokens.accessToken);
       const cipher = sealToken(tokens.refreshToken, this.config.key);
-      await this.prisma.boite.upsert({
+      const boite = await this.prisma.boite.upsert({
         where: {
           ownerId_email: { ownerId: userId, email },
         },
@@ -108,6 +108,11 @@ export class BoitesService {
         update: {
           refreshTokenCipher: cipher,
         },
+      });
+      // Messages vus orphelins (après disconnect) : rattacher à la Boîte recréée.
+      await this.prisma.boiteMessage.updateMany({
+        where: { ownerId: userId, email, boiteId: null },
+        data: { boiteId: boite.id },
       });
       return { ok: true };
     } catch (error: unknown) {
@@ -144,8 +149,9 @@ export class BoitesService {
     }
 
     const ids = await this.gmail.listMessageIds(accessToken, MESSAGE_BATCH);
+    const email = boite.email;
     const seen = await this.prisma.boiteMessage.findMany({
-      where: { boiteId, gmailMessageId: { in: ids } },
+      where: { ownerId, email, gmailMessageId: { in: ids } },
       select: { gmailMessageId: true },
     });
     const seenSet = new Set(seen.map((s) => s.gmailMessageId));
@@ -162,7 +168,7 @@ export class BoitesService {
         targetFolderId,
       );
       await this.prisma.boiteMessage.create({
-        data: { ownerId, boiteId, gmailMessageId: messageId },
+        data: { ownerId, email, boiteId, gmailMessageId: messageId },
       });
     }
     await this.prisma.boite.update({
@@ -206,10 +212,9 @@ export class BoitesService {
 
   async disconnect(ownerId: string, boiteId: string): Promise<void> {
     await this.requireOwnedBoite(ownerId, boiteId);
-    await this.prisma.$transaction([
-      this.prisma.boiteMessage.deleteMany({ where: { boiteId } }),
-      this.prisma.boite.delete({ where: { id: boiteId } }),
-    ]);
+    // Les BoiteMessage restent (email + gmailMessageId) : un Relever après
+    // reconnexion ne réimporte pas. SetNull sur boiteId via la FK.
+    await this.prisma.boite.delete({ where: { id: boiteId } });
   }
 
   private async requireOwnedBoite(ownerId: string, boiteId: string) {
