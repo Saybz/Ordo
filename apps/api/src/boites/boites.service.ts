@@ -5,6 +5,7 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { createHash } from 'node:crypto';
 import type {
   BoiteAutorisation,
   BoiteList,
@@ -159,14 +160,17 @@ export class BoitesService {
 
     const targetFolderId = boite.folderId;
     let imported = 0;
+    let skippedDuplicates = 0;
     for (const messageId of fresh) {
-      imported += await this.importMessage(
+      const result = await this.importMessage(
         ownerId,
         boiteId,
         accessToken,
         messageId,
         targetFolderId,
       );
+      imported += result.imported;
+      skippedDuplicates += result.skippedDuplicates;
       await this.prisma.boiteMessage.create({
         data: { ownerId, email, boiteId, gmailMessageId: messageId },
       });
@@ -175,7 +179,7 @@ export class BoitesService {
       where: { id: boiteId },
       data: { lastReleveAt: new Date() },
     });
-    return { imported, messages: fresh.length };
+    return { imported, messages: fresh.length, skippedDuplicates };
   }
 
   async updateFolder(
@@ -269,8 +273,9 @@ export class BoitesService {
     accessToken: string,
     messageId: string,
     folderId: string | null,
-  ): Promise<number> {
-    let count = 0;
+  ): Promise<{ imported: number; skippedDuplicates: number }> {
+    let imported = 0;
+    let skippedDuplicates = 0;
     let attachments;
     try {
       attachments = await this.gmail.messageAttachments(accessToken, messageId);
@@ -278,7 +283,7 @@ export class BoitesService {
       this.logger.warn(
         `Gmail message ${messageId}: ${error instanceof Error ? error.constructor.name : 'Error'}`,
       );
-      return 0;
+      return { imported: 0, skippedDuplicates: 0 };
     }
     for (const att of attachments) {
       if (!shouldImportAttachment(att)) continue;
@@ -292,6 +297,15 @@ export class BoitesService {
         if (buffer.length === 0 || buffer.length > MAX_BYTES) continue;
         // Re-vérifie avec la taille réelle (Gmail peut sous-déclarer).
         if (!shouldImportAttachment({ ...att, size: buffer.length })) continue;
+        const contentHash = hashBuffer(buffer);
+        const existing = await this.documents.findActiveByContentHash(
+          ownerId,
+          contentHash,
+        );
+        if (existing) {
+          skippedDuplicates += 1;
+          continue;
+        }
         await this.documents.upload(
           ownerId,
           {
@@ -305,13 +319,17 @@ export class BoitesService {
           'gmail',
           boiteId,
         );
-        count += 1;
+        imported += 1;
       } catch (error: unknown) {
         this.logger.warn(
           `Gmail attachment ${att.filename}: ${error instanceof Error ? error.constructor.name : 'Error'}`,
         );
       }
     }
-    return count;
+    return { imported, skippedDuplicates };
   }
+}
+
+function hashBuffer(buffer: Buffer): string {
+  return createHash('sha256').update(buffer).digest('hex');
 }

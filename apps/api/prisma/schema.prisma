@@ -67,6 +67,8 @@ model Document {
   favori           Boolean       @default(false)
   /// Clé objet MinIO (interne — jamais exposée au web).
   storageKey       String
+  /// SHA-256 hex du fichier (dédoublonnage Boîte / imports). Null = docs anciens.
+  contentHash      String?
   mimeType         String
   sizeBytes        Int
   originalFilename String
@@ -98,6 +100,7 @@ model Document {
   @@index([folderId])
   @@index([boiteId])
   @@index([deletedAt])
+  @@index([ownerId, contentHash])
 }
 
 model Folder {

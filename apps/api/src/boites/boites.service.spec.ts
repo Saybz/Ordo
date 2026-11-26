@@ -56,6 +56,7 @@ describe('BoitesService', () => {
   };
   const documents = {
     upload: jest.fn(),
+    findActiveByContentHash: jest.fn().mockResolvedValue(null),
   };
   const service = new BoitesService(
     prisma as never,
@@ -221,6 +222,7 @@ describe('BoitesService', () => {
     await expect(service.relever('u1', 'b1')).resolves.toEqual({
       imported: 1,
       messages: 1,
+      skippedDuplicates: 0,
     });
 
     expect(prisma.boiteMessage.findMany).toHaveBeenCalledWith({
@@ -288,6 +290,37 @@ describe('BoitesService', () => {
       where: { ownerId: 'u1', email: 'ada@gmail.com', boiteId: null },
       data: { boiteId: 'b2' },
     });
+  });
+
+  it('skips attachments whose content hash already exists', async () => {
+    prisma.boite.findFirst.mockResolvedValue({
+      id: 'b1',
+      ownerId: 'u1',
+      email: 'ada@gmail.com',
+      folderId: null,
+      refreshTokenCipher: sealToken('refresh-secret', key),
+    });
+    gmail.refreshAccessToken.mockResolvedValue('access');
+    gmail.listMessageIds.mockResolvedValue(['m1']);
+    prisma.boiteMessage.findMany.mockResolvedValue([]);
+    gmail.messageAttachments.mockResolvedValue([
+      {
+        attachmentId: 'a1',
+        filename: 'avis.pdf',
+        mimeType: 'application/pdf',
+        size: 12,
+      },
+    ]);
+    gmail.downloadAttachment.mockResolvedValue(Buffer.from('%PDF-dup'));
+    documents.findActiveByContentHash.mockResolvedValue({ id: 'd-old' });
+
+    await expect(service.relever('u1', 'b1')).resolves.toEqual({
+      imported: 0,
+      messages: 1,
+      skippedDuplicates: 1,
+    });
+    expect(documents.upload).not.toHaveBeenCalled();
+    expect(prisma.boiteMessage.create).toHaveBeenCalled();
   });
 
   it('refuses a relevé for an unknown boîte', async () => {

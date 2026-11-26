@@ -169,6 +169,7 @@ Les phases sont définies dans [`phases.mjs`](./phases.mjs) (miroir Notion : une
 | [106-comparaison-multi.md](./106-comparaison-multi.md)                                     | Comparaison 2–4 docs, focus, Démarche, prompt CV                             | polish hors ticket                                     |
 | [107-non-lus-triage-nav.md](./107-non-lus-triage-nav.md)                                   | Dock triage Non lus, toast haut, nav `?from=` Non lus / À vérifier           | polish hors ticket                                     |
 | [108-boite-memoire-durable.md](./108-boite-memoire-durable.md)                             | Boîte : messages vus survivent au disconnect / reconnect                     | [#163](https://github.com/Saybz/Ordo/issues/163)       |
+| [109-boite-empreinte-contenu.md](./109-boite-empreinte-contenu.md)                         | Boîte : SHA-256, skip doublons contenu + toast                               | [#163](https://github.com/Saybz/Ordo/issues/163)       |
 
 ## Template
 

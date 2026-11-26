@@ -16,4 +16,6 @@ Le relevé ignore le chrome des mails HTML : images `inline` ou avec Content-ID,
 
 ## Décision (amendement 2026-11-26)
 
-Déconnecter effaçait aussi `BoiteMessage` (CASCADE) → après reconnexion, le relevé réimportait les mêmes pièces. La mémoire des messages vus est désormais durable : clé `(ownerId, email, gmailMessageId)` ; `boiteId` devient optionnel (`ON DELETE SET NULL`). Au reconnect de la même adresse, les lignes orphelines sont rattachées à la nouvelle Boîte. Suite prévue : empreinte contenu (#163) pour les renvois sous un autre ID Gmail.
+Déconnecter effaçait aussi `BoiteMessage` (CASCADE) → après reconnexion, le relevé réimportait les mêmes pièces. La mémoire des messages vus est désormais durable : clé `(ownerId, email, gmailMessageId)` ; `boiteId` devient optionnel (`ON DELETE SET NULL`). Au reconnect de la même adresse, les lignes orphelines sont rattachées à la nouvelle Boîte.
+
+Empreinte fichier (`Document.contentHash`, SHA-256) : au relevé, si un Document actif du User a déjà le même hash, la pièce est ignorée (`skippedDuplicates`). Couvre renvois / autre `gmailMessageId`. Suite optionnelle : file de review pour cas ambigus (#163).
