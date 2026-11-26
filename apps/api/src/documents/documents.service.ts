@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type {
   CopyDocumentRequest,
   DocumentDetail,
@@ -91,6 +91,7 @@ export class DocumentsService {
       await this.requireOwnedFolder(ownerId, targetFolderId);
     }
 
+    const contentHash = hashBuffer(file.buffer);
     await this.storage.putObject(storageKey, file.buffer, file.mimetype);
 
     const document = await this.createOrCleanup(storageKey, () =>
@@ -100,6 +101,7 @@ export class DocumentsService {
           ownerId,
           title: documentTitle,
           storageKey,
+          contentHash,
           mimeType: file.mimetype,
           sizeBytes: file.size,
           originalFilename: safeName,
@@ -112,6 +114,21 @@ export class DocumentsService {
     );
     this.reading.schedule(document.id);
     return toDocumentSummary(document);
+  }
+
+  /**
+   * Document actif (hors Corbeille) avec la même empreinte fichier.
+   * Sert au skip silencieux à l’import Boîte (#163).
+   */
+  async findActiveByContentHash(
+    ownerId: string,
+    contentHash: string,
+  ): Promise<{ id: string } | null> {
+    if (!contentHash) return null;
+    return this.prisma.document.findFirst({
+      where: { ownerId, contentHash, deletedAt: null },
+      select: { id: true },
+    });
   }
 
   /**
@@ -151,6 +168,7 @@ export class DocumentsService {
     const storageKey = `users/${ownerId}/documents/${id}`;
     const safeName = sanitizeFilename(input.originalFilename);
 
+    const contentHash = hashBuffer(input.buffer);
     await this.storage.putObject(storageKey, input.buffer, mimeType);
 
     const document = await this.createOrCleanup(storageKey, () =>
@@ -160,6 +178,7 @@ export class DocumentsService {
           ownerId,
           title: documentTitle,
           storageKey,
+          contentHash,
           mimeType,
           sizeBytes: input.buffer.length,
           originalFilename: safeName,
@@ -610,6 +629,10 @@ export class DocumentsService {
       throw error;
     }
   }
+}
+
+function hashBuffer(buffer: Buffer): string {
+  return createHash('sha256').update(buffer).digest('hex');
 }
 
 function sanitizeFilename(name: string): string {

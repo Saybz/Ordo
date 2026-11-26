@@ -188,20 +188,32 @@ function BoiteContent() {
     try {
       const result = await releverBoite(boiteId);
       await refreshQuiet();
+      const skipped = result.skippedDuplicates ?? 0;
       if (result.imported === 0) {
         toast({
           message:
-            result.messages === 0
-              ? 'Aucun nouveau message avec pièce jointe.'
-              : 'Aucune pièce jointe utilisable dans les nouveaux messages.',
+            skipped > 0
+              ? skipped === 1
+                ? '1 pièce déjà dans la bibliothèque (ignorée).'
+                : `${skipped} pièces déjà dans la bibliothèque (ignorées).`
+              : result.messages === 0
+                ? 'Aucun nouveau message avec pièce jointe.'
+                : 'Aucune pièce jointe utilisable dans les nouveaux messages.',
         });
       } else {
         tapHaptic();
+        const importedLabel =
+          result.imported === 1
+            ? '1 document importé'
+            : `${result.imported} documents importés`;
+        const skippedLabel =
+          skipped === 0
+            ? ''
+            : skipped === 1
+              ? ' · 1 déjà présent ignoré'
+              : ` · ${skipped} déjà présents ignorés`;
         toast({
-          message:
-            result.imported === 1
-              ? '1 document importé.'
-              : `${result.imported} documents importés.`,
+          message: `${importedLabel}${skippedLabel}.`,
           action: {
             label: 'Ouvrir',
             onSelect: () => router.push('/documents'),

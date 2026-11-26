@@ -4,7 +4,7 @@ Un User peut connecter une ou plusieurs boîtes Gmail pour que les pièces joint
 
 Chaque Boîte peut être liée à un Folder du propriétaire : le relevé y dépose les pièces. Sans lien (`folderId` null), le dépôt va à la racine « Mes documents ». Si le Folder est supprimé, le lien repasse à null (SetNull).
 
-Écrire un libellé « Ordo » dans Gmail a été écarté : cela demande de modifier la boîte. Les messages déjà relevés sont mémorisés par leur identifiant Gmail **par Boîte**. Sans client Google ou sans clé de chiffrement, la connexion reste indisponible. Une application Google de test fait expirer le jeton au bout de sept jours : il faudra reconnecter.
+Écrire un libellé « Ordo » dans Gmail a été écarté : cela demande de modifier la boîte. Les messages déjà relevés sont mémorisés par leur identifiant Gmail pour **User + adresse** (pas seulement la ligne Boîte). Sans client Google ou sans clé de chiffrement, la connexion reste indisponible. Une application Google de test fait expirer le jeton au bout de sept jours : il faudra reconnecter.
 
 ## Décision (amendement 2026-10-25)
 
@@ -13,3 +13,9 @@ Plusieurs Boîtes par User (unique `ownerId` + `email`). Une seule Boîte par ad
 ## Décision (amendement 2026-11-03)
 
 Le relevé ignore le chrome des mails HTML : images `inline` ou avec Content-ID, images &lt; 40 Ko, noms marketing (`logo`, `banner`, …). Les PDF restent importés quelles que soient disposition et taille (dans la limite 20 Mo). Le message est quand même marqué vu si toutes les PJ sont écartées.
+
+## Décision (amendement 2026-11-26)
+
+Déconnecter effaçait aussi `BoiteMessage` (CASCADE) → après reconnexion, le relevé réimportait les mêmes pièces. La mémoire des messages vus est désormais durable : clé `(ownerId, email, gmailMessageId)` ; `boiteId` devient optionnel (`ON DELETE SET NULL`). Au reconnect de la même adresse, les lignes orphelines sont rattachées à la nouvelle Boîte.
+
+Empreinte fichier (`Document.contentHash`, SHA-256) : au relevé, si un Document actif du User a déjà le même hash, la pièce est ignorée (`skippedDuplicates`). Couvre renvois / autre `gmailMessageId`. Suite optionnelle : file de review pour cas ambigus (#163).

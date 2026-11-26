@@ -5,6 +5,7 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { createHash } from 'node:crypto';
 import type {
   BoiteAutorisation,
   BoiteList,
@@ -96,7 +97,7 @@ export class BoitesService {
       const tokens = await this.gmail.exchange(this.config, query.code);
       const email = await this.gmail.profileEmail(tokens.accessToken);
       const cipher = sealToken(tokens.refreshToken, this.config.key);
-      await this.prisma.boite.upsert({
+      const boite = await this.prisma.boite.upsert({
         where: {
           ownerId_email: { ownerId: userId, email },
         },
@@ -108,6 +109,11 @@ export class BoitesService {
         update: {
           refreshTokenCipher: cipher,
         },
+      });
+      // Messages vus orphelins (après disconnect) : rattacher à la Boîte recréée.
+      await this.prisma.boiteMessage.updateMany({
+        where: { ownerId: userId, email, boiteId: null },
+        data: { boiteId: boite.id },
       });
       return { ok: true };
     } catch (error: unknown) {
@@ -144,8 +150,9 @@ export class BoitesService {
     }
 
     const ids = await this.gmail.listMessageIds(accessToken, MESSAGE_BATCH);
+    const email = boite.email;
     const seen = await this.prisma.boiteMessage.findMany({
-      where: { boiteId, gmailMessageId: { in: ids } },
+      where: { ownerId, email, gmailMessageId: { in: ids } },
       select: { gmailMessageId: true },
     });
     const seenSet = new Set(seen.map((s) => s.gmailMessageId));
@@ -153,23 +160,26 @@ export class BoitesService {
 
     const targetFolderId = boite.folderId;
     let imported = 0;
+    let skippedDuplicates = 0;
     for (const messageId of fresh) {
-      imported += await this.importMessage(
+      const result = await this.importMessage(
         ownerId,
         boiteId,
         accessToken,
         messageId,
         targetFolderId,
       );
+      imported += result.imported;
+      skippedDuplicates += result.skippedDuplicates;
       await this.prisma.boiteMessage.create({
-        data: { ownerId, boiteId, gmailMessageId: messageId },
+        data: { ownerId, email, boiteId, gmailMessageId: messageId },
       });
     }
     await this.prisma.boite.update({
       where: { id: boiteId },
       data: { lastReleveAt: new Date() },
     });
-    return { imported, messages: fresh.length };
+    return { imported, messages: fresh.length, skippedDuplicates };
   }
 
   async updateFolder(
@@ -206,10 +216,9 @@ export class BoitesService {
 
   async disconnect(ownerId: string, boiteId: string): Promise<void> {
     await this.requireOwnedBoite(ownerId, boiteId);
-    await this.prisma.$transaction([
-      this.prisma.boiteMessage.deleteMany({ where: { boiteId } }),
-      this.prisma.boite.delete({ where: { id: boiteId } }),
-    ]);
+    // Les BoiteMessage restent (email + gmailMessageId) : un Relever après
+    // reconnexion ne réimporte pas. SetNull sur boiteId via la FK.
+    await this.prisma.boite.delete({ where: { id: boiteId } });
   }
 
   private async requireOwnedBoite(ownerId: string, boiteId: string) {
@@ -264,8 +273,9 @@ export class BoitesService {
     accessToken: string,
     messageId: string,
     folderId: string | null,
-  ): Promise<number> {
-    let count = 0;
+  ): Promise<{ imported: number; skippedDuplicates: number }> {
+    let imported = 0;
+    let skippedDuplicates = 0;
     let attachments;
     try {
       attachments = await this.gmail.messageAttachments(accessToken, messageId);
@@ -273,7 +283,7 @@ export class BoitesService {
       this.logger.warn(
         `Gmail message ${messageId}: ${error instanceof Error ? error.constructor.name : 'Error'}`,
       );
-      return 0;
+      return { imported: 0, skippedDuplicates: 0 };
     }
     for (const att of attachments) {
       if (!shouldImportAttachment(att)) continue;
@@ -287,6 +297,15 @@ export class BoitesService {
         if (buffer.length === 0 || buffer.length > MAX_BYTES) continue;
         // Re-vérifie avec la taille réelle (Gmail peut sous-déclarer).
         if (!shouldImportAttachment({ ...att, size: buffer.length })) continue;
+        const contentHash = hashBuffer(buffer);
+        const existing = await this.documents.findActiveByContentHash(
+          ownerId,
+          contentHash,
+        );
+        if (existing) {
+          skippedDuplicates += 1;
+          continue;
+        }
         await this.documents.upload(
           ownerId,
           {
@@ -300,13 +319,17 @@ export class BoitesService {
           'gmail',
           boiteId,
         );
-        count += 1;
+        imported += 1;
       } catch (error: unknown) {
         this.logger.warn(
           `Gmail attachment ${att.filename}: ${error instanceof Error ? error.constructor.name : 'Error'}`,
         );
       }
     }
-    return count;
+    return { imported, skippedDuplicates };
   }
+}
+
+function hashBuffer(buffer: Buffer): string {
+  return createHash('sha256').update(buffer).digest('hex');
 }

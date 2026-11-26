@@ -683,6 +683,8 @@ export type BoiteAutorisation = {
 export type BoiteReleve = {
   imported: number;
   messages: number;
+  /** Pièces ignorées : même empreinte qu’un Document actif déjà chez le User. */
+  skippedDuplicates: number;
 };
 
 /** Plafond de Signatures par User (stockage hors biblio). */
