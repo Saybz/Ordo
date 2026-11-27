@@ -79,6 +79,17 @@ export type RowRenameHelpers = {
 type RenameTarget =
   { kind: 'document'; id: string } | { kind: 'folder'; id: string } | null;
 
+export type LibraryDocumentSelection = {
+  active: boolean;
+  selectedIds: ReadonlySet<string>;
+  onToggle: (id: string) => void;
+  /** Appui long hors mode → entre en sélection avec ce Document. */
+  onLongPressEnter?: (id: string) => void;
+};
+
+const SELECT_LONG_PRESS_MS = 500;
+const SELECT_LONG_PRESS_MOVE_PX = 14;
+
 type LibraryRowShellProps = {
   href: string;
   variant: 'folder' | 'document';
@@ -100,7 +111,39 @@ type LibraryRowShellProps = {
   onCancelRename: () => void;
   onSaveTitle: (next: string) => Promise<void>;
   drag?: LibraryItemDragBind;
+  /** Mode sélection (Documents seulement). */
+  select?: {
+    active: boolean;
+    selected: boolean;
+    onToggle: () => void;
+    onLongPressEnter?: () => void;
+  };
 };
+
+function SelectionCheck({ selected }: { selected: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
+        selected
+          ? 'border-[var(--action-primary)] bg-[var(--action-primary)] text-[var(--text-on-brand)]'
+          : 'border-[var(--border-default)] bg-[var(--background-elevated)]'
+      }`}
+    >
+      {selected ? (
+        <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" aria-hidden>
+          <path
+            d="M3.5 8.5 6.5 11.5 12.5 4.5"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      ) : null}
+    </span>
+  );
+}
 
 function LibraryRowShell({
   href,
@@ -122,11 +165,14 @@ function LibraryRowShell({
   onCancelRename,
   onSaveTitle,
   drag,
+  select,
 }: LibraryRowShellProps) {
   const cardClass =
     variant === 'folder'
       ? 'border border-[var(--border-default)] bg-[var(--background-elevated)]'
-      : 'border border-[var(--border-default)] bg-transparent';
+      : select?.selected
+        ? 'border border-[var(--action-primary)] bg-[var(--action-primary)]/5'
+        : 'border border-[var(--border-default)] bg-transparent';
 
   const titleClass =
     variant === 'folder'
@@ -135,25 +181,76 @@ function LibraryRowShell({
 
   const isSource = Boolean(drag?.isDragging || drag?.isPending);
   const dimmed = isSource || Boolean(drag?.isNonTarget);
+  const selecting = Boolean(select?.active);
+  const longPressTimerRef = useRef<number | null>(null);
+  const longPressOriginRef = useRef<{ x: number; y: number } | null>(null);
+
+  function clearSelectLongPress() {
+    if (longPressTimerRef.current != null) {
+      window.clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+    longPressOriginRef.current = null;
+  }
+
+  function onSelectPointerDown(e: ReactPointerEvent) {
+    if (selecting || renaming || !select?.onLongPressEnter) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    clearSelectLongPress();
+    longPressOriginRef.current = { x: e.clientX, y: e.clientY };
+    longPressTimerRef.current = window.setTimeout(() => {
+      longPressTimerRef.current = null;
+      tapHaptic(14);
+      select.onLongPressEnter?.();
+    }, SELECT_LONG_PRESS_MS);
+  }
+
+  function onSelectPointerMove(e: ReactPointerEvent) {
+    const origin = longPressOriginRef.current;
+    if (!origin || longPressTimerRef.current == null) return;
+    const dx = e.clientX - origin.x;
+    const dy = e.clientY - origin.y;
+    if (dx * dx + dy * dy > SELECT_LONG_PRESS_MOVE_PX ** 2) {
+      clearSelectLongPress();
+    }
+  }
+
   const style: CSSProperties | undefined = {
     touchAction: 'manipulation',
     opacity: dimmed ? (isSource ? undefined : 0.48) : undefined,
   };
 
+  const dragOn = Boolean(drag) && !renaming && !selecting;
+
   return (
     <div
       ref={drag?.setNodeRef}
       style={style}
-      className={`relative grid ${rowGrid(withActions, actionsWide)} items-center gap-3 rounded-2xl px-4 py-3 text-sm outline-none transition-[colors,box-shadow,opacity,border-color,background-color] duration-150 hover:border-[var(--text-brand)]/40 focus:outline-none focus-visible:outline-none ${renaming ? '' : 'cursor-pointer'} ${drag && !renaming ? 'cursor-grab active:cursor-grabbing' : ''} ${cardClass} ${dragSurfaceClass(drag)}`}
-      {...(renaming ? {} : (drag?.attributes ?? {}))}
-      {...(renaming ? {} : (drag?.listeners ?? {}))}
+      className={`relative grid ${rowGrid(withActions && !selecting, actionsWide)} items-center gap-3 rounded-2xl px-4 py-3 text-sm outline-none transition-[colors,box-shadow,opacity,border-color,background-color] duration-150 hover:border-[var(--text-brand)]/40 focus:outline-none focus-visible:outline-none ${renaming ? '' : 'cursor-pointer'} ${dragOn ? 'cursor-grab active:cursor-grabbing' : ''} ${cardClass} ${dragSurfaceClass(selecting ? undefined : drag)}`}
+      {...(dragOn ? (drag?.attributes ?? {}) : {})}
+      {...(dragOn ? (drag?.listeners ?? {}) : {})}
+      {...(selecting
+        ? { role: 'option' as const, 'aria-selected': select?.selected }
+        : {})}
+      onPointerDown={onSelectPointerDown}
+      onPointerMove={onSelectPointerMove}
+      onPointerUp={clearSelectLongPress}
+      onPointerCancel={clearSelectLongPress}
+      onClick={
+        selecting
+          ? (e) => {
+              e.preventDefault();
+              select?.onToggle();
+            }
+          : undefined
+      }
     >
       <LibraryDropHereHint
-        show={Boolean(drag?.isDropTarget) && !isSource}
+        show={Boolean(drag?.isDropTarget) && !isSource && !selecting}
         className={withActions ? 'top-1.5 right-11' : 'top-1.5 right-1.5'}
       />
       {/* Lien étiré : toute la carte ouvre le dossier / document. */}
-      {!renaming ? (
+      {!renaming && !selecting ? (
         <Link
           href={href}
           aria-label={title}
@@ -167,6 +264,9 @@ function LibraryRowShell({
       <div
         className={`relative z-[1] flex min-w-0 items-center gap-3 ${renaming ? 'pointer-events-auto' : 'pointer-events-none'} ${isSource ? 'ordo-library-dragging-source__face' : ''}`}
       >
+        {selecting ? (
+          <SelectionCheck selected={Boolean(select?.selected)} />
+        ) : null}
         <span aria-hidden className="shrink-0">
           {icon}
         </span>
@@ -215,14 +315,14 @@ function LibraryRowShell({
       <div className="relative z-[1] hidden pointer-events-none text-[var(--text-secondary)] md:block">
         {formatDate(updatedAt)}
       </div>
-      {withActions && !isSource ? (
+      {withActions && !selecting && !isSource ? (
         <div
           className="relative z-10 flex shrink-0 justify-self-end"
           onPointerDown={(e) => e.stopPropagation()}
         >
           {action}
         </div>
-      ) : withActions ? (
+      ) : withActions && !selecting ? (
         <div className="relative z-10 shrink-0 justify-self-end" aria-hidden />
       ) : null}
       {details ? (
@@ -323,6 +423,7 @@ function DocumentLibraryRow({
   onCancelRename,
   onSaveTitle,
   drag,
+  select,
 }: {
   doc: DocumentSummary;
   href: string;
@@ -337,6 +438,7 @@ function DocumentLibraryRow({
   onCancelRename: () => void;
   onSaveTitle: (next: string) => Promise<void>;
   drag?: LibraryItemDragBind;
+  select?: LibraryRowShellProps['select'];
 }) {
   return (
     <LibraryRowShell
@@ -366,6 +468,7 @@ function DocumentLibraryRow({
       onCancelRename={onCancelRename}
       onSaveTitle={onSaveTitle}
       drag={drag}
+      select={select}
     />
   );
 }
@@ -380,9 +483,24 @@ function DocumentLibraryRowDnd(
       title: props.doc.title,
       folderId: props.doc.folderId,
     },
-    props.renaming,
+    props.renaming || Boolean(props.select?.active),
   );
   return <DocumentLibraryRow {...props} drag={drag} />;
+}
+
+function documentSelectBind(
+  selection: LibraryDocumentSelection | undefined,
+  id: string,
+): LibraryRowShellProps['select'] | undefined {
+  if (!selection) return undefined;
+  return {
+    active: selection.active,
+    selected: selection.selectedIds.has(id),
+    onToggle: () => selection.onToggle(id),
+    onLongPressEnter: selection.onLongPressEnter
+      ? () => selection.onLongPressEnter?.(id)
+      : undefined,
+  };
 }
 
 /** Hauteur unique icône Folder / feuille aperçu → titres alignés. */
@@ -406,6 +524,7 @@ function LibraryTile({
   onCancelRename,
   onSaveTitle,
   drag,
+  select,
 }: {
   href: string;
   variant: 'folder' | 'document';
@@ -418,6 +537,7 @@ function LibraryTile({
   onCancelRename: () => void;
   onSaveTitle: (next: string) => Promise<void>;
   drag?: LibraryItemDragBind;
+  select?: LibraryRowShellProps['select'];
 }) {
   /** 2 lignes de `text-xs` / `leading-tight` — hauteur fixe = écarts de grille stables. */
   const titleClass =
@@ -425,6 +545,7 @@ function LibraryTile({
 
   const isSource = Boolean(drag?.isDragging || drag?.isPending);
   const dimmed = isSource || Boolean(drag?.isNonTarget);
+  const selecting = Boolean(select?.active);
   const actionHostRef = useRef<HTMLDivElement>(null);
   const longPressTimerRef = useRef<number | null>(null);
   const longPressOriginRef = useRef<{ x: number; y: number } | null>(null);
@@ -450,11 +571,25 @@ function LibraryTile({
   }
 
   function onTilePointerDown(e: ReactPointerEvent<HTMLDivElement>) {
-    if (renaming || !action || isSource) return;
+    if (renaming || isSource) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if ((e.target as Element | null)?.closest?.('[aria-haspopup="menu"]')) {
       return;
     }
+    // Document : appui long → mode sélection (prioritaire sur le ⋮).
+    if (variant === 'document' && !selecting && select?.onLongPressEnter) {
+      longPressOriginRef.current = { x: e.clientX, y: e.clientY };
+      clearLongPress();
+      longPressTimerRef.current = window.setTimeout(() => {
+        longPressTimerRef.current = null;
+        longPressOriginRef.current = null;
+        suppressOpenClickRef.current = true;
+        tapHaptic(14);
+        select.onLongPressEnter?.();
+      }, SELECT_LONG_PRESS_MS);
+      return;
+    }
+    if (selecting || !action) return;
     longPressOriginRef.current = { x: e.clientX, y: e.clientY };
     clearLongPress();
     longPressTimerRef.current = window.setTimeout(() => {
@@ -475,6 +610,8 @@ function LibraryTile({
     }
   }
 
+  const dragOn = Boolean(drag) && !renaming && !selecting;
+
   return (
     <div
       ref={drag?.setNodeRef}
@@ -482,12 +619,14 @@ function LibraryTile({
         touchAction: 'manipulation',
         opacity: dimmed && !isSource ? 0.48 : undefined,
       }}
-      className={`relative -m-1 flex w-full flex-col items-center rounded-xl p-2 outline-none transition-[box-shadow,opacity,background-color,border-color] duration-150 focus:outline-none focus-visible:outline-none ${dragSurfaceClass(drag)}`}
-      {...(renaming ? {} : (drag?.attributes ?? {}))}
-      {...(renaming ? {} : (drag?.listeners ?? {}))}
+      className={`relative -m-1 flex w-full flex-col items-center rounded-xl p-2 outline-none transition-[box-shadow,opacity,background-color,border-color] duration-150 focus:outline-none focus-visible:outline-none ${select?.selected ? 'bg-[var(--action-primary)]/10 ring-1 ring-[var(--action-primary)]/40' : ''} ${dragSurfaceClass(selecting ? undefined : drag)}`}
+      {...(dragOn ? (drag?.attributes ?? {}) : {})}
+      {...(selecting
+        ? { role: 'option' as const, 'aria-selected': select?.selected }
+        : {})}
       onPointerDown={(e) => {
         onTilePointerDown(e);
-        if (renaming) return;
+        if (renaming || selecting) return;
         const dndDown = drag?.listeners?.onPointerDown;
         if (typeof dndDown === 'function') {
           dndDown(e as never);
@@ -495,7 +634,7 @@ function LibraryTile({
       }}
       onPointerMove={(e) => {
         onTilePointerMove(e);
-        if (renaming) return;
+        if (renaming || selecting) return;
         const dndMove = drag?.listeners?.onPointerMove;
         if (typeof dndMove === 'function') {
           dndMove(e as never);
@@ -503,7 +642,7 @@ function LibraryTile({
       }}
       onPointerUp={(e) => {
         clearLongPress();
-        if (renaming) return;
+        if (renaming || selecting) return;
         const dndUp = drag?.listeners?.onPointerUp;
         if (typeof dndUp === 'function') {
           dndUp(e as never);
@@ -511,27 +650,40 @@ function LibraryTile({
       }}
       onPointerCancel={(e) => {
         clearLongPress();
-        if (renaming) return;
+        if (renaming || selecting) return;
         const dndCancel = drag?.listeners?.onPointerCancel;
         if (typeof dndCancel === 'function') {
           dndCancel(e as never);
         }
       }}
+      onClick={
+        selecting
+          ? (e) => {
+              e.preventDefault();
+              select?.onToggle();
+            }
+          : undefined
+      }
       onContextMenu={(e) => {
-        if (renaming || !action || isSource) return;
+        if (renaming || selecting || !action || isSource) return;
         e.preventDefault();
         suppressOpenClickRef.current = true;
         openTileMenu();
       }}
     >
       <LibraryDropHereHint
-        show={Boolean(drag?.isDropTarget) && !isSource}
+        show={Boolean(drag?.isDropTarget) && !isSource && !selecting}
         className="top-0 right-0"
       />
+      {selecting ? (
+        <span className="pointer-events-none absolute top-1 left-1 z-20">
+          <SelectionCheck selected={Boolean(select?.selected)} />
+        </span>
+      ) : null}
       <div
-        className={`group relative flex w-full flex-col items-center gap-1.5 ${renaming ? '' : 'cursor-pointer'} ${drag && !renaming ? 'cursor-grab active:cursor-grabbing' : ''} ${isSource ? 'ordo-library-dragging-source__face' : ''}`}
+        className={`group relative flex w-full flex-col items-center gap-1.5 ${renaming ? '' : 'cursor-pointer'} ${dragOn ? 'cursor-grab active:cursor-grabbing' : ''} ${isSource ? 'ordo-library-dragging-source__face' : ''}`}
       >
-        {!renaming ? (
+        {!renaming && !selecting ? (
           <Link
             href={href}
             aria-label={title}
@@ -581,7 +733,7 @@ function LibraryTile({
                 )}
               </span>
             )}
-            {action && !isSource ? (
+            {action && !isSource && !selecting ? (
               <div
                 ref={actionHostRef}
                 className={
@@ -659,6 +811,7 @@ function LibraryDocumentTileDnd({
   renaming: boolean;
   onCancelRename: () => void;
   onSaveTitle: (next: string) => Promise<void>;
+  select?: LibraryRowShellProps['select'];
 }) {
   const drag = useLibraryDocumentDrag(
     {
@@ -667,7 +820,7 @@ function LibraryDocumentTileDnd({
       title: doc.title,
       folderId: doc.folderId,
     },
-    rest.renaming,
+    rest.renaming || Boolean(rest.select?.active),
   );
   return <LibraryTile {...rest} variant="document" drag={drag} />;
 }
@@ -697,6 +850,8 @@ type DocumentsTableProps<TDoc extends DocumentSummary = DocumentSummary> = {
   allowRename?: boolean;
   /** Liste (défaut) ou grille de tuiles. */
   layout?: LibraryLayout;
+  /** Mode sélection multiple (Documents seulement). */
+  selection?: LibraryDocumentSelection;
 };
 
 export function DocumentsTable<TDoc extends DocumentSummary = DocumentSummary>({
@@ -713,13 +868,15 @@ export function DocumentsTable<TDoc extends DocumentSummary = DocumentSummary>({
   onRenamed,
   allowRename = true,
   layout = 'list',
+  selection,
 }: DocumentsTableProps<TDoc>) {
   const pathname = usePathname();
   const returnTo = returnPathFor(pathname);
   const documentHref = (id: string) =>
     withReturnTo(`/documents/${id}`, returnTo);
   const libraryDnd = useLibraryDnd();
-  const dndOn = Boolean(libraryDnd?.enabled);
+  const selecting = Boolean(selection?.active);
+  const dndOn = Boolean(libraryDnd?.enabled) && !selecting;
   const showEmpty = documents.length === 0 && folders.length === 0;
   const withActions = Boolean(renderDocumentActions ?? renderFolderActions);
   const [renaming, setRenaming] = useState<RenameTarget>(null);
@@ -746,10 +903,15 @@ export function DocumentsTable<TDoc extends DocumentSummary = DocumentSummary>({
 
   if (layout === 'grid') {
     return (
-      <div className="ordo-list-stagger grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-x-3 gap-y-3">
+      <div
+        className="ordo-list-stagger grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-x-3 gap-y-3"
+        role={selecting ? 'listbox' : undefined}
+        aria-multiselectable={selecting || undefined}
+        aria-label={selecting ? 'Sélection de documents' : undefined}
+      >
         {folders.map((f) => {
           const startRename = () => {
-            if (!renameEnabled) return;
+            if (!renameEnabled || selecting) return;
             setRenaming({ kind: 'folder', id: f.id });
           };
           const renamingThis =
@@ -757,7 +919,9 @@ export function DocumentsTable<TDoc extends DocumentSummary = DocumentSummary>({
           const common = {
             href: `/folders/${f.id}`,
             title: f.name,
-            action: renderFolderActions?.(f, { startRename, ellipsis }),
+            action: selecting
+              ? undefined
+              : renderFolderActions?.(f, { startRename, ellipsis }),
             renaming: renamingThis,
             onCancelRename: () => setRenaming(null),
             onSaveTitle: (name: string) => saveFolderName(f.id, name),
@@ -774,21 +938,25 @@ export function DocumentsTable<TDoc extends DocumentSummary = DocumentSummary>({
         })}
         {documents.map((d) => {
           const startRename = () => {
-            if (!renameEnabled) return;
+            if (!renameEnabled || selecting) return;
             setRenaming({ kind: 'document', id: d.id });
           };
           const renamingThis =
             renaming?.kind === 'document' && renaming.id === d.id;
+          const select = documentSelectBind(selection, d.id);
           const common = {
             href: documentHref(d.id),
             title: d.title,
             documentId: d.id,
             updatedAt: d.updatedAt,
-            action: renderDocumentActions?.(d, { startRename, ellipsis }),
+            action: selecting
+              ? undefined
+              : renderDocumentActions?.(d, { startRename, ellipsis }),
             details: renderDocumentDetails?.(d),
             renaming: renamingThis,
             onCancelRename: () => setRenaming(null),
             onSaveTitle: (title: string) => saveDocumentTitle(d.id, title),
+            select,
           };
           return dndOn ? (
             <LibraryDocumentTileDnd key={d.id} doc={d} {...common} />
@@ -800,27 +968,36 @@ export function DocumentsTable<TDoc extends DocumentSummary = DocumentSummary>({
     );
   }
 
+  const listActions = withActions && !selecting;
+
   return (
     <div className="space-y-2">
       <div
-        className={`hidden md:grid ${rowGrid(withActions, actionsWide)} gap-3 px-4 text-xs font-medium tracking-wide text-[var(--text-tertiary)] uppercase`}
+        className={`hidden md:grid ${rowGrid(listActions, actionsWide)} gap-3 px-4 text-xs font-medium tracking-wide text-[var(--text-tertiary)] uppercase`}
       >
         <span>Nom</span>
         <span>Statut</span>
         <span className="hidden lg:block">Taille</span>
         <span>Modifié</span>
-        {withActions ? <span className="sr-only">Actions</span> : null}
+        {listActions ? <span className="sr-only">Actions</span> : null}
       </div>
-      <div className="ordo-list-stagger space-y-2">
+      <div
+        className="ordo-list-stagger space-y-2"
+        role={selecting ? 'listbox' : undefined}
+        aria-multiselectable={selecting || undefined}
+        aria-label={selecting ? 'Sélection de documents' : undefined}
+      >
         {folders.map((f) => {
           const startRename = () => {
-            if (!renameEnabled) return;
+            if (!renameEnabled || selecting) return;
             setRenaming({ kind: 'folder', id: f.id });
           };
           const rowProps = {
             folder: f,
-            withActions,
-            action: renderFolderActions?.(f, { startRename, ellipsis }),
+            withActions: listActions,
+            action: selecting
+              ? undefined
+              : renderFolderActions?.(f, { startRename, ellipsis }),
             renaming: renaming?.kind === 'folder' && renaming.id === f.id,
             onStartRename: startRename,
             onCancelRename: () => setRenaming(null),
@@ -834,15 +1011,17 @@ export function DocumentsTable<TDoc extends DocumentSummary = DocumentSummary>({
         })}
         {documents.map((d) => {
           const startRename = () => {
-            if (!renameEnabled) return;
+            if (!renameEnabled || selecting) return;
             setRenaming({ kind: 'document', id: d.id });
           };
           const rowProps = {
             doc: d,
             href: documentHref(d.id),
-            withActions,
+            withActions: listActions,
             actionsWide,
-            action: renderDocumentActions?.(d, { startRename, ellipsis }),
+            action: selecting
+              ? undefined
+              : renderDocumentActions?.(d, { startRename, ellipsis }),
             subtitle: documentSubtitle?.(d),
             subtitleOnMobile,
             details: renderDocumentDetails?.(d),
@@ -850,6 +1029,7 @@ export function DocumentsTable<TDoc extends DocumentSummary = DocumentSummary>({
             onStartRename: startRename,
             onCancelRename: () => setRenaming(null),
             onSaveTitle: (title: string) => saveDocumentTitle(d.id, title),
+            select: documentSelectBind(selection, d.id),
           };
           return dndOn ? (
             <DocumentLibraryRowDnd key={d.id} {...rowProps} />

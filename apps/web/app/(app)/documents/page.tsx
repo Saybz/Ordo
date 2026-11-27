@@ -10,6 +10,10 @@ import { DocumentsTable } from '@/components/documents/documents-table';
 import { LibraryDndProvider } from '@/components/documents/library-dnd';
 import { LibraryLayoutToggle } from '@/components/documents/library-layout-toggle';
 import { LibraryOrdoActions } from '@/components/documents/library-ordo-actions';
+import {
+  LibrarySelectionHost,
+  LibrarySelectionToggle,
+} from '@/components/documents/library-selection-host';
 import { LibrarySearchToolbar } from '@/components/documents/library-search-toolbar';
 import { LibraryViewControls } from '@/components/documents/library-view-controls';
 import { FolderRowActions } from '@/components/folders/folder-row-actions';
@@ -44,6 +48,7 @@ import {
 } from '@/lib/propose-rangement-result';
 import { pageMeasure } from '@/lib/page-measure';
 import { useDocumentSearch } from '@/lib/use-document-search';
+import { useLibrarySelection } from '@/lib/use-library-selection';
 import { usePollWhile } from '@/lib/use-poll-while';
 import { useWhen } from '@/lib/use-when';
 import { DocumentsTableSkeleton } from '@/components/ui/skeleton';
@@ -85,6 +90,13 @@ function DocumentsContent() {
   const proposeAllStarted = useRef<number | null>(null);
   const proposeAllSeen = useRef<{ count: number; at: number } | null>(null);
   const proposeSnapshot = useRef<ProposeSnapshotItem[] | null>(null);
+  const selection = useLibrarySelection();
+  const tableSelection = {
+    active: selection.active,
+    selectedIds: selection.selected,
+    onToggle: selection.toggle,
+    onLongPressEnter: selection.enter,
+  };
 
   const refreshSansNotice = useCallback(async () => {
     try {
@@ -402,12 +414,15 @@ function DocumentsContent() {
   ];
 
   return (
-    <div className={pageMeasure.library}>
+    <div
+      className={`${pageMeasure.library}${selection.active ? ' pb-28' : ''}`}
+    >
       <div className="mb-3 flex items-center justify-between gap-3 lg:mb-4">
         <h1 className="hidden text-2xl font-semibold text-[var(--text-primary)] md:block md:text-3xl">
           Mes documents
         </h1>
-        <div className="hidden md:block md:ml-auto">
+        <div className="hidden md:ml-auto md:flex md:items-center md:gap-2">
+          <LibrarySelectionToggle selection={selection} />
           <LibraryLayoutToggle layout={layout} onChange={setLayout} />
         </div>
       </div>
@@ -418,6 +433,9 @@ function DocumentsContent() {
         placeholder="Rechercher dans mes documents…"
         trailing={
           <>
+            <span className="md:hidden">
+              <LibrarySelectionToggle selection={selection} />
+            </span>
             <button
               type="button"
               onClick={() => setCreateOpen(true)}
@@ -461,7 +479,11 @@ function DocumentsContent() {
         />
       ) : null}
 
-      <LibraryDndProvider allFolders={allFolders} onMoved={afterChange}>
+      <LibraryDndProvider
+        allFolders={allFolders}
+        onMoved={afterChange}
+        enabled={!selection.active}
+      >
         {search.status !== 'idle' ? (
           <section aria-live="polite">
             <p className="mb-3 text-sm text-[var(--text-secondary)]">
@@ -481,6 +503,7 @@ function DocumentsContent() {
                 layout={layout}
                 folders={searchFolders}
                 documents={searchDocs}
+                selection={tableSelection}
                 emptyMessage={
                   docFilter === 'all'
                     ? `Aucun résultat pour « ${search.term} ».`
@@ -528,6 +551,7 @@ function DocumentsContent() {
             layout={layout}
             folders={filteredFolders}
             documents={filteredDocs}
+            selection={tableSelection}
             emptyMessage={
               docFilter === 'all'
                 ? 'Aucun document. Importez-en un depuis la barre du haut.'
@@ -555,6 +579,17 @@ function DocumentsContent() {
           />
         )}
       </LibraryDndProvider>
+
+      <LibrarySelectionHost
+        selection={selection}
+        documents={
+          search.status === 'ready' || search.status === 'loading'
+            ? searchDocs
+            : filteredDocs
+        }
+        folders={allFolders}
+        onChanged={afterChange}
+      />
 
       <FolderNameDialog
         open={createOpen}

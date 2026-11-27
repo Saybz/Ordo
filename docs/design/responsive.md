@@ -27,6 +27,7 @@ Seuils Tailwind par défaut, rien de personnalisé :
 - **Ordinateur** : Nom, Statut, Taille, Modifié, ⋮.
 - **Tablette** : sans Taille.
 - **Mobile** : carte — icône, titre, ligne « statut · date », ⋮ ; pas d’en-têtes ni de nom de fichier.
+- **Sélection multiple** : dock portail au-dessus des onglets (comme Non lus) ; toast forcé en haut.
 
 ## Actions
 

@@ -4,8 +4,7 @@ import {
   DndContext,
   DragOverlay,
   KeyboardSensor,
-  PointerSensor,
-  TouchSensor,
+  MouseSensor,
   pointerWithin,
   useDndContext,
   useDraggable,
@@ -109,6 +108,8 @@ const collisionDetection: CollisionDetection = (args) => pointerWithin(args);
 type LibraryDndProviderProps = {
   allFolders: FolderSummary[];
   onMoved: () => void | Promise<void>;
+  /** Désactiver pendant le mode sélection (évite conflit scroll / coches). */
+  enabled?: boolean;
   children: ReactNode;
 };
 
@@ -125,6 +126,7 @@ function dropLabel(drop: LibraryDropData, folders: FolderSummary[]): string {
 export function LibraryDndProvider({
   allFolders,
   onMoved,
+  enabled = true,
   children,
 }: LibraryDndProviderProps) {
   const toast = useToast();
@@ -134,14 +136,10 @@ export function LibraryDndProvider({
   const [announce, setAnnounce] = useState('');
 
   const sensors = useSensors(
-    // Souris : petit mouvement = drag (le clic reste pour ouvrir).
-    useSensor(PointerSensor, {
+    // Souris seulement — le doigt scroll / sélectionne (pas de drag tactile).
+    // PointerSensor capturait le touch après 8 px → faux déplacements.
+    useSensor(MouseSensor, {
       activationConstraint: { distance: 8 },
-    }),
-    // Doigt : délai > long-press menu grille (450 ms) pour ne pas démarrer un drag
-    // pendant l’ouverture du ⋮ ; tolérance pour le scroll. Secours : Déplacer vers….
-    useSensor(TouchSensor, {
-      activationConstraint: { delay: 550, tolerance: 12 },
     }),
     useSensor(KeyboardSensor),
   );
@@ -150,11 +148,11 @@ export function LibraryDndProvider({
     () => ({
       allFolders,
       pendingId,
-      enabled: true,
-      activeDrag: active,
-      overDrop,
+      enabled,
+      activeDrag: enabled ? active : null,
+      overDrop: enabled ? overDrop : null,
     }),
-    [allFolders, pendingId, active, overDrop],
+    [allFolders, pendingId, enabled, active, overDrop],
   );
 
   const onDragStart = useCallback((event: DragStartEvent) => {

@@ -13,6 +13,10 @@ import {
   LibraryDropTarget,
 } from '@/components/documents/library-dnd';
 import { LibraryLayoutToggle } from '@/components/documents/library-layout-toggle';
+import {
+  LibrarySelectionHost,
+  LibrarySelectionToggle,
+} from '@/components/documents/library-selection-host';
 import { LibrarySearchToolbar } from '@/components/documents/library-search-toolbar';
 import { LibraryViewControls } from '@/components/documents/library-view-controls';
 import { FolderRowActions } from '@/components/folders/folder-row-actions';
@@ -27,6 +31,7 @@ import { RowMenu } from '@/components/ui/row-menu';
 import { useToast } from '@/components/ui/toast-provider';
 import { tapHaptic, warnHaptic } from '@/lib/haptic';
 import { useLibraryLayout } from '@/lib/library-layout';
+import { useLibrarySelection } from '@/lib/use-library-selection';
 import {
   filterLibraryDocuments,
   foldersVisibleForFilter,
@@ -79,6 +84,13 @@ function FolderDetailContent({ id }: { id: string }) {
   const [moveOpen, setMoveOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [createChildOpen, setCreateChildOpen] = useState(false);
+  const selection = useLibrarySelection();
+  const tableSelection = {
+    active: selection.active,
+    selectedIds: selection.selected,
+    onToggle: selection.toggle,
+    onLongPressEnter: selection.enter,
+  };
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -151,8 +163,14 @@ function FolderDetailContent({ id }: { id: string }) {
   const ready = state === 'ready' && folder != null;
 
   return (
-    <div className={pageMeasure.library}>
-      <LibraryDndProvider allFolders={allFolders} onMoved={refreshQuiet}>
+    <div
+      className={`${pageMeasure.library}${selection.active ? ' pb-28' : ''}`}
+    >
+      <LibraryDndProvider
+        allFolders={allFolders}
+        onMoved={refreshQuiet}
+        enabled={!selection.active}
+      >
         {/* Fil : « Documents » toujours réel ; le reste skeleton tant que les noms manquent. */}
         <nav
           aria-label="Fil d'Ariane"
@@ -238,7 +256,8 @@ function FolderDetailContent({ id }: { id: string }) {
               <FolderPlus className="h-4 w-4" strokeWidth={1.75} aria-hidden />
               <span className="hidden md:inline">Créer un dossier</span>
             </button>
-            <div className="ml-auto shrink-0 sm:ml-0">
+            <div className="ml-auto flex shrink-0 items-center gap-2 sm:ml-0">
+              <LibrarySelectionToggle selection={selection} />
               <LibraryLayoutToggle layout={layout} onChange={setLayout} />
             </div>
             {ready ? (
@@ -327,6 +346,7 @@ function FolderDetailContent({ id }: { id: string }) {
             layout={layout}
             folders={filteredChildren}
             documents={filteredDocs}
+            selection={tableSelection}
             emptyMessage={
               folder.children.length === 0 && folder.documents.length === 0
                 ? 'Ce dossier est vide. Importez un fichier ou déplacez-y un document.'
@@ -356,6 +376,13 @@ function FolderDetailContent({ id }: { id: string }) {
           />
         )}
       </LibraryDndProvider>
+
+      <LibrarySelectionHost
+        selection={selection}
+        documents={filteredDocs}
+        folders={allFolders}
+        onChanged={refreshQuiet}
+      />
 
       {id ? (
         <FolderNameDialog
