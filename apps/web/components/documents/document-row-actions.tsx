@@ -12,6 +12,7 @@ import {
   Mail,
   Minimize2,
   Pencil,
+  Share2,
   Star,
   Trash2,
 } from 'lucide-react';
@@ -32,7 +33,9 @@ import { createFolder } from '@/lib/api/folders';
 import { comparisonHref } from '@/lib/comparison-href';
 import { documentLocationLabel } from '@/lib/folders-tree';
 import { tapHaptic } from '@/lib/haptic';
+import { LIBRARY_SHARE_MAX, shareLibraryDocuments } from '@/lib/library-share';
 import { requestSendMail } from '@/lib/send-mail-request';
+import { useCanShareFiles } from '@/lib/use-can-share-files';
 
 type Mode = 'move' | 'copy';
 
@@ -94,7 +97,9 @@ export function DocumentRowActions({
   fileCare,
 }: DocumentRowActionsProps) {
   const router = useRouter();
+  const toast = useToast();
   const { user } = useAuth();
+  const canShare = useCanShareFiles();
   const [mode, setMode] = useState<Mode | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [demarcheOpen, setDemarcheOpen] = useState(false);
@@ -103,6 +108,27 @@ export function DocumentRowActions({
   const canCompare = isDetail && doc.readingStatus === 'pret';
   const isPdf = doc.mimeType === 'application/pdf';
   const canSendMail = user?.role !== 'demo';
+
+  async function onShare() {
+    try {
+      const result = await shareLibraryDocuments([doc]);
+      if (result === 'shared') tapHaptic();
+      else if (result === 'unsupported') {
+        toast({
+          message:
+            'Partage indisponible sur cet appareil — utilisez Télécharger.',
+        });
+      } else if (result === 'too_many') {
+        toast({
+          message: `Partagez au plus ${LIBRARY_SHARE_MAX} documents à la fois.`,
+        });
+      }
+    } catch (err) {
+      toast({
+        message: err instanceof Error ? err.message : 'Partage impossible',
+      });
+    }
+  }
 
   return (
     <>
@@ -129,6 +155,15 @@ export function DocumentRowActions({
             icon: <Copy className={menuIconClass} aria-hidden />,
             onSelect: () => setMode('copy'),
           },
+          ...(canShare
+            ? [
+                {
+                  label: 'Partager…',
+                  icon: <Share2 className={menuIconClass} aria-hidden />,
+                  onSelect: () => void onShare(),
+                },
+              ]
+            : []),
           ...(canSendMail
             ? [
                 {

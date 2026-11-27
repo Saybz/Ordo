@@ -20,10 +20,12 @@ import {
   downloadLibraryDocument,
   LIBRARY_BULK_DOWNLOAD_MAX,
 } from '@/lib/library-bulk-download';
+import { LIBRARY_SHARE_MAX, shareLibraryDocuments } from '@/lib/library-share';
 import {
   useLibrarySelection,
   type LibrarySelection,
 } from '@/lib/use-library-selection';
+import { useCanShareFiles } from '@/lib/use-can-share-files';
 import { useSendMailRequestHandler } from '@/lib/send-mail-request';
 import { tapHaptic, warnHaptic } from '@/lib/haptic';
 
@@ -51,6 +53,7 @@ export function LibrarySelectionHost() {
 
   const selectedDocs = selection.selectedDocs;
   const canSendMail = user?.role !== 'demo';
+  const canShare = useCanShareFiles();
 
   const onSendMailRequest = useCallback((docs: DocumentSummary[]) => {
     setSendDocs(docs);
@@ -110,6 +113,34 @@ export function LibrarySelectionHost() {
             ok === 1 ? '1 document téléchargé' : `${ok} documents téléchargés`,
         });
       }
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function onShare() {
+    if (selectedDocs.length === 0) return;
+    if (selectedDocs.length > LIBRARY_SHARE_MAX) {
+      toast({
+        message: `Partagez au plus ${LIBRARY_SHARE_MAX} documents à la fois.`,
+      });
+      return;
+    }
+    setPending(true);
+    try {
+      const result = await shareLibraryDocuments(selectedDocs);
+      if (result === 'shared') tapHaptic();
+      else if (result === 'unsupported') {
+        toast({
+          message:
+            'Partage indisponible sur cet appareil — utilisez Télécharger.',
+        });
+      }
+    } catch (err) {
+      warnHaptic();
+      toast({
+        message: err instanceof Error ? err.message : 'Partage impossible',
+      });
     } finally {
       setPending(false);
     }
@@ -194,6 +225,7 @@ export function LibrarySelectionHost() {
             onSend={
               canSendMail ? () => setSendDocs([...selectedDocs]) : undefined
             }
+            onShare={canShare ? () => void onShare() : undefined}
             onDownload={() => void onDownload()}
             onDelete={() => setConfirmDelete(true)}
           />
