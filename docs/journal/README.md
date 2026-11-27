@@ -181,6 +181,7 @@ Les phases sont définies dans [`phases.mjs`](./phases.mjs) (miroir Notion : une
 | [113-boite-brouillon-envoyer.md](./113-boite-brouillon-envoyer.md)                         | Boîte : brouillon Gmail avec Documents en PJ                       | [#169](https://github.com/Saybz/Ordo/issues/169)       |
 | [114-non-lus-favoris-lib.md](./114-non-lus-favoris-lib.md)                                 | Non lus / Favoris : filtre, grille, sélection                      | suite [#168](https://github.com/Saybz/Ordo/issues/168) |
 | [115-pwa-share-documents.md](./115-pwa-share-documents.md)                                 | PWA : partager Documents via feuille système (Web Share)           | [#174](https://github.com/Saybz/Ordo/issues/174)       |
+| [116-signature-preview-proxy.md](./116-signature-preview-proxy.md)                         | Signature : aperçu via proxy session (plus MinIO)                  | bug prod                                               |
 
 ## Template
 

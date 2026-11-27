@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto';
 import { loadImage } from '@napi-rs/canvas';
 import {
   signatureLimits,
+  signaturePaths,
   type SignatureDownloadResponse,
   type SignatureSummary,
   type UpdateSignatureRequest,
@@ -131,16 +132,23 @@ export class SignaturesService {
     }
   }
 
+  /**
+   * Métadonnées : chemin API sessionné (via proxy web `/ordo-api`),
+   * pas d’URL MinIO — sinon le navigateur ne joint pas `minio:9000`.
+   */
   async download(
     ownerId: string,
     id: string,
   ): Promise<SignatureDownloadResponse> {
-    const row = await this.requireOwned(ownerId, id);
-    const { url, expiresAt } = this.storage.presignGetObject(row.storageKey);
-    return { url, expiresAt: expiresAt.toISOString() };
+    await this.requireOwned(ownerId, id);
+    const expiresAt = new Date(Date.now() + 60_000);
+    return {
+      url: signaturePaths.fichier(id),
+      expiresAt: expiresAt.toISOString(),
+    };
   }
 
-  /** Octets PNG pour pose (ownership vérifié). */
+  /** Octets PNG pour aperçu / pose (ownership vérifié). */
   async readPng(
     ownerId: string,
     id: string,
@@ -149,6 +157,7 @@ export class SignaturesService {
     width: number;
     height: number;
     label: string;
+    mimeType: string;
   }> {
     const row = await this.requireOwned(ownerId, id);
     const buffer = await this.storage.getObject(row.storageKey);
@@ -157,6 +166,7 @@ export class SignaturesService {
       width: row.width,
       height: row.height,
       label: row.label,
+      mimeType: row.mimeType,
     };
   }
 

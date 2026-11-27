@@ -735,6 +735,8 @@ export const signaturePaths = {
   root: 'signatures',
   byId: (id: string) => `signatures/${id}`,
   download: (id: string) => `signatures/${id}/download`,
+  /** PNG binaire via session (proxy web) — pas d’URL MinIO. */
+  fichier: (id: string) => `signatures/${id}/fichier`,
 } as const;
 
 /** Signature exposée au web — jamais de clé MinIO. */
@@ -751,6 +753,7 @@ export type UpdateSignatureRequest = {
   label: string;
 };
 
+/** Métadonnées : `url` = chemin API relatif (`signatures/:id/fichier`), jamais MinIO. */
 export type SignatureDownloadResponse = {
   url: string;
   expiresAt: string;

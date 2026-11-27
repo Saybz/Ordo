@@ -5,6 +5,7 @@ import {
   type UpdateSignatureRequest,
 } from '@ordo/shared-types';
 import { apiFetch } from './client';
+import { resolveDocumentFileUrl } from './documents';
 
 export function listSignatures(): Promise<SignatureSummary[]> {
   return apiFetch<SignatureSummary[]>(signaturePaths.root, { method: 'GET' });
@@ -37,10 +38,16 @@ export function deleteSignature(id: string): Promise<void> {
   return apiFetch<void>(signaturePaths.byId(id), { method: 'DELETE' });
 }
 
+/** Métadonnées : `url` relative API (jamais MinIO). */
 export function downloadSignature(
   id: string,
 ): Promise<SignatureDownloadResponse> {
   return apiFetch<SignatureDownloadResponse>(signaturePaths.download(id), {
     method: 'GET',
   });
+}
+
+/** URL same-origin du PNG (proxy `/ordo-api` + cookie session). */
+export function resolveSignatureFileUrl(id: string): string {
+  return resolveDocumentFileUrl(signaturePaths.fichier(id));
 }
