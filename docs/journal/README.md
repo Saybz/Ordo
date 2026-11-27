@@ -172,6 +172,8 @@ Les phases sont définies dans [`phases.mjs`](./phases.mjs) (miroir Notion : une
 | [109-boite-empreinte-contenu.md](./109-boite-empreinte-contenu.md)                         | Boîte : SHA-256, skip doublons contenu + toast                               | [#163](https://github.com/Saybz/Ordo/issues/163)       |
 | [110-boite-toast-voir-existant.md](./110-boite-toast-voir-existant.md)                     | Boîte : toast Voir l’existant après skip hash                                | [#163](https://github.com/Saybz/Ordo/issues/163)       |
 | [111-possible-doublon-notice.md](./111-possible-doublon-notice.md)                         | Possible doublon post-Notice : bandeau + lien vers l’autre                   | [#165](https://github.com/Saybz/Ordo/issues/165)       |
+| [112-library-multi-select.md](./112-library-multi-select.md)                               | Bibliothèque : mode sélection + actions groupées                             | [#168](https://github.com/Saybz/Ordo/issues/168)       |
+| [113-boite-brouillon-envoyer.md](./113-boite-brouillon-envoyer.md)                         | Boîte : brouillon Gmail avec Documents en PJ                                 | [#169](https://github.com/Saybz/Ordo/issues/169)       |
 
 ## Template
 

@@ -182,9 +182,14 @@ export function RowMenu({
                 key={item.label}
                 type="button"
                 role="menuitem"
-                onClick={() => {
-                  closeMenu();
+                // preventDefault : pas de perte de focus / clic fantôme vers le
+                // Link sous-jacent de la ligne (navigation = « reload » visuel).
+                onPointerDown={(e) => e.preventDefault()}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
                   item.onSelect();
+                  closeMenu();
                 }}
                 className={`flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors ${
                   item.tone === 'danger'

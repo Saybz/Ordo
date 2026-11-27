@@ -13,6 +13,7 @@ import {
   LibraryDropTarget,
 } from '@/components/documents/library-dnd';
 import { LibraryLayoutToggle } from '@/components/documents/library-layout-toggle';
+import { LibrarySelectionToggle } from '@/components/documents/library-selection-host';
 import { LibrarySearchToolbar } from '@/components/documents/library-search-toolbar';
 import { LibraryViewControls } from '@/components/documents/library-view-controls';
 import { FolderRowActions } from '@/components/folders/folder-row-actions';
@@ -27,6 +28,7 @@ import { RowMenu } from '@/components/ui/row-menu';
 import { useToast } from '@/components/ui/toast-provider';
 import { tapHaptic, warnHaptic } from '@/lib/haptic';
 import { useLibraryLayout } from '@/lib/library-layout';
+import { useLibrarySelection } from '@/lib/use-library-selection';
 import {
   filterLibraryDocuments,
   foldersVisibleForFilter,
@@ -79,6 +81,8 @@ function FolderDetailContent({ id }: { id: string }) {
   const [moveOpen, setMoveOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [createChildOpen, setCreateChildOpen] = useState(false);
+  const selection = useLibrarySelection();
+  const tableSelection = selection.tableSelection;
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -151,8 +155,14 @@ function FolderDetailContent({ id }: { id: string }) {
   const ready = state === 'ready' && folder != null;
 
   return (
-    <div className={pageMeasure.library}>
-      <LibraryDndProvider allFolders={allFolders} onMoved={refreshQuiet}>
+    <div
+      className={`${pageMeasure.library}${selection.active ? ' pb-28' : ''}`}
+    >
+      <LibraryDndProvider
+        allFolders={allFolders}
+        onMoved={refreshQuiet}
+        enabled={!selection.active}
+      >
         {/* Fil : « Documents » toujours réel ; le reste skeleton tant que les noms manquent. */}
         <nav
           aria-label="Fil d'Ariane"
@@ -224,24 +234,30 @@ function FolderDetailContent({ id }: { id: string }) {
               <ImportButton
                 folderId={id}
                 variant="secondary"
+                disabled={selection.active}
                 onUploaded={() => void refreshQuiet()}
               />
             ) : null}
             <button
               type="button"
               onClick={() => setCreateChildOpen(true)}
-              disabled={!id}
+              disabled={!id || selection.active}
               aria-label="Créer un dossier"
-              title="Créer un dossier"
+              title={
+                selection.active
+                  ? 'Indisponible en mode sélection'
+                  : 'Créer un dossier'
+              }
               className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] text-[var(--icon-default)] hover:bg-[var(--background-subtle)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-60 md:h-auto md:w-auto md:gap-2 md:px-3 md:py-2.5 md:text-sm md:font-medium md:text-[var(--text-secondary)]"
             >
               <FolderPlus className="h-4 w-4" strokeWidth={1.75} aria-hidden />
               <span className="hidden md:inline">Créer un dossier</span>
             </button>
-            <div className="ml-auto shrink-0 sm:ml-0">
+            <div className="ml-auto flex shrink-0 items-center gap-2 sm:ml-0">
+              <LibrarySelectionToggle selection={selection} />
               <LibraryLayoutToggle layout={layout} onChange={setLayout} />
             </div>
-            {ready ? (
+            {ready && !selection.active ? (
               <>
                 <div className="hidden gap-2 md:flex">
                   <button
@@ -327,6 +343,7 @@ function FolderDetailContent({ id }: { id: string }) {
             layout={layout}
             folders={filteredChildren}
             documents={filteredDocs}
+            selection={tableSelection}
             emptyMessage={
               folder.children.length === 0 && folder.documents.length === 0
                 ? 'Ce dossier est vide. Importez un fichier ou déplacez-y un document.'

@@ -9,12 +9,14 @@ import {
   Flag,
   FolderInput,
   GitCompare,
+  Mail,
   Minimize2,
   Pencil,
   Star,
   Trash2,
 } from 'lucide-react';
 import type { DocumentSummary, FolderSummary } from '@ordo/shared-types';
+import { useAuth } from '@/components/auth-provider';
 import { AddToDemarchePicker } from '@/components/demarches/add-to-demarche-picker';
 import { ComparePicker } from '@/components/documents/compare-picker';
 import { DeleteDocumentDialog } from '@/components/documents/delete-document-dialog';
@@ -30,6 +32,7 @@ import { createFolder } from '@/lib/api/folders';
 import { comparisonHref } from '@/lib/comparison-href';
 import { documentLocationLabel } from '@/lib/folders-tree';
 import { tapHaptic } from '@/lib/haptic';
+import { requestSendMail } from '@/lib/send-mail-request';
 
 type Mode = 'move' | 'copy';
 
@@ -91,6 +94,7 @@ export function DocumentRowActions({
   fileCare,
 }: DocumentRowActionsProps) {
   const router = useRouter();
+  const { user } = useAuth();
   const [mode, setMode] = useState<Mode | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [demarcheOpen, setDemarcheOpen] = useState(false);
@@ -98,6 +102,7 @@ export function DocumentRowActions({
   const isDetail = variant === 'detail';
   const canCompare = isDetail && doc.readingStatus === 'pret';
   const isPdf = doc.mimeType === 'application/pdf';
+  const canSendMail = user?.role !== 'demo';
 
   return (
     <>
@@ -124,6 +129,15 @@ export function DocumentRowActions({
             icon: <Copy className={menuIconClass} aria-hidden />,
             onSelect: () => setMode('copy'),
           },
+          ...(canSendMail
+            ? [
+                {
+                  label: 'Envoyer par mail…',
+                  icon: <Mail className={menuIconClass} aria-hidden />,
+                  onSelect: () => requestSendMail([doc]),
+                },
+              ]
+            : []),
           ...(isDetail
             ? [
                 {

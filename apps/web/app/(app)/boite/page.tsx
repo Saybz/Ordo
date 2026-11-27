@@ -244,9 +244,11 @@ function BoiteContent() {
           Boîte mail
         </h1>
         <p className="mt-2 max-w-xl text-sm text-[var(--text-secondary)]">
-          Les PDF et images de vos mails deviennent des Documents. Ordo lit la
-          boîte sans y écrire. Chaque adresse peut déposer dans un dossier, ou à
-          la racine.
+          Les PDF et images de vos mails deviennent des Documents. Ordo peut
+          aussi préparer un brouillon Gmail avec des Documents en pièces jointes
+          — vous envoyez depuis Gmail. Chaque adresse peut déposer dans un
+          dossier, ou à la racine. Si « Envoyer » demande de reconnecter,
+          reconnectez l’adresse pour autoriser les brouillons.
         </p>
       </header>
 

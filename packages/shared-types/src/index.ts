@@ -654,7 +654,12 @@ export const boitePaths = {
   gmailAutoriser: 'boites/gmail/autoriser',
   gmailRetour: 'boites/gmail/retour',
   relever: (id: string) => `boites/${id}/relever`,
+  brouillons: (id: string) => `boites/${id}/brouillons`,
 } as const;
+
+/** Plafonds brouillon Gmail (Documents en PJ). */
+export const BOITE_BROUILLON_MAX_DOCS = 10;
+export const BOITE_BROUILLON_MAX_BYTES = 20 * 1024 * 1024;
 
 /**
  * Une Boîte Gmail exposée au web. Jamais le jeton.
@@ -699,6 +704,25 @@ export type BoiteReleve = {
   skippedDuplicates: number;
   /** Premier Document déjà présent (skip hash) ; pour le toast « Voir l’existant ». */
   skippedDuplicateDocumentId: string | null;
+};
+
+/**
+ * Créer un brouillon Gmail avec Documents en pièces jointes.
+ * `to` : une ou plusieurs adresses, séparées par virgule ou point-virgule.
+ */
+export type CreateBoiteBrouillonRequest = {
+  documentIds: string[];
+  to: string;
+  subject?: string;
+  body?: string;
+};
+
+/** Brouillon créé — Ordo n’envoie pas ; ouvrir Gmail pour relire / envoyer. */
+export type BoiteBrouillon = {
+  draftId: string;
+  messageId: string | null;
+  /** Lien vers Gmail (brouillons / compose), avec l’adresse de la Boîte. */
+  openUrl: string;
 };
 
 /** Plafond de Signatures par User (stockage hors biblio). */

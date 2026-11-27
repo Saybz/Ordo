@@ -10,6 +10,7 @@ import { DocumentsTable } from '@/components/documents/documents-table';
 import { LibraryDndProvider } from '@/components/documents/library-dnd';
 import { LibraryLayoutToggle } from '@/components/documents/library-layout-toggle';
 import { LibraryOrdoActions } from '@/components/documents/library-ordo-actions';
+import { LibrarySelectionToggle } from '@/components/documents/library-selection-host';
 import { LibrarySearchToolbar } from '@/components/documents/library-search-toolbar';
 import { LibraryViewControls } from '@/components/documents/library-view-controls';
 import { FolderRowActions } from '@/components/folders/folder-row-actions';
@@ -44,6 +45,7 @@ import {
 } from '@/lib/propose-rangement-result';
 import { pageMeasure } from '@/lib/page-measure';
 import { useDocumentSearch } from '@/lib/use-document-search';
+import { useLibrarySelection } from '@/lib/use-library-selection';
 import { usePollWhile } from '@/lib/use-poll-while';
 import { useWhen } from '@/lib/use-when';
 import { DocumentsTableSkeleton } from '@/components/ui/skeleton';
@@ -85,6 +87,8 @@ function DocumentsContent() {
   const proposeAllStarted = useRef<number | null>(null);
   const proposeAllSeen = useRef<{ count: number; at: number } | null>(null);
   const proposeSnapshot = useRef<ProposeSnapshotItem[] | null>(null);
+  const selection = useLibrarySelection();
+  const tableSelection = selection.tableSelection;
 
   const refreshSansNotice = useCallback(async () => {
     try {
@@ -402,12 +406,15 @@ function DocumentsContent() {
   ];
 
   return (
-    <div className={pageMeasure.library}>
+    <div
+      className={`${pageMeasure.library}${selection.active ? ' pb-28' : ''}`}
+    >
       <div className="mb-3 flex items-center justify-between gap-3 lg:mb-4">
         <h1 className="hidden text-2xl font-semibold text-[var(--text-primary)] md:block md:text-3xl">
           Mes documents
         </h1>
-        <div className="hidden md:block md:ml-auto">
+        <div className="hidden md:ml-auto md:flex md:items-center md:gap-2">
+          <LibrarySelectionToggle selection={selection} />
           <LibraryLayoutToggle layout={layout} onChange={setLayout} />
         </div>
       </div>
@@ -418,12 +425,20 @@ function DocumentsContent() {
         placeholder="Rechercher dans mes documents…"
         trailing={
           <>
+            <span className="md:hidden">
+              <LibrarySelectionToggle selection={selection} />
+            </span>
             <button
               type="button"
               onClick={() => setCreateOpen(true)}
+              disabled={selection.active}
               aria-label="Créer un dossier"
-              title="Créer un dossier"
-              className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] text-[var(--icon-default)] hover:bg-[var(--background-subtle)] hover:text-[var(--text-primary)] md:h-auto md:w-auto md:gap-2 md:px-3 md:py-2.5 md:text-sm md:font-medium md:text-[var(--text-secondary)]"
+              title={
+                selection.active
+                  ? 'Indisponible en mode sélection'
+                  : 'Créer un dossier'
+              }
+              className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] text-[var(--icon-default)] hover:bg-[var(--background-subtle)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-50 md:h-auto md:w-auto md:gap-2 md:px-3 md:py-2.5 md:text-sm md:font-medium md:text-[var(--text-secondary)]"
             >
               <FolderPlus className="h-4 w-4" strokeWidth={1.75} aria-hidden />
               <span className="hidden md:inline">Créer un dossier</span>
@@ -440,7 +455,7 @@ function DocumentsContent() {
         }
       />
 
-      <LibraryOrdoActions actions={ordoActions} />
+      {selection.active ? null : <LibraryOrdoActions actions={ordoActions} />}
       {describeAllError ? (
         <p className="mb-3 text-sm text-[var(--status-error)]" role="alert">
           {describeAllError}
@@ -461,7 +476,11 @@ function DocumentsContent() {
         />
       ) : null}
 
-      <LibraryDndProvider allFolders={allFolders} onMoved={afterChange}>
+      <LibraryDndProvider
+        allFolders={allFolders}
+        onMoved={afterChange}
+        enabled={!selection.active}
+      >
         {search.status !== 'idle' ? (
           <section aria-live="polite">
             <p className="mb-3 text-sm text-[var(--text-secondary)]">
@@ -481,6 +500,7 @@ function DocumentsContent() {
                 layout={layout}
                 folders={searchFolders}
                 documents={searchDocs}
+                selection={tableSelection}
                 emptyMessage={
                   docFilter === 'all'
                     ? `Aucun résultat pour « ${search.term} ».`
@@ -528,6 +548,7 @@ function DocumentsContent() {
             layout={layout}
             folders={filteredFolders}
             documents={filteredDocs}
+            selection={tableSelection}
             emptyMessage={
               docFilter === 'all'
                 ? 'Aucun document. Importez-en un depuis la barre du haut.'

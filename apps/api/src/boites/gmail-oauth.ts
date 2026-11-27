@@ -10,9 +10,20 @@ const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const GMAIL_BASE = 'https://gmail.googleapis.com/gmail/v1/users/me';
 const PROFILE_URL = `${GMAIL_BASE}/profile`;
-const SCOPE = 'https://www.googleapis.com/auth/gmail.readonly';
+/** Relevé + création de brouillons (pas d’envoi). */
+const SCOPE = [
+  'https://www.googleapis.com/auth/gmail.readonly',
+  'https://www.googleapis.com/auth/gmail.compose',
+].join(' ');
 
-export class GmailOAuthError extends Error {}
+export class GmailOAuthError extends Error {
+  constructor(
+    message: string,
+    readonly status?: number,
+  ) {
+    super(message);
+  }
+}
 
 type TokenResponse = {
   access_token?: string;
@@ -36,7 +47,7 @@ type AttachmentResponse = {
   data?: string;
 };
 
-/** Échange et lit Gmail. N'écrit rien dans la boîte. */
+/** OAuth Gmail : lecture + brouillons (`drafts.create`), pas `messages.send`. */
 @Injectable()
 export class GmailOAuth {
   private readonly fetchImpl: typeof fetch = fetch;
@@ -150,5 +161,32 @@ export class GmailOAuth {
     const json = (await response.json()) as AttachmentResponse;
     if (!json.data) throw new GmailOAuthError('attachment');
     return Buffer.from(json.data, 'base64url');
+  }
+
+  /**
+   * Crée un brouillon. `raw` = RFC 2822 en base64url.
+   * Échec 403 → souvent portée insuffisante (reconnecter).
+   */
+  async createDraft(
+    accessToken: string,
+    raw: string,
+  ): Promise<{ draftId: string; messageId: string | null }> {
+    const response = await this.fetchImpl(`${GMAIL_BASE}/drafts`, {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${accessToken}`,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({ message: { raw } }),
+    });
+    if (!response.ok) {
+      throw new GmailOAuthError('draft', response.status);
+    }
+    const json = (await response.json()) as {
+      id?: string;
+      message?: { id?: string };
+    };
+    if (!json.id) throw new GmailOAuthError('draft');
+    return { draftId: json.id, messageId: json.message?.id ?? null };
   }
 }
