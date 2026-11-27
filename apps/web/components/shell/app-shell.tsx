@@ -86,6 +86,13 @@ export function useRegisterPageRefresh(onRefresh: () => void): void {
   }, [setPageRefresh]);
 }
 
+const PageRefreshTriggerContext = createContext<() => void>(() => {});
+
+/** Déclenche le refresh enregistré par la page courante (ex. après bulk sélection). */
+export function useTriggerPageRefresh(): () => void {
+  return useContext(PageRefreshTriggerContext);
+}
+
 /** Aligne le compteur « À vérifier » sur le nombre d’Alertes affichées. */
 export function SyncAVerifierBadge({ count }: { count: number }) {
   const refresh = useRefreshShellBadge();
@@ -147,6 +154,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [user]);
 
   const refreshBadge = useCallback(() => void reloadBadge(), [reloadBadge]);
+  const triggerPageRefresh = useCallback(() => {
+    pageRefreshRef.current?.();
+  }, []);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
 
   useWhen(Boolean(user), reloadBadge);
@@ -165,48 +175,50 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <BadgeRefreshContext.Provider value={refreshBadge}>
       <PageRefreshContext.Provider value={setPageRefresh}>
-        <AskInlineProvider>
-          {gated ? <LoadingScreen /> : null}
-          <div
-            data-shell
-            className={`flex h-dvh min-h-0 flex-col ${gated ? 'hidden' : ''}`}
-            aria-hidden={gated || undefined}
-          >
-            <TopBar
-              onOpenMenu={() => setMenuOpen(true)}
-              onUploaded={() => {
-                refreshBadge();
-                pageRefreshRef.current?.();
-              }}
-            />
-            {user?.role === 'demo' ? (
-              <p className="shrink-0 border-b border-[var(--border-default)] bg-[var(--background-subtle)] px-4 py-2 text-center text-xs text-[var(--text-secondary)] md:px-6">
-                Mode démo — données fictives, réinitialisées chaque jour · pas
-                d’import
-                {' · '}
-                <Link
-                  href="/login-perso"
-                  className="font-medium text-[var(--text-brand)] hover:underline"
-                >
-                  Se connecter
-                </Link>
-              </p>
-            ) : null}
-            <MobileDrawer
-              open={menuOpen}
-              onClose={closeMenu}
-              counts={counts}
-              demarches={demarches}
-            />
-            <div className="flex min-h-0 flex-1">
-              <Sidebar counts={counts} demarches={demarches} />
-              <main className="min-h-0 min-w-0 flex-1 overflow-auto px-4 pt-6 pb-28 md:px-6 md:py-8 lg:px-10 lg:py-10">
-                {children}
-              </main>
+        <PageRefreshTriggerContext.Provider value={triggerPageRefresh}>
+          <AskInlineProvider>
+            {gated ? <LoadingScreen /> : null}
+            <div
+              data-shell
+              className={`flex h-dvh min-h-0 flex-col ${gated ? 'hidden' : ''}`}
+              aria-hidden={gated || undefined}
+            >
+              <TopBar
+                onOpenMenu={() => setMenuOpen(true)}
+                onUploaded={() => {
+                  refreshBadge();
+                  triggerPageRefresh();
+                }}
+              />
+              {user?.role === 'demo' ? (
+                <p className="shrink-0 border-b border-[var(--border-default)] bg-[var(--background-subtle)] px-4 py-2 text-center text-xs text-[var(--text-secondary)] md:px-6">
+                  Mode démo — données fictives, réinitialisées chaque jour · pas
+                  d’import
+                  {' · '}
+                  <Link
+                    href="/login-perso"
+                    className="font-medium text-[var(--text-brand)] hover:underline"
+                  >
+                    Se connecter
+                  </Link>
+                </p>
+              ) : null}
+              <MobileDrawer
+                open={menuOpen}
+                onClose={closeMenu}
+                counts={counts}
+                demarches={demarches}
+              />
+              <div className="flex min-h-0 flex-1">
+                <Sidebar counts={counts} demarches={demarches} />
+                <main className="min-h-0 min-w-0 flex-1 overflow-auto px-4 pt-6 pb-28 md:px-6 md:py-8 lg:px-10 lg:py-10">
+                  {children}
+                </main>
+              </div>
+              <BottomNav counts={counts} />
             </div>
-            <BottomNav counts={counts} />
-          </div>
-        </AskInlineProvider>
+          </AskInlineProvider>
+        </PageRefreshTriggerContext.Provider>
       </PageRefreshContext.Provider>
     </BadgeRefreshContext.Provider>
   );

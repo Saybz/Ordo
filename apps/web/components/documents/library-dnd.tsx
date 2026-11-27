@@ -4,8 +4,7 @@ import {
   DndContext,
   DragOverlay,
   KeyboardSensor,
-  PointerSensor,
-  TouchSensor,
+  MouseSensor,
   pointerWithin,
   useDndContext,
   useDraggable,
@@ -24,6 +23,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -43,6 +43,7 @@ import {
   type LibraryDragData,
   type LibraryDropData,
 } from '@/lib/library-dnd';
+import { useModalOpen } from '@/lib/modal-open';
 
 const dndA11y = {
   screenReaderInstructions: {
@@ -109,6 +110,8 @@ const collisionDetection: CollisionDetection = (args) => pointerWithin(args);
 type LibraryDndProviderProps = {
   allFolders: FolderSummary[];
   onMoved: () => void | Promise<void>;
+  /** Désactiver pendant le mode sélection (évite conflit scroll / coches). */
+  enabled?: boolean;
   children: ReactNode;
 };
 
@@ -125,36 +128,42 @@ function dropLabel(drop: LibraryDropData, folders: FolderSummary[]): string {
 export function LibraryDndProvider({
   allFolders,
   onMoved,
+  enabled = true,
   children,
 }: LibraryDndProviderProps) {
   const toast = useToast();
+  const modalOpen = useModalOpen();
+  const dndOn = enabled && !modalOpen;
   const [active, setActive] = useState<LibraryDragData | null>(null);
   const [overDrop, setOverDrop] = useState<LibraryDropData | null>(null);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [announce, setAnnounce] = useState('');
 
-  const sensors = useSensors(
-    // Souris : petit mouvement = drag (le clic reste pour ouvrir).
-    useSensor(PointerSensor, {
-      activationConstraint: { distance: 8 },
-    }),
-    // Doigt : délai > long-press menu grille (450 ms) pour ne pas démarrer un drag
-    // pendant l’ouverture du ⋮ ; tolérance pour le scroll. Secours : Déplacer vers….
-    useSensor(TouchSensor, {
-      activationConstraint: { delay: 550, tolerance: 12 },
-    }),
-    useSensor(KeyboardSensor),
-  );
+  // Toujours les 2 capteurs (taille fixe pour useSensors). Coupure réelle via
+  // `dndOn` → useDraggable disabled + pas de listeners sur les lignes.
+  const mouse = useSensor(MouseSensor, {
+    activationConstraint: { distance: 8 },
+  });
+  const keyboard = useSensor(KeyboardSensor);
+  const sensors = useSensors(mouse, keyboard);
+
+  useEffect(() => {
+    if (dndOn) return;
+    void Promise.resolve().then(() => {
+      setActive(null);
+      setOverDrop(null);
+    });
+  }, [dndOn]);
 
   const ctxValue = useMemo<LibraryDndContextValue>(
     () => ({
       allFolders,
       pendingId,
-      enabled: true,
-      activeDrag: active,
-      overDrop,
+      enabled: dndOn,
+      activeDrag: dndOn ? active : null,
+      overDrop: dndOn ? overDrop : null,
     }),
-    [allFolders, pendingId, active, overDrop],
+    [allFolders, pendingId, dndOn, active, overDrop],
   );
 
   const onDragStart = useCallback((event: DragStartEvent) => {

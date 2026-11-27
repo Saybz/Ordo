@@ -40,9 +40,13 @@ Déplacer existait déjà via menus et dialogues (`PATCH` `folderId` / `parentId
 - Annonces `aria-live` / dnd-kit (pas de bandeau en flux — évite le saut de layout) ; collision = pointeur dans la hitbox.
 - Fil d’Ariane : hitbox élargie sur les cibles.
 - Toast après déplacement : action **Annuler** (remet `folderId` / `parentId` d’origine).
-- Mobile : long-press 350 ms (scroll préservé), haptic au soulever, annonces FR dnd-kit, bandeau qui rappelle **⋯ → Déplacer vers…** (voie WCAG).
+- Mobile : long-press ~550 ms (scroll préservé), haptic au soulever, annonces FR dnd-kit, bandeau qui rappelle **⋯ → Déplacer vers…** (voie WCAG).
 
 ## Suite
 
 - Drop sur « Mes documents » dans la nav (hors fil d’Ariane).
 - Multi-sélection / copie au modificateur si besoin produit.
+
+## Correctif scroll mobile (2026-11-27)
+
+`PointerSensor` (activation à 8 px) réagissait aussi au tactile : un scroll démarrait un drag. Remplacé par **`MouseSensor` seul** (le doigt scroll / sélectionne ; déplacement tactile via ⋮ ou mode sélection #168).
