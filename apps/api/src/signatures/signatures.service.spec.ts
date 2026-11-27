@@ -125,23 +125,20 @@ describe('SignaturesService', () => {
     expect(storage.deleteObject).toHaveBeenCalledWith(row.storageKey);
   });
 
-  it('presigns download and reads png bytes', async () => {
+  it('returns session file path and reads png bytes', async () => {
     prisma.signature.findFirst.mockResolvedValue(row);
-    storage.presignGetObject.mockReturnValue({
-      url: 'https://example/s',
-      expiresAt: at,
-    });
     storage.getObject.mockResolvedValue(Buffer.from('png'));
 
-    await expect(service.download('u1', 's1')).resolves.toEqual({
-      url: 'https://example/s',
-      expiresAt: atIso,
-    });
+    const downloaded = await service.download('u1', 's1');
+    expect(downloaded.url).toBe('signatures/s1/fichier');
+    expect(storage.presignGetObject).not.toHaveBeenCalled();
+
     await expect(service.readPng('u1', 's1')).resolves.toEqual({
       buffer: Buffer.from('png'),
       width: 120,
       height: 40,
       label: 'Main',
+      mimeType: 'image/png',
     });
   });
 });

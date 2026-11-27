@@ -7,11 +7,14 @@ import {
   Param,
   Patch,
   Post,
+  Res,
+  StreamableFile,
   UploadedFile,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import type { Response } from 'express';
 import {
   signatureLimits,
   signaturePaths,
@@ -79,5 +82,23 @@ export class SignaturesController {
     @Param('id') id: string,
   ): Promise<SignatureDownloadResponse> {
     return this.signatures.download(user.id, id);
+  }
+
+  /** PNG binaire (aperçu Signer) — cookie de session, pas MinIO. */
+  @Get(signaturePaths.fichier(':id'))
+  async fichier(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const file = await this.signatures.readPng(user.id, id);
+    const filename = `${file.label || 'signature'}.png`;
+    res.set({
+      'Content-Type': file.mimeType || 'image/png',
+      'Content-Length': String(file.buffer.length),
+      'Content-Disposition': `inline; filename="${encodeURIComponent(filename)}"`,
+      'Cache-Control': 'private, max-age=60',
+    });
+    return new StreamableFile(file.buffer);
   }
 }
