@@ -49,8 +49,9 @@ function encodeFilename(name: string): string {
   if (/^[\x20-\x7e]+$/.test(safe) && !/[\\"']/.test(safe)) {
     return `filename="${safe}"`;
   }
-  const encoded = encodeURIComponent(safe).replace(/['()]/g, (c) =>
-    `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
+  const encoded = encodeURIComponent(safe).replace(
+    /['()]/g,
+    (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
   );
   return `filename*=UTF-8''${encoded}`;
 }

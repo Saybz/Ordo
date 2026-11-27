@@ -37,9 +37,7 @@ export function SendMailDialog({ docs, onClose, onDone }: SendMailDialogProps) {
   const toast = useToast();
   const { user } = useAuth();
   const [loadingBoites, setLoadingBoites] = useState(true);
-  const [boites, setBoites] = useState<
-    { id: string; email: string }[]
-  >([]);
+  const [boites, setBoites] = useState<{ id: string; email: string }[]>([]);
   const [disponible, setDisponible] = useState(false);
   const [boiteId, setBoiteId] = useState('');
   const [to, setTo] = useState('');
@@ -185,8 +183,8 @@ export function SendMailDialog({ docs, onClose, onDone }: SendMailDialogProps) {
     >
       <div className="space-y-4 text-sm">
         <p className="text-[var(--text-secondary)]">
-          Ordo prépare un brouillon dans ta Gmail. Tu relis et tu envoies là-bas —
-          rien ne part depuis Ordo.
+          Ordo prépare un brouillon dans ta Gmail. Tu relis et tu envoies là-bas
+          — rien ne part depuis Ordo.
         </p>
 
         {demo ? (

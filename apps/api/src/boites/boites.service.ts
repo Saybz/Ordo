@@ -270,7 +270,9 @@ export class BoitesService {
 
     const recipients = parseRecipients(dto.to ?? '');
     if (recipients.length === 0) {
-      throw new BadRequestException('Indiquez au moins un destinataire valide.');
+      throw new BadRequestException(
+        'Indiquez au moins un destinataire valide.',
+      );
     }
 
     const boite = await this.requireOwnedBoite(ownerId, boiteId);
@@ -293,8 +295,7 @@ export class BoitesService {
       files.length === 1
         ? files[0]!.originalFilename
         : `${files.length} documents`;
-    const subject =
-      sanitizeHeader(dto.subject ?? '') || defaultSubject;
+    const subject = sanitizeHeader(dto.subject ?? '') || defaultSubject;
     const body = (dto.body ?? '').trim() || ' ';
 
     const mime = buildRfc2822Mime({
@@ -487,10 +488,7 @@ function uniqueIds(ids: string[]): string[] {
 }
 
 /** Lien Gmail vers les brouillons (compose si messageId connu). */
-function gmailDraftOpenUrl(
-  email: string,
-  messageId: string | null,
-): string {
+function gmailDraftOpenUrl(email: string, messageId: string | null): string {
   const auth = encodeURIComponent(email);
   if (messageId) {
     return `https://mail.google.com/mail/?authuser=${auth}#drafts?compose=${encodeURIComponent(messageId)}`;
