@@ -19,6 +19,8 @@ type ImportButtonProps = {
   proposeOnUpload?: boolean;
   onUploaded?: () => void;
   variant?: 'primary' | 'secondary';
+  /** Mode sélection bibliothèque : pas d’import structurel. */
+  disabled?: boolean;
 };
 
 const variantClass = {
@@ -36,6 +38,7 @@ export function ImportButton({
   proposeOnUpload = false,
   onUploaded,
   variant = 'primary',
+  disabled = false,
 }: ImportButtonProps) {
   const router = useRouter();
   const toast = useToast();
@@ -73,6 +76,21 @@ export function ImportButton({
   }
 
   const triggerClass = `inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-60 sm:px-4 ${variantClass[variant]}`;
+
+  if (disabled) {
+    return (
+      <button
+        type="button"
+        disabled
+        aria-label="Importer"
+        title="Indisponible en mode sélection"
+        className={`${triggerClass} opacity-50`}
+      >
+        <FilePlus className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+        <span className="hidden sm:inline">Importer</span>
+      </button>
+    );
+  }
 
   return (
     <>

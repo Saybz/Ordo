@@ -9,6 +9,7 @@ import { OrdoMark } from '@/components/brand/ordo-mark';
 import { useAuth } from '@/components/auth-provider';
 import { ImportButton } from '@/components/documents/import-button';
 import { mobileShellTitle } from '@/components/shell/nav-items';
+import { useLibrarySelection } from '@/lib/use-library-selection';
 
 type TopBarProps = {
   onUploaded?: () => void;
@@ -30,6 +31,7 @@ export function TopBar({ onUploaded, onOpenMenu }: TopBarProps) {
   const { user } = useAuth();
   const pathname = usePathname();
   const ask = useAskSubmit();
+  const selection = useLibrarySelection();
   const folderId = folderIdFromPath(pathname);
   const shellTitle = mobileShellTitle(pathname);
   const [question, setQuestion] = useState('');
@@ -96,6 +98,7 @@ export function TopBar({ onUploaded, onOpenMenu }: TopBarProps) {
           <ImportButton
             folderId={folderId}
             proposeOnUpload={!folderId}
+            disabled={selection.active}
             onUploaded={onUploaded}
           />
         ) : null}

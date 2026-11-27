@@ -1,54 +1,74 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CheckSquare, X } from 'lucide-react';
-import type { DocumentSummary, FolderSummary } from '@ordo/shared-types';
+import type { FolderSummary } from '@ordo/shared-types';
 import { LibraryBulkLocationDialog } from '@/components/documents/library-bulk-location-dialog';
 import { LibrarySelectionDock } from '@/components/documents/library-selection-dock';
+import {
+  useRefreshShellBadge,
+  useTriggerPageRefresh,
+} from '@/components/shell/app-shell';
 import { Modal } from '@/components/ui/modal';
 import { useToast } from '@/components/ui/toast-provider';
 import { deleteDocument } from '@/lib/api/documents';
 import { restoreDocument } from '@/lib/api/corbeille';
+import { listFolders } from '@/lib/api/folders';
 import {
   downloadLibraryDocument,
   LIBRARY_BULK_DOWNLOAD_MAX,
 } from '@/lib/library-bulk-download';
-import type { LibrarySelection } from '@/lib/use-library-selection';
+import {
+  useLibrarySelection,
+  type LibrarySelection,
+} from '@/lib/use-library-selection';
 import { tapHaptic, warnHaptic } from '@/lib/haptic';
 
-const btnPrimary =
-  'rounded-xl bg-[var(--action-primary)] px-4 py-2.5 text-sm font-medium text-[var(--text-on-brand)] hover:bg-[var(--action-primary-hover)] disabled:opacity-60';
 const btnSecondary =
   'rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-4 py-2.5 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]';
 
-type LibrarySelectionHostProps = {
-  selection: LibrarySelection;
-  /** Documents visibles (liste courante) — la sélection est filtrée dessus. */
-  documents: DocumentSummary[];
-  folders: FolderSummary[];
-  onChanged: () => void | Promise<void>;
-};
-
-/** Dock + dialogues bulk. Le bouton d’entrée est `LibrarySelectionToggle`. */
-export function LibrarySelectionHost({
-  selection,
-  documents,
-  folders,
-  onChanged,
-}: LibrarySelectionHostProps) {
+/**
+ * Dock + dialogues bulk — monté une fois dans le layout.
+ * Travaille sur `selectedDocs` du contexte (parcours bibliothèque entier).
+ */
+export function LibrarySelectionHost() {
+  const selection = useLibrarySelection();
   const toast = useToast();
+  const refreshBadge = useRefreshShellBadge();
+  const triggerPageRefresh = useTriggerPageRefresh();
   const [pending, setPending] = useState(false);
   const [locationMode, setLocationMode] = useState<'move' | 'copy' | null>(
     null,
   );
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [folders, setFolders] = useState<FolderSummary[]>([]);
 
-  const selectedDocs = useMemo(
-    () => documents.filter((d) => selection.selected.has(d.id)),
-    [documents, selection.selected],
-  );
+  const selectedDocs = selection.selectedDocs;
+
+  useEffect(() => {
+    if (!selection.active) {
+      setFolders([]);
+      return;
+    }
+    let cancelled = false;
+    void listFolders()
+      .then((flat) => {
+        if (!cancelled) setFolders(flat);
+      })
+      .catch(() => {
+        if (!cancelled) setFolders([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selection.active]);
 
   if (!selection.active) return null;
+
+  async function onChanged() {
+    refreshBadge();
+    triggerPageRefresh();
+  }
 
   async function onDownload() {
     if (selectedDocs.length === 0) return;
@@ -66,7 +86,6 @@ export function LibrarySelectionHost({
         try {
           await downloadLibraryDocument(doc);
           ok += 1;
-          // Laisse le navigateur enchaîner sans tout bloquer.
           await new Promise((r) => setTimeout(r, 120));
         } catch {
           fail += 1;

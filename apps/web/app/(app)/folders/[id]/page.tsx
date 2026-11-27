@@ -13,10 +13,7 @@ import {
   LibraryDropTarget,
 } from '@/components/documents/library-dnd';
 import { LibraryLayoutToggle } from '@/components/documents/library-layout-toggle';
-import {
-  LibrarySelectionHost,
-  LibrarySelectionToggle,
-} from '@/components/documents/library-selection-host';
+import { LibrarySelectionToggle } from '@/components/documents/library-selection-host';
 import { LibrarySearchToolbar } from '@/components/documents/library-search-toolbar';
 import { LibraryViewControls } from '@/components/documents/library-view-controls';
 import { FolderRowActions } from '@/components/folders/folder-row-actions';
@@ -85,12 +82,7 @@ function FolderDetailContent({ id }: { id: string }) {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [createChildOpen, setCreateChildOpen] = useState(false);
   const selection = useLibrarySelection();
-  const tableSelection = {
-    active: selection.active,
-    selectedIds: selection.selected,
-    onToggle: selection.toggle,
-    onLongPressEnter: selection.enter,
-  };
+  const tableSelection = selection.tableSelection;
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -242,15 +234,20 @@ function FolderDetailContent({ id }: { id: string }) {
               <ImportButton
                 folderId={id}
                 variant="secondary"
+                disabled={selection.active}
                 onUploaded={() => void refreshQuiet()}
               />
             ) : null}
             <button
               type="button"
               onClick={() => setCreateChildOpen(true)}
-              disabled={!id}
+              disabled={!id || selection.active}
               aria-label="Créer un dossier"
-              title="Créer un dossier"
+              title={
+                selection.active
+                  ? 'Indisponible en mode sélection'
+                  : 'Créer un dossier'
+              }
               className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] text-[var(--icon-default)] hover:bg-[var(--background-subtle)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-60 md:h-auto md:w-auto md:gap-2 md:px-3 md:py-2.5 md:text-sm md:font-medium md:text-[var(--text-secondary)]"
             >
               <FolderPlus className="h-4 w-4" strokeWidth={1.75} aria-hidden />
@@ -260,7 +257,7 @@ function FolderDetailContent({ id }: { id: string }) {
               <LibrarySelectionToggle selection={selection} />
               <LibraryLayoutToggle layout={layout} onChange={setLayout} />
             </div>
-            {ready ? (
+            {ready && !selection.active ? (
               <>
                 <div className="hidden gap-2 md:flex">
                   <button
@@ -376,13 +373,6 @@ function FolderDetailContent({ id }: { id: string }) {
           />
         )}
       </LibraryDndProvider>
-
-      <LibrarySelectionHost
-        selection={selection}
-        documents={filteredDocs}
-        folders={allFolders}
-        onChanged={refreshQuiet}
-      />
 
       {id ? (
         <FolderNameDialog

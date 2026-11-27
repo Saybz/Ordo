@@ -10,10 +10,7 @@ import { DocumentsTable } from '@/components/documents/documents-table';
 import { LibraryDndProvider } from '@/components/documents/library-dnd';
 import { LibraryLayoutToggle } from '@/components/documents/library-layout-toggle';
 import { LibraryOrdoActions } from '@/components/documents/library-ordo-actions';
-import {
-  LibrarySelectionHost,
-  LibrarySelectionToggle,
-} from '@/components/documents/library-selection-host';
+import { LibrarySelectionToggle } from '@/components/documents/library-selection-host';
 import { LibrarySearchToolbar } from '@/components/documents/library-search-toolbar';
 import { LibraryViewControls } from '@/components/documents/library-view-controls';
 import { FolderRowActions } from '@/components/folders/folder-row-actions';
@@ -91,12 +88,7 @@ function DocumentsContent() {
   const proposeAllSeen = useRef<{ count: number; at: number } | null>(null);
   const proposeSnapshot = useRef<ProposeSnapshotItem[] | null>(null);
   const selection = useLibrarySelection();
-  const tableSelection = {
-    active: selection.active,
-    selectedIds: selection.selected,
-    onToggle: selection.toggle,
-    onLongPressEnter: selection.enter,
-  };
+  const tableSelection = selection.tableSelection;
 
   const refreshSansNotice = useCallback(async () => {
     try {
@@ -439,9 +431,14 @@ function DocumentsContent() {
             <button
               type="button"
               onClick={() => setCreateOpen(true)}
+              disabled={selection.active}
               aria-label="Créer un dossier"
-              title="Créer un dossier"
-              className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] text-[var(--icon-default)] hover:bg-[var(--background-subtle)] hover:text-[var(--text-primary)] md:h-auto md:w-auto md:gap-2 md:px-3 md:py-2.5 md:text-sm md:font-medium md:text-[var(--text-secondary)]"
+              title={
+                selection.active
+                  ? 'Indisponible en mode sélection'
+                  : 'Créer un dossier'
+              }
+              className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] text-[var(--icon-default)] hover:bg-[var(--background-subtle)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-50 md:h-auto md:w-auto md:gap-2 md:px-3 md:py-2.5 md:text-sm md:font-medium md:text-[var(--text-secondary)]"
             >
               <FolderPlus className="h-4 w-4" strokeWidth={1.75} aria-hidden />
               <span className="hidden md:inline">Créer un dossier</span>
@@ -458,7 +455,7 @@ function DocumentsContent() {
         }
       />
 
-      <LibraryOrdoActions actions={ordoActions} />
+      {selection.active ? null : <LibraryOrdoActions actions={ordoActions} />}
       {describeAllError ? (
         <p className="mb-3 text-sm text-[var(--status-error)]" role="alert">
           {describeAllError}
@@ -579,17 +576,6 @@ function DocumentsContent() {
           />
         )}
       </LibraryDndProvider>
-
-      <LibrarySelectionHost
-        selection={selection}
-        documents={
-          search.status === 'ready' || search.status === 'loading'
-            ? searchDocs
-            : filteredDocs
-        }
-        folders={allFolders}
-        onChanged={afterChange}
-      />
 
       <FolderNameDialog
         open={createOpen}

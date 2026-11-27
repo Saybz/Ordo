@@ -15,6 +15,8 @@ Les actions existaient une par une (⋮). Le drag tactile volait le scroll (`Poi
 
 - Bouton **Sélectionner** / **Annuler** ; appui long sur un Document entre en mode + coche
 - Coches liste / grille ; en mode : pas d’ouverture, pas de DnD, pas de ⋮
+- Sélection **globale** (Provider layout) : survivre racine ↔ Folders ; snapshots `DocumentSummary` pour le dock hors vue courante ; sortie hors parcours bibliothèque
+- En mode : créer dossier, Importer (top bar + fiche Folder), actions Ordo, renommer/déplacer/supprimer le Folder courant — désactivés ou masqués
 - Dock : Déplacer, Copier, Télécharger (max 20), Supprimer (Corbeille + Annuler)
 - DnD : `MouseSensor` seulement ; `enabled={false}` pendant la sélection
 - Boucle client sur les APIs existantes (pas de batch serveur)

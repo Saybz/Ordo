@@ -82,9 +82,9 @@ type RenameTarget =
 export type LibraryDocumentSelection = {
   active: boolean;
   selectedIds: ReadonlySet<string>;
-  onToggle: (id: string) => void;
+  onToggle: (doc: DocumentSummary) => void;
   /** Appui long hors mode → entre en sélection avec ce Document. */
-  onLongPressEnter?: (id: string) => void;
+  onLongPressEnter?: (doc: DocumentSummary) => void;
 };
 
 const SELECT_LONG_PRESS_MS = 500;
@@ -490,15 +490,15 @@ function DocumentLibraryRowDnd(
 
 function documentSelectBind(
   selection: LibraryDocumentSelection | undefined,
-  id: string,
+  doc: DocumentSummary,
 ): LibraryRowShellProps['select'] | undefined {
   if (!selection) return undefined;
   return {
     active: selection.active,
-    selected: selection.selectedIds.has(id),
-    onToggle: () => selection.onToggle(id),
+    selected: selection.selectedIds.has(doc.id),
+    onToggle: () => selection.onToggle(doc),
     onLongPressEnter: selection.onLongPressEnter
-      ? () => selection.onLongPressEnter?.(id)
+      ? () => selection.onLongPressEnter?.(doc)
       : undefined,
   };
 }
@@ -943,7 +943,7 @@ export function DocumentsTable<TDoc extends DocumentSummary = DocumentSummary>({
           };
           const renamingThis =
             renaming?.kind === 'document' && renaming.id === d.id;
-          const select = documentSelectBind(selection, d.id);
+          const select = documentSelectBind(selection, d);
           const common = {
             href: documentHref(d.id),
             title: d.title,
@@ -1029,7 +1029,7 @@ export function DocumentsTable<TDoc extends DocumentSummary = DocumentSummary>({
             onStartRename: startRename,
             onCancelRename: () => setRenaming(null),
             onSaveTitle: (title: string) => saveDocumentTitle(d.id, title),
-            select: documentSelectBind(selection, d.id),
+            select: documentSelectBind(selection, d),
           };
           return dndOn ? (
             <DocumentLibraryRowDnd key={d.id} {...rowProps} />
