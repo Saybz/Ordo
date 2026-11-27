@@ -19,10 +19,12 @@ export type BuildMimeInput = {
 
 /** Retire CR/LF et caractères de contrôle des en-têtes. */
 export function sanitizeHeader(value: string): string {
-  return value
-    .replace(/[\r\n\x00-\x1f\x7f]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+  let cleaned = '';
+  for (const ch of value) {
+    const code = ch.codePointAt(0) ?? 0;
+    cleaned += code < 32 || code === 127 ? ' ' : ch;
+  }
+  return cleaned.replace(/\s+/g, ' ').trim();
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/i;

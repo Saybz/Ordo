@@ -291,9 +291,10 @@ export class BoitesService {
       }
     }
 
+    const first = files[0];
     const defaultSubject =
-      files.length === 1
-        ? files[0]!.originalFilename
+      files.length === 1 && first
+        ? first.originalFilename
         : `${files.length} documents`;
     const subject = sanitizeHeader(dto.subject ?? '') || defaultSubject;
     const body = (dto.body ?? '').trim() || ' ';
