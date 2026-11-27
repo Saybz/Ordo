@@ -72,7 +72,10 @@ export default function FavorisPage() {
     const byQuery = !q
       ? docs
       : docs.filter((d) => {
-          const place = documentLocationLabel(folders, d.folderId).toLowerCase();
+          const place = documentLocationLabel(
+            folders,
+            d.folderId,
+          ).toLowerCase();
           return (
             d.title.toLowerCase().includes(q) ||
             d.originalFilename.toLowerCase().includes(q) ||
