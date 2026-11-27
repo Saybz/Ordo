@@ -17,7 +17,6 @@ import { LibrarySelectionToggle } from '@/components/documents/library-selection
 import { LibrarySearchToolbar } from '@/components/documents/library-search-toolbar';
 import { LibraryViewControls } from '@/components/documents/library-view-controls';
 import { FolderRowActions } from '@/components/folders/folder-row-actions';
-import { ImportButton } from '@/components/documents/import-button';
 import {
   DeleteFolderDialog,
   FolderNameDialog,
@@ -215,10 +214,10 @@ function FolderDetailContent({ id }: { id: string }) {
           )}
         </nav>
 
-        {/* Titre + actions stables toujours montés (pas de gate loading). */}
-        <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4 lg:mb-6">
+        {/* Titre + ⋮ dossier ; outils biblio regroupés sous la recherche (mobile). */}
+        <div className="mb-2 flex items-center justify-between gap-3 md:mb-3 lg:mb-4">
           {ready ? (
-            <h1 className="min-w-0 text-2xl font-semibold text-[var(--text-primary)] md:text-3xl">
+            <h1 className="min-w-0 truncate text-2xl font-semibold text-[var(--text-primary)] md:text-3xl">
               {folder.name}
             </h1>
           ) : state === 'error' ? (
@@ -229,84 +228,35 @@ function FolderDetailContent({ id }: { id: string }) {
             <FolderTitleSkeleton />
           )}
 
-          <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto">
-            {id && user?.role !== 'demo' ? (
-              <ImportButton
-                folderId={id}
-                variant="secondary"
-                disabled={selection.active}
-                onUploaded={() => void refreshQuiet()}
-              />
-            ) : null}
-            <button
-              type="button"
-              onClick={() => setCreateChildOpen(true)}
-              disabled={!id || selection.active}
-              aria-label="Créer un dossier"
-              title={
-                selection.active
-                  ? 'Indisponible en mode sélection'
-                  : 'Créer un dossier'
-              }
-              className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] text-[var(--icon-default)] hover:bg-[var(--background-subtle)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-60 md:h-auto md:w-auto md:gap-2 md:px-3 md:py-2.5 md:text-sm md:font-medium md:text-[var(--text-secondary)]"
-            >
-              <FolderPlus className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-              <span className="hidden md:inline">Créer un dossier</span>
-            </button>
-            <div className="ml-auto flex shrink-0 items-center gap-2 sm:ml-0">
+          <div className="flex shrink-0 items-center gap-2">
+            <div className="hidden md:flex md:items-center md:gap-2">
               <LibrarySelectionToggle selection={selection} />
               <LibraryLayoutToggle layout={layout} onChange={setLayout} />
             </div>
             {ready && !selection.active ? (
-              <>
-                <div className="hidden gap-2 md:flex">
-                  <button
-                    type="button"
-                    onClick={() => setRenameOpen(true)}
-                    className="rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 py-2.5 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]"
-                  >
-                    Renommer
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setMoveOpen(true)}
-                    className="rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] px-3 py-2.5 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--background-subtle)]"
-                  >
-                    Déplacer
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDeleteOpen(true)}
-                    className="rounded-xl border border-[var(--status-error)] px-3 py-2.5 text-sm font-medium text-[var(--status-error)] hover:bg-[var(--status-error-subtle)]"
-                  >
-                    Supprimer
-                  </button>
-                </div>
-                <RowMenu
-                  label={`Actions du dossier ${folder.name}`}
-                  items={[
-                    {
-                      label: 'Renommer',
-                      icon: <Pencil className="h-4 w-4 shrink-0" aria-hidden />,
-                      onSelect: () => setRenameOpen(true),
-                    },
-                    {
-                      label: 'Déplacer vers…',
-                      icon: (
-                        <FolderInput className="h-4 w-4 shrink-0" aria-hidden />
-                      ),
-                      onSelect: () => setMoveOpen(true),
-                    },
-                    {
-                      label: 'Supprimer',
-                      icon: <Trash2 className="h-4 w-4 shrink-0" aria-hidden />,
-                      onSelect: () => setDeleteOpen(true),
-                      tone: 'danger',
-                    },
-                  ]}
-                  className="md:hidden"
-                />
-              </>
+              <RowMenu
+                label={`Actions du dossier ${folder.name}`}
+                items={[
+                  {
+                    label: 'Renommer',
+                    icon: <Pencil className="h-4 w-4 shrink-0" aria-hidden />,
+                    onSelect: () => setRenameOpen(true),
+                  },
+                  {
+                    label: 'Déplacer vers…',
+                    icon: (
+                      <FolderInput className="h-4 w-4 shrink-0" aria-hidden />
+                    ),
+                    onSelect: () => setMoveOpen(true),
+                  },
+                  {
+                    label: 'Supprimer',
+                    icon: <Trash2 className="h-4 w-4 shrink-0" aria-hidden />,
+                    onSelect: () => setDeleteOpen(true),
+                    tone: 'danger',
+                  },
+                ]}
+              />
             ) : null}
           </div>
         </div>
@@ -316,12 +266,38 @@ function FolderDetailContent({ id }: { id: string }) {
           onChange={setQuery}
           placeholder="Rechercher dans ce dossier…"
           trailing={
-            <LibraryViewControls
-              filter={docFilter}
-              sort={sort}
-              onFilterChange={setDocFilter}
-              onSortChange={setSort}
-            />
+            <>
+              <span className="md:hidden">
+                <LibrarySelectionToggle selection={selection} />
+              </span>
+              <button
+                type="button"
+                onClick={() => setCreateChildOpen(true)}
+                disabled={!id || selection.active}
+                aria-label="Créer un dossier"
+                title={
+                  selection.active
+                    ? 'Indisponible en mode sélection'
+                    : 'Créer un dossier'
+                }
+                className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[var(--border-default)] bg-[var(--background-elevated)] text-[var(--icon-default)] hover:bg-[var(--background-subtle)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-50 md:h-auto md:w-auto md:gap-2 md:px-3 md:py-2.5 md:text-sm md:font-medium md:text-[var(--text-secondary)]"
+              >
+                <FolderPlus
+                  className="h-4 w-4"
+                  strokeWidth={1.75}
+                  aria-hidden
+                />
+                <span className="hidden md:inline">Créer un dossier</span>
+              </button>
+              <LibraryViewControls
+                filter={docFilter}
+                sort={sort}
+                onFilterChange={setDocFilter}
+                onSortChange={setSort}
+                layout={layout}
+                onLayoutChange={setLayout}
+              />
+            </>
           }
         />
 

@@ -342,10 +342,12 @@ function BoiteContent() {
                     </button>
 
                     {boite.recentMail.length > 0 ? (
-                      <div className="-mx-4 mt-4 overflow-hidden border-t border-[var(--border-default)]">
-                        {boite.recentMail.slice(0, 3).map((document) => (
-                          <RecentRow key={document.id} document={document} />
-                        ))}
+                      <div className="-mx-4 mt-4 border-t border-[var(--border-default)]">
+                        <div className="px-4">
+                          {boite.recentMail.slice(0, 3).map((document) => (
+                            <RecentRow key={document.id} document={document} />
+                          ))}
+                        </div>
                         {boite.mailDocumentCount > 3 ? (
                           <Link
                             href="/non-lus"

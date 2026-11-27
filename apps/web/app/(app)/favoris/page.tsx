@@ -1,29 +1,49 @@
 'use client';
 
 import { useCallback, useMemo, useState } from 'react';
-import { Search } from 'lucide-react';
-import type { DocumentSummary } from '@ordo/shared-types';
+import type { DocumentSummary, FolderSummary } from '@ordo/shared-types';
 import { useAuth } from '@/components/auth-provider';
+import { DocumentRowActions } from '@/components/documents/document-row-actions';
 import { DocumentsTable } from '@/components/documents/documents-table';
+import { LibraryLayoutToggle } from '@/components/documents/library-layout-toggle';
+import { LibrarySearchToolbar } from '@/components/documents/library-search-toolbar';
+import { LibrarySelectionToggle } from '@/components/documents/library-selection-host';
+import { LibraryViewControls } from '@/components/documents/library-view-controls';
 import { useRegisterPageRefresh } from '@/components/shell/app-shell';
+import { DocumentsTableSkeleton } from '@/components/ui/skeleton';
 import { listDocuments } from '@/lib/api/documents';
+import { listFolders } from '@/lib/api/folders';
+import { documentLocationLabel } from '@/lib/folders-tree';
+import { useLibraryLayout } from '@/lib/library-layout';
+import {
+  filterLibraryDocuments,
+  sortLibraryDocuments,
+  type LibraryDocFilter,
+  type LibrarySort,
+} from '@/lib/library-view';
+import { pageMeasure } from '@/lib/page-measure';
+import { useLibrarySelection } from '@/lib/use-library-selection';
 import { usePollWhile } from '@/lib/use-poll-while';
 import { useWhen } from '@/lib/use-when';
-import { pageMeasure } from '@/lib/page-measure';
-import { DocumentsTableSkeleton } from '@/components/ui/skeleton';
 
 export default function FavorisPage() {
   const { user } = useAuth();
+  const selection = useLibrarySelection();
   const [docs, setDocs] = useState<DocumentSummary[]>([]);
+  const [folders, setFolders] = useState<FolderSummary[]>([]);
   const [query, setQuery] = useState('');
+  const [docFilter, setDocFilter] = useState<LibraryDocFilter>('all');
+  const [sort, setSort] = useState<LibrarySort>('updated_desc');
+  const [layout, setLayout] = useLibraryLayout();
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setState('loading');
     try {
-      const all = await listDocuments();
+      const [all, f] = await Promise.all([listDocuments(), listFolders()]);
       setDocs(all.filter((d) => d.favori));
+      setFolders(f);
       setState('ready');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erreur');
@@ -33,8 +53,9 @@ export default function FavorisPage() {
 
   const refreshQuiet = useCallback(async () => {
     try {
-      const all = await listDocuments();
+      const [all, f] = await Promise.all([listDocuments(), listFolders()]);
       setDocs(all.filter((d) => d.favori));
+      setFolders(f);
     } catch {
       // garde l'état affiché
     }
@@ -48,40 +69,63 @@ export default function FavorisPage() {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return docs;
-    return docs.filter(
-      (d) =>
-        d.title.toLowerCase().includes(q) ||
-        d.originalFilename.toLowerCase().includes(q),
+    const byQuery = !q
+      ? docs
+      : docs.filter((d) => {
+          const place = documentLocationLabel(
+            folders,
+            d.folderId,
+          ).toLowerCase();
+          return (
+            d.title.toLowerCase().includes(q) ||
+            d.originalFilename.toLowerCase().includes(q) ||
+            place.includes(q)
+          );
+        });
+    return sortLibraryDocuments(
+      filterLibraryDocuments(byQuery, docFilter),
+      sort,
     );
-  }, [docs, query]);
+  }, [docs, folders, query, docFilter, sort]);
 
   useRegisterPageRefresh(() => {
     void refreshQuiet();
   });
+
   return (
-    <div className={pageMeasure.library}>
-      <div className="mb-6 flex items-center justify-between gap-4">
+    <div
+      className={`${pageMeasure.library}${selection.active ? ' pb-28' : ''}`}
+    >
+      <div className="mb-3 flex items-center justify-between gap-3 lg:mb-4">
         <h1 className="hidden text-2xl font-semibold text-[var(--text-primary)] md:block md:text-3xl">
           Favoris
         </h1>
+        <div className="hidden md:ml-auto md:flex md:items-center md:gap-2">
+          <LibrarySelectionToggle selection={selection} />
+          <LibraryLayoutToggle layout={layout} onChange={setLayout} />
+        </div>
       </div>
 
-      <div className="mb-6 flex flex-wrap gap-3">
-        <label className="flex min-w-[240px] flex-1 items-center gap-2 rounded-full border border-[var(--border-default)] bg-[var(--background-elevated)] px-4 py-2.5 text-sm">
-          <Search
-            aria-hidden
-            className="h-4 w-4 shrink-0 text-[var(--icon-default)]"
-            strokeWidth={1.75}
-          />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Rechercher dans les favoris…"
-            className="w-full bg-transparent outline-none focus:outline-none"
-          />
-        </label>
-      </div>
+      <LibrarySearchToolbar
+        value={query}
+        onChange={setQuery}
+        placeholder="Rechercher dans les favoris…"
+        trailing={
+          <>
+            <span className="md:hidden">
+              <LibrarySelectionToggle selection={selection} />
+            </span>
+            <LibraryViewControls
+              filter={docFilter}
+              sort={sort}
+              onFilterChange={setDocFilter}
+              onSortChange={setSort}
+              layout={layout}
+              onLayoutChange={setLayout}
+            />
+          </>
+        }
+      />
 
       {state === 'loading' ? (
         <DocumentsTableSkeleton />
@@ -91,17 +135,32 @@ export default function FavorisPage() {
         </p>
       ) : (
         <DocumentsTable
+          layout={layout}
+          selection={selection.tableSelection}
           documents={filtered}
+          documentSubtitle={(d) => documentLocationLabel(folders, d.folderId)}
           emptyMessage={
             docs.length === 0
               ? 'Aucun document favori pour le moment.'
-              : 'Aucun résultat pour cette recherche.'
+              : docFilter !== 'all'
+                ? 'Aucun document pour ce filtre.'
+                : 'Aucun résultat pour cette recherche.'
           }
           emptyAction={
             docs.length === 0
               ? { label: 'Mes documents', href: '/documents' }
               : undefined
           }
+          onRenamed={refreshQuiet}
+          renderDocumentActions={(doc, { startRename, ellipsis }) => (
+            <DocumentRowActions
+              doc={doc}
+              folders={folders}
+              onChanged={refreshQuiet}
+              onRename={startRename}
+              ellipsis={ellipsis}
+            />
+          )}
         />
       )}
     </div>
