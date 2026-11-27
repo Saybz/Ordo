@@ -49,6 +49,10 @@ describe('DocumentsService', () => {
     listForDocument: jest.fn().mockResolvedValue([]),
     suggestForDocument: jest.fn().mockResolvedValue([]),
   };
+  const doublons = {
+    findForDocument: jest.fn().mockResolvedValue(null),
+    ecarter: jest.fn().mockResolvedValue(undefined),
+  };
 
   const service = new DocumentsService(
     prisma as never,
@@ -58,6 +62,7 @@ describe('DocumentsService', () => {
     readingNotices as never,
     rangements as never,
     demarches as never,
+    doublons as never,
   );
 
   function lastCreatedData(): Record<string, unknown> {
@@ -279,6 +284,7 @@ describe('DocumentsService', () => {
     });
     expect(result.demarches).toEqual([]);
     expect(result.demarcheSuggestions).toEqual([]);
+    expect(result.possibleDoublon).toBeNull();
     expect(result).not.toHaveProperty('storageKey');
   });
 
