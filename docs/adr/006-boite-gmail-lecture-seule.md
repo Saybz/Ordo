@@ -18,4 +18,4 @@ Le relevé ignore le chrome des mails HTML : images `inline` ou avec Content-ID,
 
 Déconnecter effaçait aussi `BoiteMessage` (CASCADE) → après reconnexion, le relevé réimportait les mêmes pièces. La mémoire des messages vus est désormais durable : clé `(ownerId, email, gmailMessageId)` ; `boiteId` devient optionnel (`ON DELETE SET NULL`). Au reconnect de la même adresse, les lignes orphelines sont rattachées à la nouvelle Boîte.
 
-Empreinte fichier (`Document.contentHash`, SHA-256) : au relevé, si un Document actif du User a déjà le même hash, la pièce est ignorée (`skippedDuplicates`). Couvre renvois / autre `gmailMessageId`. Suite optionnelle : file de review pour cas ambigus (#163).
+Empreinte fichier (`Document.contentHash`, SHA-256) : au relevé, si un Document actif du User a déjà le même hash, la pièce est ignorée (`skippedDuplicates`). Le toast peut proposer **Voir l’existant** (`skippedDuplicateDocumentId`). Couvre renvois / autre `gmailMessageId`. Pas de file « quasi-similaire » : le doute hors empreinte exacte reste hors scope (#163).

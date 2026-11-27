@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AlertesModule } from '../alertes/alertes.module';
 import { loadLlmConfig } from '../ask/llm-config';
+import { DoublonsModule } from '../doublons/doublons.module';
 import { EmbeddingsModule } from '../embeddings/embeddings.module';
 import { NoticesModule } from '../notices/notices.module';
 import { RangementsModule } from '../rangements/rangements.module';
@@ -15,7 +16,13 @@ import { ReadingNoticesService } from './reading-notices.service';
 import { TEXT_EXTRACTOR } from './text-extractor';
 
 @Module({
-  imports: [EmbeddingsModule, AlertesModule, NoticesModule, RangementsModule],
+  imports: [
+    EmbeddingsModule,
+    AlertesModule,
+    NoticesModule,
+    RangementsModule,
+    DoublonsModule,
+  ],
   providers: [
     {
       provide: TEXT_EXTRACTOR,

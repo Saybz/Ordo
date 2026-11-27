@@ -20,7 +20,7 @@ Suite du fix mémoire (#108) : un même PDF peut arriver sous un autre `gmailMes
 
 ## Suite
 
-- File « Possibles doublons » pour cas ambigus (fix 3)
+- Toast **Voir l’existant** (tranche 110) — file « quasi-similaire » écartée
 - Backfill hash optionnel pour les Documents déjà en base (job / à la lecture)
 
 ## Comment l’expliquer (oral)

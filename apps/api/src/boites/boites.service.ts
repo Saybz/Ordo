@@ -161,6 +161,7 @@ export class BoitesService {
     const targetFolderId = boite.folderId;
     let imported = 0;
     let skippedDuplicates = 0;
+    let skippedDuplicateDocumentId: string | null = null;
     for (const messageId of fresh) {
       const result = await this.importMessage(
         ownerId,
@@ -171,6 +172,9 @@ export class BoitesService {
       );
       imported += result.imported;
       skippedDuplicates += result.skippedDuplicates;
+      if (!skippedDuplicateDocumentId && result.skippedDuplicateDocumentId) {
+        skippedDuplicateDocumentId = result.skippedDuplicateDocumentId;
+      }
       await this.prisma.boiteMessage.create({
         data: { ownerId, email, boiteId, gmailMessageId: messageId },
       });
@@ -179,7 +183,12 @@ export class BoitesService {
       where: { id: boiteId },
       data: { lastReleveAt: new Date() },
     });
-    return { imported, messages: fresh.length, skippedDuplicates };
+    return {
+      imported,
+      messages: fresh.length,
+      skippedDuplicates,
+      skippedDuplicateDocumentId,
+    };
   }
 
   async updateFolder(
@@ -273,9 +282,14 @@ export class BoitesService {
     accessToken: string,
     messageId: string,
     folderId: string | null,
-  ): Promise<{ imported: number; skippedDuplicates: number }> {
+  ): Promise<{
+    imported: number;
+    skippedDuplicates: number;
+    skippedDuplicateDocumentId: string | null;
+  }> {
     let imported = 0;
     let skippedDuplicates = 0;
+    let skippedDuplicateDocumentId: string | null = null;
     let attachments;
     try {
       attachments = await this.gmail.messageAttachments(accessToken, messageId);
@@ -283,7 +297,11 @@ export class BoitesService {
       this.logger.warn(
         `Gmail message ${messageId}: ${error instanceof Error ? error.constructor.name : 'Error'}`,
       );
-      return { imported: 0, skippedDuplicates: 0 };
+      return {
+        imported: 0,
+        skippedDuplicates: 0,
+        skippedDuplicateDocumentId: null,
+      };
     }
     for (const att of attachments) {
       if (!shouldImportAttachment(att)) continue;
@@ -304,6 +322,9 @@ export class BoitesService {
         );
         if (existing) {
           skippedDuplicates += 1;
+          if (!skippedDuplicateDocumentId) {
+            skippedDuplicateDocumentId = existing.id;
+          }
           continue;
         }
         await this.documents.upload(
@@ -326,7 +347,7 @@ export class BoitesService {
         );
       }
     }
-    return { imported, skippedDuplicates };
+    return { imported, skippedDuplicates, skippedDuplicateDocumentId };
   }
 }
 

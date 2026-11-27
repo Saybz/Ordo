@@ -223,6 +223,7 @@ describe('BoitesService', () => {
       imported: 1,
       messages: 1,
       skippedDuplicates: 0,
+      skippedDuplicateDocumentId: null,
     });
 
     expect(prisma.boiteMessage.findMany).toHaveBeenCalledWith({
@@ -318,6 +319,7 @@ describe('BoitesService', () => {
       imported: 0,
       messages: 1,
       skippedDuplicates: 1,
+      skippedDuplicateDocumentId: 'd-old',
     });
     expect(documents.upload).not.toHaveBeenCalled();
     expect(prisma.boiteMessage.create).toHaveBeenCalled();

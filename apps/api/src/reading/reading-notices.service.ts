@@ -1,4 +1,5 @@
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import { DoublonsService } from '../doublons/doublons.service';
 import { NoticesService } from '../notices/notices.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { parseReadingNotice } from './parse-reading-notice';
@@ -23,6 +24,7 @@ export class ReadingNoticesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notices: NoticesService,
+    private readonly doublons: DoublonsService,
     @Optional()
     @Inject(READING_NOTICE_MODEL)
     private readonly model: ReadingNoticeModel | null = null,
@@ -126,6 +128,8 @@ export class ReadingNoticesService {
         data: { title: proposed },
       });
     }
+
+    await this.doublons.evaluateAfterNotice(document.ownerId, document.id);
   }
 
   clear(documentId: string): Promise<void> {
