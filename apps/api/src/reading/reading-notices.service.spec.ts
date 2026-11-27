@@ -5,10 +5,14 @@ describe('ReadingNoticesService', () => {
     document: { findFirst: jest.fn(), update: jest.fn() },
   };
   const notices = { replaceForDocument: jest.fn(), clear: jest.fn() };
+  const doublons = {
+    evaluateAfterNotice: jest.fn().mockResolvedValue(undefined),
+  };
   const model = { propose: jest.fn() };
   const service = new ReadingNoticesService(
     prisma as never,
     notices as never,
+    doublons as never,
     model,
   );
 
@@ -44,6 +48,7 @@ describe('ReadingNoticesService', () => {
       facts: [{ label: 'Reste à payer', value: '40 euros', page: 2 }],
     });
     expect(prisma.document.update).not.toHaveBeenCalled();
+    expect(doublons.evaluateAfterNotice).toHaveBeenCalledWith('u1', 'd1');
   });
 
   it('renames when the title still looks like the import and a titre is proposed', async () => {
@@ -89,6 +94,7 @@ describe('ReadingNoticesService', () => {
     model.propose.mockRejectedValue(new Error('down'));
     await service.raise('d1');
     expect(notices.replaceForDocument).not.toHaveBeenCalled();
+    expect(doublons.evaluateAfterNotice).not.toHaveBeenCalled();
 
     model.propose.mockResolvedValue('je ne sais pas');
     await service.raise('d1');
@@ -99,6 +105,7 @@ describe('ReadingNoticesService', () => {
     const queued = new ReadingNoticesService(
       prisma as never,
       notices as never,
+      doublons as never,
       model,
     );
     let release: () => void = () => undefined;
@@ -124,6 +131,7 @@ describe('ReadingNoticesService', () => {
     const disabled = new ReadingNoticesService(
       prisma as never,
       notices as never,
+      doublons as never,
       null,
     );
     await disabled.raise('d1');

@@ -32,6 +32,7 @@ import {
   DocumentRowActions,
 } from '@/components/documents/document-row-actions';
 import { DemarcheBand } from '@/components/documents/demarche-band';
+import { DoublonBand } from '@/components/documents/doublon-band';
 import { RangementBand } from '@/components/documents/rangement-band';
 import { DocumentNoticeBand } from '@/components/documents/document-notice-band';
 import { DocumentPreview } from '@/components/documents/document-preview';
@@ -48,6 +49,7 @@ import { listOpenAlertes } from '@/lib/api/alertes';
 import {
   decrireDocument,
   resolveDocumentFileUrl,
+  ecarterDoublon,
   ecarterRangement,
   getDocument,
   ignorerFait,
@@ -129,6 +131,8 @@ export default function DocumentDetailPage() {
   const [demarcheOpen, setDemarcheOpen] = useState(false);
   const [rangementPending, setRangementPending] = useState(false);
   const [rangementError, setRangementError] = useState<string | null>(null);
+  const [doublonPending, setDoublonPending] = useState(false);
+  const [doublonError, setDoublonError] = useState<string | null>(null);
   const [demarchePendingId, setDemarchePendingId] = useState<string | null>(
     null,
   );
@@ -266,6 +270,25 @@ export default function DocumentDetailPage() {
     }
   }
 
+  async function onDismissDoublon() {
+    if (!id || doublonPending) return;
+    setDoublonPending(true);
+    setDoublonError(null);
+    try {
+      setDoc(await ecarterDoublon(id));
+      tapHaptic();
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : 'Impossible d’écarter la suspicion';
+      setDoublonError(message);
+      toast({ message });
+    } finally {
+      setDoublonPending(false);
+    }
+  }
+
   async function onChooseRangement() {
     setRangementError(null);
     try {
@@ -317,6 +340,7 @@ export default function DocumentDetailPage() {
         ...updated,
         notice: doc.notice,
         rangement: doc.rangement,
+        possibleDoublon: doc.possibleDoublon,
         demarches: doc.demarches,
         demarcheSuggestions: doc.demarcheSuggestions,
       });
@@ -368,6 +392,7 @@ export default function DocumentDetailPage() {
         ...updated,
         notice: null,
         rangement: null,
+        possibleDoublon: null,
         demarches: doc.demarches,
         demarcheSuggestions: [],
       });
@@ -683,6 +708,15 @@ export default function DocumentDetailPage() {
                 onAccept={() => void onAcceptRangement()}
                 onChoose={() => void onChooseRangement()}
                 onDismiss={() => void onDismissRangement()}
+              />
+            ) : null}
+            {doc.possibleDoublon ? (
+              <DoublonBand
+                possibleDoublon={doc.possibleDoublon}
+                pending={doublonPending}
+                error={doublonError}
+                onDismiss={() => void onDismissDoublon()}
+                onTrash={() => setDeleting(true)}
               />
             ) : null}
             <DemarcheBand

@@ -158,6 +158,13 @@ export function ecarterRangement(id: string): Promise<DocumentDetail> {
   });
 }
 
+/** « Ce n’est pas un doublon » — retire le bandeau. */
+export function ecarterDoublon(id: string): Promise<DocumentDetail> {
+  return apiFetch<DocumentDetail>(documentPaths.ecarterDoublon(id), {
+    method: 'POST',
+  });
+}
+
 export function listAVerifier(): Promise<DocumentSummary[]> {
   return apiFetch<DocumentSummary[]>(documentPaths.aVerifier, {
     method: 'GET',

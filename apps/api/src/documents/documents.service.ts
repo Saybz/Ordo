@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type {
   CopyDocumentRequest,
   DocumentDetail,
@@ -18,6 +18,7 @@ import type {
 } from '@ordo/shared-types';
 import { PrismaService } from '../prisma/prisma.service';
 import { DemarchesService } from '../demarches/demarches.service';
+import { DoublonsService } from '../doublons/doublons.service';
 import { NoticesService } from '../notices/notices.service';
 import { RangementsService } from '../rangements/rangements.service';
 import {
@@ -58,6 +59,7 @@ export class DocumentsService {
     private readonly readingNotices: ReadingNoticesService,
     private readonly rangements: RangementsService,
     private readonly demarches: DemarchesService,
+    private readonly doublons: DoublonsService,
   ) {}
 
   async upload(
@@ -91,6 +93,7 @@ export class DocumentsService {
       await this.requireOwnedFolder(ownerId, targetFolderId);
     }
 
+    const contentHash = hashBuffer(file.buffer);
     await this.storage.putObject(storageKey, file.buffer, file.mimetype);
 
     const document = await this.createOrCleanup(storageKey, () =>
@@ -100,6 +103,7 @@ export class DocumentsService {
           ownerId,
           title: documentTitle,
           storageKey,
+          contentHash,
           mimeType: file.mimetype,
           sizeBytes: file.size,
           originalFilename: safeName,
@@ -112,6 +116,21 @@ export class DocumentsService {
     );
     this.reading.schedule(document.id);
     return toDocumentSummary(document);
+  }
+
+  /**
+   * Document actif (hors Corbeille) avec la même empreinte fichier.
+   * Sert au skip silencieux à l’import Boîte (#163).
+   */
+  async findActiveByContentHash(
+    ownerId: string,
+    contentHash: string,
+  ): Promise<{ id: string } | null> {
+    if (!contentHash) return null;
+    return this.prisma.document.findFirst({
+      where: { ownerId, contentHash, deletedAt: null },
+      select: { id: true },
+    });
   }
 
   /**
@@ -151,6 +170,7 @@ export class DocumentsService {
     const storageKey = `users/${ownerId}/documents/${id}`;
     const safeName = sanitizeFilename(input.originalFilename);
 
+    const contentHash = hashBuffer(input.buffer);
     await this.storage.putObject(storageKey, input.buffer, mimeType);
 
     const document = await this.createOrCleanup(storageKey, () =>
@@ -160,6 +180,7 @@ export class DocumentsService {
           ownerId,
           title: documentTitle,
           storageKey,
+          contentHash,
           mimeType,
           sizeBytes: input.buffer.length,
           originalFilename: safeName,
@@ -252,9 +273,10 @@ export class DocumentsService {
 
   async get(ownerId: string, documentId: string): Promise<DocumentDetail> {
     const document = await this.requireOwnedActive(ownerId, documentId);
-    const [notice, rangement, demarches] = await Promise.all([
+    const [notice, rangement, possibleDoublon, demarches] = await Promise.all([
       this.notices.findForDocument(ownerId, documentId),
       this.rangements.findForDocument(ownerId, documentId),
+      this.doublons.findForDocument(ownerId, documentId),
       this.demarches.listForDocument(ownerId, documentId),
     ]);
     const demarcheSuggestions = await this.demarches.suggestForDocument(
@@ -267,6 +289,7 @@ export class DocumentsService {
       ...toDocumentSummary(document),
       notice,
       rangement,
+      possibleDoublon,
       demarches,
       demarcheSuggestions,
     };
@@ -286,6 +309,16 @@ export class DocumentsService {
   ): Promise<DocumentDetail> {
     await this.requireOwnedActive(ownerId, documentId);
     await this.rangements.dismiss(ownerId, documentId);
+    return this.get(ownerId, documentId);
+  }
+
+  /** « Ce n’est pas un doublon » — retire le bandeau. */
+  async ecarterDoublon(
+    ownerId: string,
+    documentId: string,
+  ): Promise<DocumentDetail> {
+    await this.requireOwnedActive(ownerId, documentId);
+    await this.doublons.ecarter(ownerId, documentId);
     return this.get(ownerId, documentId);
   }
 
@@ -610,6 +643,10 @@ export class DocumentsService {
       throw error;
     }
   }
+}
+
+function hashBuffer(buffer: Buffer): string {
+  return createHash('sha256').update(buffer).digest('hex');
 }
 
 function sanitizeFilename(name: string): string {
