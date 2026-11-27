@@ -1,4 +1,9 @@
-import { NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { BoitesService } from './boites.service';
 import {
   openToken,
@@ -53,10 +58,12 @@ describe('BoitesService', () => {
     listMessageIds: jest.fn(),
     messageAttachments: jest.fn(),
     downloadAttachment: jest.fn(),
+    createDraft: jest.fn(),
   };
   const documents = {
     upload: jest.fn(),
     findActiveByContentHash: jest.fn().mockResolvedValue(null),
+    readFile: jest.fn(),
   };
   const service = new BoitesService(
     prisma as never,
@@ -330,6 +337,77 @@ describe('BoitesService', () => {
     await expect(service.relever('u1', 'missing')).rejects.toBeInstanceOf(
       NotFoundException,
     );
+  });
+
+  it('creates a Gmail draft with owned documents as attachments', async () => {
+    prisma.boite.findFirst.mockResolvedValue({
+      id: 'b1',
+      ownerId: 'u1',
+      email: 'ada@gmail.com',
+      refreshTokenCipher: sealToken('refresh-secret', key),
+    });
+    gmail.refreshAccessToken.mockResolvedValue('access');
+    documents.readFile.mockResolvedValue({
+      buffer: Buffer.from('%PDF'),
+      mimeType: 'application/pdf',
+      originalFilename: 'avis.pdf',
+    });
+    gmail.createDraft.mockResolvedValue({
+      draftId: 'dr1',
+      messageId: 'msg1',
+    });
+
+    const result = await service.creerBrouillon('u1', 'b1', {
+      documentIds: ['d1'],
+      to: 'bob@example.com',
+      subject: 'Avis',
+      body: 'Ci-joint',
+    });
+
+    expect(documents.readFile).toHaveBeenCalledWith('u1', 'd1');
+    expect(gmail.createDraft).toHaveBeenCalledWith(
+      'access',
+      expect.any(String),
+    );
+    expect(result).toMatchObject({
+      draftId: 'dr1',
+      messageId: 'msg1',
+    });
+    expect(result.openUrl).toContain('authuser=ada%40gmail.com');
+    expect(result.openUrl).toContain('compose=msg1');
+  });
+
+  it('refuses a draft without a valid recipient', async () => {
+    await expect(
+      service.creerBrouillon('u1', 'b1', {
+        documentIds: ['d1'],
+        to: 'not-an-email',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(documents.readFile).not.toHaveBeenCalled();
+  });
+
+  it('asks to reconnect when Gmail rejects draft scope', async () => {
+    prisma.boite.findFirst.mockResolvedValue({
+      id: 'b1',
+      ownerId: 'u1',
+      email: 'ada@gmail.com',
+      refreshTokenCipher: sealToken('refresh-secret', key),
+    });
+    gmail.refreshAccessToken.mockResolvedValue('access');
+    documents.readFile.mockResolvedValue({
+      buffer: Buffer.from('x'),
+      mimeType: 'application/pdf',
+      originalFilename: 'a.pdf',
+    });
+    gmail.createDraft.mockRejectedValue(new GmailOAuthError('draft', 403));
+
+    await expect(
+      service.creerBrouillon('u1', 'b1', {
+        documentIds: ['d1'],
+        to: 'bob@example.com',
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
   it('links a folder owned by the user', async () => {

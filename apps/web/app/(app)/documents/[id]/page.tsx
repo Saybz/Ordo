@@ -10,6 +10,7 @@ import {
   Flag,
   FolderInput,
   GitCompare,
+  Mail,
   Minimize2,
   RefreshCw,
   Star,
@@ -71,6 +72,7 @@ import { comparisonHref } from '@/lib/comparison-href';
 import { parseReturnTo } from '@/lib/nav-return';
 import { resolveNextNonLuPath } from '@/lib/non-lus-queue';
 import { pageMeasure } from '@/lib/page-measure';
+import { requestSendMail } from '@/lib/send-mail-request';
 import { usePollWhile } from '@/lib/use-poll-while';
 import { useWhen } from '@/lib/use-when';
 import {
@@ -579,6 +581,14 @@ export default function DocumentDetailPage() {
                     strokeWidth={1.75}
                   />
                 </DeskButton>
+                {user?.role !== 'demo' && doc ? (
+                  <DeskButton
+                    label="Envoyer par mail"
+                    onClick={() => requestSendMail([doc])}
+                  >
+                    <Mail aria-hidden className="h-5 w-5" strokeWidth={1.75} />
+                  </DeskButton>
+                ) : null}
                 {!fromNonLus ? (
                   <DeskButton
                     label="Supprimer"

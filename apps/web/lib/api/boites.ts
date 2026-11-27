@@ -1,9 +1,11 @@
 import {
   boitePaths,
   type BoiteAutorisation,
+  type BoiteBrouillon,
   type BoiteList,
   type BoiteReleve,
   type BoiteSummary,
+  type CreateBoiteBrouillonRequest,
   type UpdateBoiteRequest,
 } from '@ordo/shared-types';
 import { apiFetch } from './client';
@@ -24,6 +26,17 @@ export function autoriserGmail(): Promise<BoiteAutorisation> {
 export function releverBoite(boiteId: string): Promise<BoiteReleve> {
   return apiFetch<BoiteReleve>(boitePaths.relever(boiteId), {
     method: 'POST',
+  });
+}
+
+/** Crée un brouillon Gmail avec Documents en PJ — n’envoie pas. */
+export function creerBrouillonBoite(
+  boiteId: string,
+  body: CreateBoiteBrouillonRequest,
+): Promise<BoiteBrouillon> {
+  return apiFetch<BoiteBrouillon>(boitePaths.brouillons(boiteId), {
+    method: 'POST',
+    body,
   });
 }
 

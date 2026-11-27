@@ -17,6 +17,7 @@ import {
   boitePaths,
   type AuthUser,
   type BoiteAutorisation,
+  type BoiteBrouillon,
   type BoiteList,
   type BoiteReleve,
   type BoiteSummary,
@@ -29,6 +30,7 @@ import { SESSION_CONFIG, type SessionConfig } from '../sessions/session.tokens';
 import { SessionsService } from '../sessions/sessions.service';
 import { BOITE_CONFIG, type BoiteSettings } from './boite.tokens';
 import { BoitesService } from './boites.service';
+import { CreateBrouillonDto } from './dto/create-brouillon.dto';
 import { UpdateBoiteDto } from './dto/update-boite.dto';
 
 type RetourQuery = {
@@ -88,6 +90,19 @@ export class BoitesController {
   ): Promise<BoiteReleve> {
     assertDemoAllowsWrite(user);
     return this.boites.relever(user.id, id);
+  }
+
+  /** Brouillon Gmail + PJ Documents — n’envoie pas. */
+  @Post(boitePaths.brouillons(':id'))
+  @HttpCode(201)
+  @UseGuards(SessionGuard)
+  creerBrouillon(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() dto: CreateBrouillonDto,
+  ): Promise<BoiteBrouillon> {
+    assertDemoAllowsWrite(user);
+    return this.boites.creerBrouillon(user.id, id, dto);
   }
 
   @Patch('boites/:id')

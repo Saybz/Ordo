@@ -5,6 +5,7 @@ import {
   Copy,
   Download,
   FolderInput,
+  Mail,
   Trash2,
   X,
 } from 'lucide-react';
@@ -18,6 +19,7 @@ type LibrarySelectionDockProps = {
   onExit: () => void;
   onMove: () => void;
   onCopy: () => void;
+  onSend?: () => void;
   onDownload: () => void;
   onDelete: () => void;
 };
@@ -32,6 +34,7 @@ export function LibrarySelectionDock({
   onExit,
   onMove,
   onCopy,
+  onSend,
   onDownload,
   onDelete,
 }: LibrarySelectionDockProps) {
@@ -40,12 +43,13 @@ export function LibrarySelectionDock({
   if (!mounted) return null;
 
   const disabled = pending || count === 0;
+  const cols = onSend ? 'grid-cols-5' : 'grid-cols-4';
 
   return createPortal(
     <div
       role="toolbar"
       aria-label="Actions sur la sélection"
-      className="pointer-events-none fixed inset-x-3 z-[55] mx-auto flex max-w-lg flex-col gap-2 bottom-[calc(env(safe-area-inset-bottom)+5.75rem)] md:inset-x-0 md:bottom-6 md:left-1/2 md:max-w-md md:-translate-x-1/2"
+      className="pointer-events-none fixed inset-x-3 z-[55] mx-auto flex max-w-lg flex-col gap-2 bottom-[calc(env(safe-area-inset-bottom)+5.75rem)] md:inset-x-0 md:bottom-6 md:left-1/2 md:max-w-xl md:-translate-x-1/2"
     >
       <div className="pointer-events-auto flex items-center justify-between gap-2 rounded-2xl border border-[var(--border-default)] bg-[var(--background-elevated)]/95 px-3 py-2 shadow-lg backdrop-blur">
         <p className="min-w-0 truncate text-sm font-medium text-[var(--text-primary)]">
@@ -70,7 +74,9 @@ export function LibrarySelectionDock({
           <X aria-hidden className="h-4 w-4" strokeWidth={1.75} />
         </button>
       </div>
-      <div className="pointer-events-auto grid grid-cols-4 gap-1.5 rounded-2xl border border-[var(--border-default)] bg-[var(--background-elevated)]/95 p-2 shadow-lg backdrop-blur">
+      <div
+        className={`pointer-events-auto grid ${cols} gap-1 rounded-2xl border border-[var(--border-default)] bg-[var(--background-elevated)]/95 p-2 shadow-lg backdrop-blur`}
+      >
         <DockAction
           label="Déplacer"
           disabled={disabled}
@@ -85,6 +91,14 @@ export function LibrarySelectionDock({
           onClick={onCopy}
           icon={<Copy aria-hidden className="h-4 w-4" strokeWidth={1.75} />}
         />
+        {onSend ? (
+          <DockAction
+            label="Envoyer"
+            disabled={disabled}
+            onClick={onSend}
+            icon={<Mail aria-hidden className="h-4 w-4" strokeWidth={1.75} />}
+          />
+        ) : null}
         <DockAction
           label="Télécharger"
           disabled={disabled}

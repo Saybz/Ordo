@@ -23,6 +23,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -42,6 +43,7 @@ import {
   type LibraryDragData,
   type LibraryDropData,
 } from '@/lib/library-dnd';
+import { useModalOpen } from '@/lib/modal-open';
 
 const dndA11y = {
   screenReaderInstructions: {
@@ -130,29 +132,36 @@ export function LibraryDndProvider({
   children,
 }: LibraryDndProviderProps) {
   const toast = useToast();
+  const modalOpen = useModalOpen();
+  const dndOn = enabled && !modalOpen;
   const [active, setActive] = useState<LibraryDragData | null>(null);
   const [overDrop, setOverDrop] = useState<LibraryDropData | null>(null);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [announce, setAnnounce] = useState('');
 
-  const sensors = useSensors(
-    // Souris seulement — le doigt scroll / sélectionne (pas de drag tactile).
-    // PointerSensor capturait le touch après 8 px → faux déplacements.
-    useSensor(MouseSensor, {
-      activationConstraint: { distance: 8 },
-    }),
-    useSensor(KeyboardSensor),
-  );
+  // Toujours les 2 capteurs (taille fixe pour useSensors). Coupure réelle via
+  // `dndOn` → useDraggable disabled + pas de listeners sur les lignes.
+  const mouse = useSensor(MouseSensor, {
+    activationConstraint: { distance: 8 },
+  });
+  const keyboard = useSensor(KeyboardSensor);
+  const sensors = useSensors(mouse, keyboard);
+
+  useEffect(() => {
+    if (dndOn) return;
+    setActive(null);
+    setOverDrop(null);
+  }, [dndOn]);
 
   const ctxValue = useMemo<LibraryDndContextValue>(
     () => ({
       allFolders,
       pendingId,
-      enabled,
-      activeDrag: enabled ? active : null,
-      overDrop: enabled ? overDrop : null,
+      enabled: dndOn,
+      activeDrag: dndOn ? active : null,
+      overDrop: dndOn ? overDrop : null,
     }),
-    [allFolders, pendingId, enabled, active, overDrop],
+    [allFolders, pendingId, dndOn, active, overDrop],
   );
 
   const onDragStart = useCallback((event: DragStartEvent) => {

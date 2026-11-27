@@ -1,16 +1,18 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { CheckSquare, X } from 'lucide-react';
-import type { FolderSummary } from '@ordo/shared-types';
+import type { DocumentSummary, FolderSummary } from '@ordo/shared-types';
 import { LibraryBulkLocationDialog } from '@/components/documents/library-bulk-location-dialog';
 import { LibrarySelectionDock } from '@/components/documents/library-selection-dock';
+import { SendMailDialog } from '@/components/documents/send-mail-dialog';
 import {
   useRefreshShellBadge,
   useTriggerPageRefresh,
 } from '@/components/shell/app-shell';
 import { Modal } from '@/components/ui/modal';
 import { useToast } from '@/components/ui/toast-provider';
+import { useAuth } from '@/components/auth-provider';
 import { deleteDocument } from '@/lib/api/documents';
 import { restoreDocument } from '@/lib/api/corbeille';
 import { listFolders } from '@/lib/api/folders';
@@ -22,6 +24,7 @@ import {
   useLibrarySelection,
   type LibrarySelection,
 } from '@/lib/use-library-selection';
+import { useSendMailRequestHandler } from '@/lib/send-mail-request';
 import { tapHaptic, warnHaptic } from '@/lib/haptic';
 
 const btnSecondary =
@@ -34,6 +37,7 @@ const btnSecondary =
 export function LibrarySelectionHost() {
   const selection = useLibrarySelection();
   const toast = useToast();
+  const { user } = useAuth();
   const refreshBadge = useRefreshShellBadge();
   const triggerPageRefresh = useTriggerPageRefresh();
   const [pending, setPending] = useState(false);
@@ -41,9 +45,17 @@ export function LibrarySelectionHost() {
     null,
   );
   const [confirmDelete, setConfirmDelete] = useState(false);
+  /** null = fermé ; sinon docs à joindre (sélection ou fiche / ⋮). */
+  const [sendDocs, setSendDocs] = useState<DocumentSummary[] | null>(null);
   const [folders, setFolders] = useState<FolderSummary[]>([]);
 
   const selectedDocs = selection.selectedDocs;
+  const canSendMail = user?.role !== 'demo';
+
+  const onSendMailRequest = useCallback((docs: DocumentSummary[]) => {
+    setSendDocs(docs);
+  }, []);
+  useSendMailRequestHandler(onSendMailRequest);
 
   useEffect(() => {
     if (!selection.active) {
@@ -62,8 +74,6 @@ export function LibrarySelectionHost() {
       cancelled = true;
     };
   }, [selection.active]);
-
-  if (!selection.active) return null;
 
   async function onChanged() {
     refreshBadge();
@@ -172,76 +182,95 @@ export function LibrarySelectionHost() {
     }
   }
 
+  // Toujours monté : Envoyer depuis le ⋮ (hors mode sélection) doit pouvoir
+  // ouvrir SendMailDialog. Le dock bulk seulement si sélection active.
   return (
     <>
-      <LibrarySelectionDock
-        count={selectedDocs.length}
-        pending={pending}
-        onExit={selection.exit}
-        onMove={() => setLocationMode('move')}
-        onCopy={() => setLocationMode('copy')}
-        onDownload={() => void onDownload()}
-        onDelete={() => setConfirmDelete(true)}
-      />
-      {locationMode ? (
-        <LibraryBulkLocationDialog
-          mode={locationMode}
-          docs={selectedDocs}
-          folders={folders}
-          onClose={() => setLocationMode(null)}
-          onDone={async () => {
-            setLocationMode(null);
-            selection.exit();
-            await onChanged();
+      {selection.active ? (
+        <>
+          <LibrarySelectionDock
+            count={selectedDocs.length}
+            pending={pending}
+            onExit={selection.exit}
+            onMove={() => setLocationMode('move')}
+            onCopy={() => setLocationMode('copy')}
+            onSend={
+              canSendMail ? () => setSendDocs([...selectedDocs]) : undefined
+            }
+            onDownload={() => void onDownload()}
+            onDelete={() => setConfirmDelete(true)}
+          />
+          {locationMode ? (
+            <LibraryBulkLocationDialog
+              mode={locationMode}
+              docs={selectedDocs}
+              folders={folders}
+              onClose={() => setLocationMode(null)}
+              onDone={async () => {
+                setLocationMode(null);
+                selection.exit();
+                await onChanged();
+              }}
+            />
+          ) : null}
+          {confirmDelete ? (
+            <Modal
+              open
+              title={
+                selectedDocs.length === 1
+                  ? 'Supprimer le document'
+                  : `Supprimer ${selectedDocs.length} documents`
+              }
+              onClose={() => setConfirmDelete(false)}
+              footer={
+                <>
+                  <button
+                    type="button"
+                    className={btnSecondary}
+                    onClick={() => setConfirmDelete(false)}
+                    disabled={pending}
+                  >
+                    Annuler
+                  </button>
+                  <button
+                    type="button"
+                    className="rounded-xl bg-[var(--status-error)] px-4 py-2.5 text-sm font-medium text-white hover:opacity-90 disabled:opacity-60"
+                    disabled={pending}
+                    onClick={() => void onConfirmDelete()}
+                  >
+                    {pending ? 'Suppression…' : 'Mettre à la corbeille'}
+                  </button>
+                </>
+              }
+            >
+              <p className="text-sm text-[var(--text-secondary)]">
+                {selectedDocs.length === 1 ? (
+                  <>
+                    <strong className="text-[var(--text-primary)]">
+                      {selectedDocs[0]?.title}
+                    </strong>{' '}
+                    part en Corbeille. Restaurable 30 jours.
+                  </>
+                ) : (
+                  <>
+                    {selectedDocs.length} documents partent en Corbeille.
+                    Restaurables 30 jours.
+                  </>
+                )}
+              </p>
+            </Modal>
+          ) : null}
+        </>
+      ) : null}
+      {sendDocs ? (
+        <SendMailDialog
+          docs={sendDocs}
+          onClose={() => setSendDocs(null)}
+          onDone={() => {
+            setSendDocs(null);
+            if (selection.active) selection.exit();
           }}
         />
-      ) : null}
-      {confirmDelete ? (
-        <Modal
-          open
-          title={
-            selectedDocs.length === 1
-              ? 'Supprimer le document'
-              : `Supprimer ${selectedDocs.length} documents`
-          }
-          onClose={() => setConfirmDelete(false)}
-          footer={
-            <>
-              <button
-                type="button"
-                className={btnSecondary}
-                onClick={() => setConfirmDelete(false)}
-                disabled={pending}
-              >
-                Annuler
-              </button>
-              <button
-                type="button"
-                className="rounded-xl bg-[var(--status-error)] px-4 py-2.5 text-sm font-medium text-white hover:opacity-90 disabled:opacity-60"
-                disabled={pending}
-                onClick={() => void onConfirmDelete()}
-              >
-                {pending ? 'Suppression…' : 'Mettre à la corbeille'}
-              </button>
-            </>
-          }
-        >
-          <p className="text-sm text-[var(--text-secondary)]">
-            {selectedDocs.length === 1 ? (
-              <>
-                <strong className="text-[var(--text-primary)]">
-                  {selectedDocs[0]?.title}
-                </strong>{' '}
-                part en Corbeille. Restaurable 30 jours.
-              </>
-            ) : (
-              <>
-                {selectedDocs.length} documents partent en Corbeille.
-                Restaurables 30 jours.
-              </>
-            )}
-          </p>
-        </Modal>
       ) : null}
     </>
   );

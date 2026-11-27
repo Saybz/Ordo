@@ -1,4 +1,6 @@
 import {
+  BadRequestException,
+  ForbiddenException,
   Inject,
   Injectable,
   Logger,
@@ -8,10 +10,16 @@ import {
 import { createHash } from 'node:crypto';
 import type {
   BoiteAutorisation,
+  BoiteBrouillon,
   BoiteList,
   BoiteReleve,
   BoiteSummary,
+  CreateBoiteBrouillonRequest,
   UpdateBoiteRequest,
+} from '@ordo/shared-types';
+import {
+  BOITE_BROUILLON_MAX_BYTES,
+  BOITE_BROUILLON_MAX_DOCS,
 } from '@ordo/shared-types';
 import {
   rangementMark,
@@ -26,6 +34,12 @@ import {
   sealToken,
   signBoiteState,
 } from './boite-seal';
+import {
+  buildRfc2822Mime,
+  parseRecipients,
+  sanitizeHeader,
+  toGmailRaw,
+} from './gmail-mime';
 import { shouldImportAttachment } from './gmail-parts';
 import { GmailOAuth, GmailOAuthError } from './gmail-oauth';
 
@@ -230,6 +244,111 @@ export class BoitesService {
     await this.prisma.boite.delete({ where: { id: boiteId } });
   }
 
+  /**
+   * Crée un brouillon Gmail avec Documents en PJ.
+   * Ownership Boîte + Documents ; octets MinIO via DocumentsService.readFile.
+   * N’envoie pas le mail.
+   */
+  async creerBrouillon(
+    ownerId: string,
+    boiteId: string,
+    dto: CreateBoiteBrouillonRequest,
+  ): Promise<BoiteBrouillon> {
+    if (!this.config) {
+      throw new ServiceUnavailableException('Gmail is not configured');
+    }
+
+    const ids = uniqueIds(dto.documentIds ?? []);
+    if (ids.length === 0) {
+      throw new BadRequestException('Au moins un document est requis.');
+    }
+    if (ids.length > BOITE_BROUILLON_MAX_DOCS) {
+      throw new BadRequestException(
+        `Au plus ${BOITE_BROUILLON_MAX_DOCS} documents par brouillon.`,
+      );
+    }
+
+    const recipients = parseRecipients(dto.to ?? '');
+    if (recipients.length === 0) {
+      throw new BadRequestException('Indiquez au moins un destinataire valide.');
+    }
+
+    const boite = await this.requireOwnedBoite(ownerId, boiteId);
+    const accessToken = await this.accessTokenFor(boite.refreshTokenCipher);
+
+    const files = await Promise.all(
+      ids.map((id) => this.documents.readFile(ownerId, id)),
+    );
+    let totalBytes = 0;
+    for (const f of files) {
+      totalBytes += f.buffer.length;
+      if (totalBytes > BOITE_BROUILLON_MAX_BYTES) {
+        throw new BadRequestException(
+          'Les pièces jointes dépassent 20 Mo au total.',
+        );
+      }
+    }
+
+    const defaultSubject =
+      files.length === 1
+        ? files[0]!.originalFilename
+        : `${files.length} documents`;
+    const subject =
+      sanitizeHeader(dto.subject ?? '') || defaultSubject;
+    const body = (dto.body ?? '').trim() || ' ';
+
+    const mime = buildRfc2822Mime({
+      from: boite.email,
+      to: recipients,
+      subject,
+      body,
+      attachments: files.map((f) => ({
+        filename: f.originalFilename,
+        mimeType: f.mimeType,
+        buffer: f.buffer,
+      })),
+    });
+    const raw = toGmailRaw(mime);
+
+    try {
+      const created = await this.gmail.createDraft(accessToken, raw);
+      return {
+        draftId: created.draftId,
+        messageId: created.messageId,
+        openUrl: gmailDraftOpenUrl(boite.email, created.messageId),
+      };
+    } catch (error: unknown) {
+      if (error instanceof GmailOAuthError) {
+        if (error.status === 403 || error.status === 401) {
+          throw new ForbiddenException(
+            'Autorisation Gmail insuffisante — reconnectez cette adresse dans Boîte mail.',
+          );
+        }
+        throw new ServiceUnavailableException(
+          'Impossible de créer le brouillon Gmail. Réessayez.',
+        );
+      }
+      throw error;
+    }
+  }
+
+  private async accessTokenFor(refreshTokenCipher: string): Promise<string> {
+    if (!this.config) {
+      throw new ServiceUnavailableException('Gmail is not configured');
+    }
+    const refreshToken = openToken(refreshTokenCipher, this.config.key);
+    try {
+      return await this.gmail.refreshAccessToken(this.config, refreshToken);
+    } catch (error: unknown) {
+      if (error instanceof GmailOAuthError) {
+        throw new ServiceUnavailableException(
+          'Session Gmail expirée — reconnectez cette adresse.',
+        );
+      }
+      throw error;
+    }
+  }
+
   private async requireOwnedBoite(ownerId: string, boiteId: string) {
     const boite = await this.prisma.boite.findFirst({
       where: { id: boiteId, ownerId },
@@ -353,4 +472,28 @@ export class BoitesService {
 
 function hashBuffer(buffer: Buffer): string {
   return createHash('sha256').update(buffer).digest('hex');
+}
+
+function uniqueIds(ids: string[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const id of ids) {
+    const t = id?.trim();
+    if (!t || seen.has(t)) continue;
+    seen.add(t);
+    out.push(t);
+  }
+  return out;
+}
+
+/** Lien Gmail vers les brouillons (compose si messageId connu). */
+function gmailDraftOpenUrl(
+  email: string,
+  messageId: string | null,
+): string {
+  const auth = encodeURIComponent(email);
+  if (messageId) {
+    return `https://mail.google.com/mail/?authuser=${auth}#drafts?compose=${encodeURIComponent(messageId)}`;
+  }
+  return `https://mail.google.com/mail/?authuser=${auth}#drafts`;
 }
