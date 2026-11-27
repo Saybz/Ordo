@@ -163,6 +163,11 @@ Les phases sont définies dans [`phases.mjs`](./phases.mjs) (miroir Notion : une
 | [100-demarche-ajouter-parcours.md](./100-demarche-ajouter-parcours.md)                     | Démarche : ajouter docs via parcours dossiers + coches persistantes          | polish hors ticket                                     |
 | [101-page-measure-ultrawide.md](./101-page-measure-ultrawide.md)                           | Grands écrans : pageMeasure (list / library / read / narrow)                 | polish hors ticket                                     |
 | [102-refonte-ui-choix.md](./102-refonte-ui-choix.md)                                       | Synthèse arbitrages UI : Démarches, Ranger, Accueil, ultrawide               | polish hors ticket                                     |
+
+### Phase 9 — Outils, partage et actions groupées
+
+| Fichier                                                                                    | Tranche                                                                      | Issues                                                 |
+| ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- | ------------------------------------------------------ |
 | [103-outils-socle.md](./103-outils-socle.md)                                               | Outils PDF : glossaire, ADR 007, hub `/outils`                               | polish hors ticket                                     |
 | [104-outils-signatures-signer-compresser.md](./104-outils-signatures-signer-compresser.md) | Signatures CRUD, Signer, Compresser → nouveau Document                       | polish hors ticket                                     |
 | [105-compress-ghostscript.md](./105-compress-ghostscript.md)                               | Compression PDF : Ghostscript + seam swappable SaaS                          | polish hors ticket                                     |
@@ -175,6 +180,7 @@ Les phases sont définies dans [`phases.mjs`](./phases.mjs) (miroir Notion : une
 | [112-library-multi-select.md](./112-library-multi-select.md)                               | Bibliothèque : mode sélection + actions groupées                             | [#168](https://github.com/Saybz/Ordo/issues/168)       |
 | [113-boite-brouillon-envoyer.md](./113-boite-brouillon-envoyer.md)                         | Boîte : brouillon Gmail avec Documents en PJ                                 | [#169](https://github.com/Saybz/Ordo/issues/169)       |
 | [114-non-lus-favoris-lib.md](./114-non-lus-favoris-lib.md)                                 | Non lus / Favoris : filtre, grille, sélection                                | suite [#168](https://github.com/Saybz/Ordo/issues/168) |
+| [115-pwa-share-documents.md](./115-pwa-share-documents.md)                                 | PWA : partager Documents via feuille système (Web Share)                     | [#174](https://github.com/Saybz/Ordo/issues/174)       |
 
 ## Template
 

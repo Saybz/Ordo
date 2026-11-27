@@ -73,9 +73,17 @@ export const JOURNAL_PHASES = [
     id: 'phase-8-shell-mobile',
     title: 'Phase 8 — Shell mobile (chrome et actions)',
     from: 42,
-    to: 99,
+    to: 102,
     blurb:
-      'Alléger la top bar, Demander au centre des onglets, compte et Boîte dans le tiroir, motion UI.',
+      'Alléger la top bar, Demander au centre des onglets, compte et Boîte dans le tiroir, motion UI, densification bibliothèque.',
+  },
+  {
+    id: 'phase-9-outils-partage',
+    title: 'Phase 9 — Outils, partage et actions groupées',
+    from: 103,
+    to: 199,
+    blurb:
+      'Outils PDF (signer, compresser), sélection multiple, brouillon Gmail, partage système PWA (Web Share).',
   },
 ];
 

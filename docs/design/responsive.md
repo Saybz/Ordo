@@ -28,6 +28,7 @@ Seuils Tailwind par défaut, rien de personnalisé :
 - **Tablette** : sans Taille.
 - **Mobile** : carte — icône, titre, ligne « statut · date », ⋮ ; pas d’en-têtes ni de nom de fichier.
 - **Sélection multiple** : dock portail au-dessus des onglets (comme Non lus) ; toast forcé en haut.
+- **Partager (PWA)** : visible seulement si `navigator.canShare({ files })` (typiquement iOS / Android). Le web fetch le fichier via le proxy session puis ouvre la feuille système ; pas d’URL publique.
 
 ## Actions
 

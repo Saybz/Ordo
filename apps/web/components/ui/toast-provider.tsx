@@ -160,33 +160,37 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <div
               key={toast.id}
               ref={panelRef}
-              className="pointer-events-auto flex w-full min-w-0 max-w-md items-start gap-3 rounded-xl bg-[var(--text-primary)] py-2.5 pr-2 pl-4 text-sm text-[var(--background-elevated)] opacity-0 shadow-lg"
+              className={`pointer-events-auto relative w-full min-w-0 max-w-md rounded-xl bg-[var(--text-primary)] py-2.5 text-sm text-[var(--background-elevated)] opacity-0 shadow-lg ${
+                toast.action ? 'pr-28 pl-4' : 'pr-12 pl-4'
+              }`}
             >
-              <span className="min-w-0 flex-1 break-words [overflow-wrap:anywhere]">
+              <span className="line-clamp-2 text-center break-words [overflow-wrap:anywhere]">
                 {toast.message}
               </span>
-              {toast.action ? (
+              <div className="absolute top-1/2 right-2 flex -translate-y-1/2 items-center gap-1">
+                {toast.action ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const action = toast.action;
+                      void dismiss().then(() => {
+                        void action?.onSelect();
+                      });
+                    }}
+                    className="shrink-0 cursor-pointer rounded-lg px-2 py-1 font-medium underline-offset-2 hover:underline"
+                  >
+                    {toast.action.label}
+                  </button>
+                ) : null}
                 <button
                   type="button"
-                  onClick={() => {
-                    const action = toast.action;
-                    void dismiss().then(() => {
-                      void action?.onSelect();
-                    });
-                  }}
-                  className="shrink-0 cursor-pointer rounded-lg px-2 py-1 font-medium underline-offset-2 hover:underline"
+                  aria-label="Fermer"
+                  onClick={() => void dismiss()}
+                  className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg opacity-70 hover:opacity-100"
                 >
-                  {toast.action.label}
+                  <X className="h-4 w-4" strokeWidth={1.75} aria-hidden />
                 </button>
-              ) : null}
-              <button
-                type="button"
-                aria-label="Fermer"
-                onClick={() => void dismiss()}
-                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg opacity-70 hover:opacity-100"
-              >
-                <X className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-              </button>
+              </div>
             </div>
           ) : null}
         </div>
