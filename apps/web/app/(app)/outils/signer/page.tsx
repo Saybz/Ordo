@@ -21,7 +21,7 @@ import { ApiError } from '@/lib/api/client';
 import { fetchDocumentBytes, getDocument } from '@/lib/api/documents';
 import { listFolders } from '@/lib/api/folders';
 import { signerDocument } from '@/lib/api/outils';
-import { downloadSignature } from '@/lib/api/signatures';
+import { resolveSignatureFileUrl } from '@/lib/api/signatures';
 import { pageMeasure } from '@/lib/page-measure';
 import { useWhen } from '@/lib/use-when';
 
@@ -92,13 +92,8 @@ function SignerInner() {
         setSignatureUrl(null);
         return;
       }
-      void downloadSignature(signatureId)
-        .then(({ url }) => {
-          if (!cancelled) setSignatureUrl(url);
-        })
-        .catch(() => {
-          if (!cancelled) setSignatureUrl(null);
-        });
+      // Proxy session same-origin — cookie envoyé avec <img>, pas MinIO.
+      setSignatureUrl(resolveSignatureFileUrl(signatureId));
     });
     return () => {
       cancelled = true;

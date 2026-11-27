@@ -12,8 +12,8 @@ import { ApiError } from '@/lib/api/client';
 import {
   createSignature,
   deleteSignature,
-  downloadSignature,
   listSignatures,
+  resolveSignatureFileUrl,
   updateSignature,
 } from '@/lib/api/signatures';
 import { useWhen } from '@/lib/use-when';
@@ -132,16 +132,10 @@ export function SignatureManager({
     setItems(list);
     onListChange?.(list);
     const next: Record<string, string> = {};
-    await Promise.all(
-      list.map(async (sig) => {
-        try {
-          const { url } = await downloadSignature(sig.id);
-          next[sig.id] = url;
-        } catch {
-          /* aperçu optionnel */
-        }
-      }),
-    );
+    for (const sig of list) {
+      // Proxy session same-origin — pas d’URL MinIO (injoignable en prod).
+      next[sig.id] = resolveSignatureFileUrl(sig.id);
+    }
     setPreviews(next);
     return list;
   }, [onListChange]);
