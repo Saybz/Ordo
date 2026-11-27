@@ -685,9 +685,11 @@ button:disabled {
 }
 
 /* Bibliothèque mobile : loupe ↔ champ (même courbe que la bascule grille). */
+/* Loupe + actions en bloc compact (pas d’espace vide entre les deux). */
 .ordo-lib-search {
-  grid-template-columns: 2.5rem minmax(0, 1fr);
+  grid-template-columns: 2.5rem max-content;
   column-gap: 0.5rem;
+  justify-content: start;
   transition:
     grid-template-columns 220ms cubic-bezier(0.32, 0.72, 0, 1),
     column-gap 220ms cubic-bezier(0.32, 0.72, 0, 1);
@@ -696,6 +698,7 @@ button:disabled {
 .ordo-lib-search--open {
   grid-template-columns: minmax(0, 1fr) 0fr;
   column-gap: 0;
+  justify-content: stretch;
 }
 
 .ordo-lib-search__field {

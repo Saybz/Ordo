@@ -89,7 +89,7 @@ export function LibrarySearchToolbar({
             </button>
           )}
         </div>
-        <div className="ordo-lib-search__trailing flex min-w-0 items-center justify-end gap-2 overflow-visible">
+        <div className="ordo-lib-search__trailing flex shrink-0 items-center gap-2 overflow-visible">
           {trailing}
         </div>
       </div>

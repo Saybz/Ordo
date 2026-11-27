@@ -174,6 +174,7 @@ Les phases sont définies dans [`phases.mjs`](./phases.mjs) (miroir Notion : une
 | [111-possible-doublon-notice.md](./111-possible-doublon-notice.md)                         | Possible doublon post-Notice : bandeau + lien vers l’autre                   | [#165](https://github.com/Saybz/Ordo/issues/165)       |
 | [112-library-multi-select.md](./112-library-multi-select.md)                               | Bibliothèque : mode sélection + actions groupées                             | [#168](https://github.com/Saybz/Ordo/issues/168)       |
 | [113-boite-brouillon-envoyer.md](./113-boite-brouillon-envoyer.md)                         | Boîte : brouillon Gmail avec Documents en PJ                                 | [#169](https://github.com/Saybz/Ordo/issues/169)       |
+| [114-non-lus-favoris-lib.md](./114-non-lus-favoris-lib.md)                                 | Non lus / Favoris : filtre, grille, sélection                                | suite [#168](https://github.com/Saybz/Ordo/issues/168) |
 
 ## Template
 
