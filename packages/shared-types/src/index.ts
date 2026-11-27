@@ -245,6 +245,7 @@ export const documentPaths = {
     `documents/${id}/faits/${factId}/ignorer`,
   ranger: (id: string) => `documents/${id}/ranger`,
   ecarterRangement: (id: string) => `documents/${id}/rangement/ecarter`,
+  ecarterDoublon: (id: string) => `documents/${id}/doublon/ecarter`,
   aRanger: 'documents/a-ranger',
   sansRangement: 'documents/sans-rangement',
   rangementsRattraper: 'documents/rangements/rattraper',
@@ -365,11 +366,22 @@ export type DocumentDemarcheSuggestion = {
   reason: string;
 };
 
+/**
+ * Suspicion post-Notice : un autre Document semble être le même papier.
+ * Toujours avec `other` consultable. Distinct de « À comparer ».
+ */
+export type DocumentPossibleDoublon = {
+  other: { id: string; title: string };
+  reason: string | null;
+};
+
 /** Fiche : le résumé du Document plus sa Notice. Les listes restent un `DocumentSummary`. */
 export type DocumentDetail = DocumentSummary & {
   notice: DocumentNotice | null;
   /** Proposition ouverte. `null` s'il n'y en a pas, ou si elle a été écartée. */
   rangement: DocumentRangement | null;
+  /** Suspicion ouverte (même type + émetteur + date + montant). */
+  possibleDoublon: DocumentPossibleDoublon | null;
   /** Démarches en cours qui lient déjà ce Document. */
   demarches: DocumentDemarcheLink[];
   /** Démarches en cours proches (Notice / titre), hors celles déjà liées. */
@@ -685,6 +697,8 @@ export type BoiteReleve = {
   messages: number;
   /** Pièces ignorées : même empreinte qu’un Document actif déjà chez le User. */
   skippedDuplicates: number;
+  /** Premier Document déjà présent (skip hash) ; pour le toast « Voir l’existant ». */
+  skippedDuplicateDocumentId: string | null;
 };
 
 /** Plafond de Signatures par User (stockage hors biblio). */

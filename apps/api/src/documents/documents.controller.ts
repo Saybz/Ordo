@@ -258,6 +258,15 @@ export class DocumentsController {
     return this.documents.ecarterRangement(user.id, id);
   }
 
+  @Post(documentPaths.ecarterDoublon(':id'))
+  @HttpCode(200)
+  ecarterDoublon(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+  ): Promise<DocumentDetail> {
+    return this.documents.ecarterDoublon(user.id, id);
+  }
+
   @Get(`${documentPaths.root}/:id/download`)
   download(
     @CurrentUser() user: AuthUser,

@@ -48,15 +48,16 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  documents     Document[]
-  folders       Folder[]
-  demarches     Demarche[]
-  alertes       Alerte[]
-  notices       Notice[]
-  rangements    Rangement[]
-  signatures    Signature[]
-  boites        Boite[]
-  boiteMessages BoiteMessage[]
+  documents         Document[]
+  folders           Folder[]
+  demarches         Demarche[]
+  alertes           Alerte[]
+  notices           Notice[]
+  rangements        Rangement[]
+  signatures        Signature[]
+  boites            Boite[]
+  boiteMessages     BoiteMessage[]
+  possibleDoublons  PossibleDoublon[]
 }
 
 model Document {
@@ -94,6 +95,10 @@ model Document {
   notice    Notice?
   rangement Rangement?
   demarches DemarcheDocument[]
+  /// Suspicion où ce Document est le nouveau (bandeau fiche).
+  possibleDoublon PossibleDoublon?  @relation("DoublonDocument")
+  /// Paires où ce Document est « l’autre » consultable.
+  doublonOf       PossibleDoublon[] @relation("DoublonOther")
 
   @@unique([storageKey])
   @@index([ownerId])
@@ -250,6 +255,25 @@ model NoticeFact {
   notice Notice @relation(fields: [documentId], references: [documentId], onDelete: Cascade)
 
   @@index([documentId])
+}
+
+/// Suspicion post-Notice : même papier possible (pas « À comparer »). Une par Document.
+model PossibleDoublon {
+  id              String    @id @default(cuid())
+  ownerId         String
+  documentId      String    @unique
+  otherDocumentId String
+  reason          String?
+  dismissedAt     DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  owner         User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  document      Document @relation("DoublonDocument", fields: [documentId], references: [id], onDelete: Cascade)
+  otherDocument Document @relation("DoublonOther", fields: [otherDocumentId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId, dismissedAt])
+  @@index([otherDocumentId])
 }
 
 /// Connexion Gmail en lecture seule (ADR 006). Plusieurs par User. Le jeton n'est jamais en clair.

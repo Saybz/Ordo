@@ -22,6 +22,7 @@ describe('DocumentsController', () => {
     listSansRangement: jest.fn(),
     ranger: jest.fn(),
     ecarterRangement: jest.fn(),
+    ecarterDoublon: jest.fn(),
     rattraperRangements: jest.fn(),
   };
   const documentSearch = { search: jest.fn() };
@@ -174,6 +175,15 @@ describe('DocumentsController', () => {
     expect(documents.ranger).toHaveBeenCalledWith('u1', 'd1');
     expect(documents.ecarterRangement).toHaveBeenCalledWith('u1', 'd2');
     expect(documents.rattraperRangements).toHaveBeenCalledWith('u1');
+  });
+
+  it('dismisses a possible doublon for the current user', async () => {
+    documents.ecarterDoublon.mockResolvedValue({
+      id: 'd1',
+      possibleDoublon: null,
+    });
+    await controller.ecarterDoublon(user, 'd1');
+    expect(documents.ecarterDoublon).toHaveBeenCalledWith('u1', 'd1');
   });
 
   it('updates favori for the current user', async () => {

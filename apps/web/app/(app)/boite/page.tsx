@@ -189,6 +189,7 @@ function BoiteContent() {
       const result = await releverBoite(boiteId);
       await refreshQuiet();
       const skipped = result.skippedDuplicates ?? 0;
+      const existingId = result.skippedDuplicateDocumentId ?? null;
       if (result.imported === 0) {
         toast({
           message:
@@ -199,6 +200,14 @@ function BoiteContent() {
               : result.messages === 0
                 ? 'Aucun nouveau message avec pièce jointe.'
                 : 'Aucune pièce jointe utilisable dans les nouveaux messages.',
+          ...(existingId
+            ? {
+                action: {
+                  label: 'Voir l’existant',
+                  onSelect: () => router.push(`/documents/${existingId}`),
+                },
+              }
+            : {}),
         });
       } else {
         tapHaptic();

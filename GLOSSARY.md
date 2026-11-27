@@ -62,6 +62,9 @@ _Avoid_: Analyse, En analyse
 
 **Comparaison**:
 Lecture de deux à quatre Documents prêts qui ont une Notice : les écarts concrets alignés, chaque côté cité par sa page. L'utilisateur peut ajouter un **focus** court (objectif libre) pour orienter quels écarts prioriser ; ce n'est pas une question Demander. Au-delà de quatre, la lecture et le modèle se dégradent. Elle se consulte puis se quitte, sans être rangée et sans poser d'Alerte. Les propositions « À comparer » restent des paires.
+
+**Possible doublon**:
+Suspicion déterministe après Notice : un autre Document du User semble être le **même papier** (même type, même émetteur, même date/période **et** même montant). Distinct de « À comparer » (qui cherche des écarts utiles) et de l’empreinte SHA-256 (octets identiques). Affiché sur la fiche avec lien vers l’autre Document ; l’utilisateur écarte (« ce n’est pas un doublon ») ou met celui‑ci à la Corbeille. Deux factures du même émetteur avec dates ou montants différents ne sont pas un doublon.
 _Avoid_: Recherche, Demander à Ordo, page Outils
 
 **Démarche**:
@@ -77,7 +80,7 @@ Signal lié à un Document et à une page, posé à la lecture ou à la main. Pr
 _Avoid_: notification générique, warning UI sans source, score de priorité
 
 **Boîte**:
-Connexion en lecture seule à une messagerie Gmail d'un User. Plusieurs par User (une ligne par adresse). Le jeton de rafraîchissement est chiffré dans l'API ; le web voit l'adresse, le Folder cible (ou racine), et l'activité de relevé — jamais le jeton. Déconnecter efface la Boîte et le jeton ; les Documents déjà importés restent. Ordo ne modifie pas Gmail : les messages déjà relevés sont mémorisés par identifiant Gmail pour **User + adresse** (la mémoire survit au disconnect / reconnect de la même adresse). Un relevé manuel dépose les pièces jointes acceptées (PDF, PNG, JPEG, WebP, 20 Mo) comme Documents Non lus, pastille « Mail », dans le Folder lié ou à la racine — sauf si l’empreinte fichier (SHA-256) correspond déjà à un Document actif du User (skip silencieux + compteur dans le toast). Les images inline / Content-ID, trop petites (&lt; 40 Ko) ou au nom marketing (logo, banner…) sont ignorées ; les PDF ne sont pas filtrés ainsi.
+Connexion en lecture seule à une messagerie Gmail d'un User. Plusieurs par User (une ligne par adresse). Le jeton de rafraîchissement est chiffré dans l'API ; le web voit l'adresse, le Folder cible (ou racine), et l'activité de relevé — jamais le jeton. Déconnecter efface la Boîte et le jeton ; les Documents déjà importés restent. Ordo ne modifie pas Gmail : les messages déjà relevés sont mémorisés par identifiant Gmail pour **User + adresse** (la mémoire survit au disconnect / reconnect de la même adresse). Un relevé manuel dépose les pièces jointes acceptées (PDF, PNG, JPEG, WebP, 20 Mo) comme Documents Non lus, pastille « Mail », dans le Folder lié ou à la racine — sauf si l’empreinte fichier (SHA-256) correspond déjà à un Document actif du User (skip + toast avec **Voir l’existant** si tout a été ignoré). Les images inline / Content-ID, trop petites (&lt; 40 Ko) ou au nom marketing (logo, banner…) sont ignorées ; les PDF ne sont pas filtrés ainsi.
 _Avoid_: mot de passe mail, IMAP, transfert, libellé « Ordo »
 
 **Scanner**:

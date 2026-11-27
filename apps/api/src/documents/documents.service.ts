@@ -18,6 +18,7 @@ import type {
 } from '@ordo/shared-types';
 import { PrismaService } from '../prisma/prisma.service';
 import { DemarchesService } from '../demarches/demarches.service';
+import { DoublonsService } from '../doublons/doublons.service';
 import { NoticesService } from '../notices/notices.service';
 import { RangementsService } from '../rangements/rangements.service';
 import {
@@ -58,6 +59,7 @@ export class DocumentsService {
     private readonly readingNotices: ReadingNoticesService,
     private readonly rangements: RangementsService,
     private readonly demarches: DemarchesService,
+    private readonly doublons: DoublonsService,
   ) {}
 
   async upload(
@@ -271,9 +273,10 @@ export class DocumentsService {
 
   async get(ownerId: string, documentId: string): Promise<DocumentDetail> {
     const document = await this.requireOwnedActive(ownerId, documentId);
-    const [notice, rangement, demarches] = await Promise.all([
+    const [notice, rangement, possibleDoublon, demarches] = await Promise.all([
       this.notices.findForDocument(ownerId, documentId),
       this.rangements.findForDocument(ownerId, documentId),
+      this.doublons.findForDocument(ownerId, documentId),
       this.demarches.listForDocument(ownerId, documentId),
     ]);
     const demarcheSuggestions = await this.demarches.suggestForDocument(
@@ -286,6 +289,7 @@ export class DocumentsService {
       ...toDocumentSummary(document),
       notice,
       rangement,
+      possibleDoublon,
       demarches,
       demarcheSuggestions,
     };
@@ -305,6 +309,16 @@ export class DocumentsService {
   ): Promise<DocumentDetail> {
     await this.requireOwnedActive(ownerId, documentId);
     await this.rangements.dismiss(ownerId, documentId);
+    return this.get(ownerId, documentId);
+  }
+
+  /** « Ce n’est pas un doublon » — retire le bandeau. */
+  async ecarterDoublon(
+    ownerId: string,
+    documentId: string,
+  ): Promise<DocumentDetail> {
+    await this.requireOwnedActive(ownerId, documentId);
+    await this.doublons.ecarter(ownerId, documentId);
     return this.get(ownerId, documentId);
   }
 
