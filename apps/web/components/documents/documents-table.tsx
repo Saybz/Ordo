@@ -176,8 +176,8 @@ function LibraryRowShell({
 
   const titleClass =
     variant === 'folder'
-      ? 'truncate font-semibold text-[var(--text-primary)]'
-      : 'truncate font-medium text-[var(--text-primary)]';
+      ? 'line-clamp-2 break-words font-semibold text-[var(--text-primary)]'
+      : 'line-clamp-2 break-words font-medium text-[var(--text-primary)]';
 
   const isSource = Boolean(drag?.isDragging || drag?.isPending);
   const dimmed = isSource || Boolean(drag?.isNonTarget);

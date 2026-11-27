@@ -6,6 +6,7 @@ import {
   Download,
   FolderInput,
   Mail,
+  Share2,
   Trash2,
   X,
 } from 'lucide-react';
@@ -20,6 +21,7 @@ type LibrarySelectionDockProps = {
   onMove: () => void;
   onCopy: () => void;
   onSend?: () => void;
+  onShare?: () => void;
   onDownload: () => void;
   onDelete: () => void;
 };
@@ -35,6 +37,7 @@ export function LibrarySelectionDock({
   onMove,
   onCopy,
   onSend,
+  onShare,
   onDownload,
   onDelete,
 }: LibrarySelectionDockProps) {
@@ -43,7 +46,9 @@ export function LibrarySelectionDock({
   if (!mounted) return null;
 
   const disabled = pending || count === 0;
-  const cols = onSend ? 'grid-cols-5' : 'grid-cols-4';
+  const extra = (onSend ? 1 : 0) + (onShare ? 1 : 0);
+  const cols =
+    extra === 2 ? 'grid-cols-6' : extra === 1 ? 'grid-cols-5' : 'grid-cols-4';
 
   return createPortal(
     <div
@@ -97,6 +102,14 @@ export function LibrarySelectionDock({
             disabled={disabled}
             onClick={onSend}
             icon={<Mail aria-hidden className="h-4 w-4" strokeWidth={1.75} />}
+          />
+        ) : null}
+        {onShare ? (
+          <DockAction
+            label="Partager"
+            disabled={disabled}
+            onClick={onShare}
+            icon={<Share2 aria-hidden className="h-4 w-4" strokeWidth={1.75} />}
           />
         ) : null}
         <DockAction
