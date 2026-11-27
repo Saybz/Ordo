@@ -17,13 +17,15 @@ function isLibraryPath(pathname: string): boolean {
   return (
     pathname === '/documents' ||
     pathname.startsWith('/documents/') ||
-    pathname.startsWith('/folders/')
+    pathname.startsWith('/folders/') ||
+    pathname === '/non-lus' ||
+    pathname === '/favoris'
   );
 }
 
 export type LibrarySelection = {
   active: boolean;
-  /** Ids cochés (parcours entier Mes documents / Folders). */
+  /** Ids cochés (parcours Mes documents / Folders / Non lus / Favoris). */
   selected: ReadonlySet<string>;
   /** Snapshots pour actions bulk hors de la vue courante. */
   selectedDocs: DocumentSummary[];
@@ -57,7 +59,7 @@ export function LibrarySelectionProvider({
     setItems(new Map());
   }, []);
 
-  /** Hors Mes documents / Folders : le mode n’a plus de sens. */
+  /** Hors parcours bibliothèque (docs, dossiers, non lus, favoris) : sortie. */
   useEffect(() => {
     if (!active || isLibraryPath(pathname)) return;
     void Promise.resolve().then(() => exit());
