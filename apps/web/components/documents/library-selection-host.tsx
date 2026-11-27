@@ -58,10 +58,7 @@ export function LibrarySelectionHost() {
   useSendMailRequestHandler(onSendMailRequest);
 
   useEffect(() => {
-    if (!selection.active) {
-      setFolders([]);
-      return;
-    }
+    if (!selection.active) return;
     let cancelled = false;
     void listFolders()
       .then((flat) => {

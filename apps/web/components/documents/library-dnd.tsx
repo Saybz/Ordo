@@ -149,8 +149,10 @@ export function LibraryDndProvider({
 
   useEffect(() => {
     if (dndOn) return;
-    setActive(null);
-    setOverDrop(null);
+    void Promise.resolve().then(() => {
+      setActive(null);
+      setOverDrop(null);
+    });
   }, [dndOn]);
 
   const ctxValue = useMemo<LibraryDndContextValue>(

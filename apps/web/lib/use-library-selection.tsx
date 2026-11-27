@@ -59,7 +59,8 @@ export function LibrarySelectionProvider({
 
   /** Hors Mes documents / Folders : le mode n’a plus de sens. */
   useEffect(() => {
-    if (active && !isLibraryPath(pathname)) exit();
+    if (!active || isLibraryPath(pathname)) return;
+    void Promise.resolve().then(() => exit());
   }, [pathname, active, exit]);
 
   const enter = useCallback((doc?: DocumentSummary) => {

@@ -36,7 +36,8 @@ type SendMailDialogProps = {
 export function SendMailDialog({ docs, onClose, onDone }: SendMailDialogProps) {
   const toast = useToast();
   const { user } = useAuth();
-  const [loadingBoites, setLoadingBoites] = useState(true);
+  const demo = user?.role === 'demo';
+  const [loadingBoites, setLoadingBoites] = useState(() => !demo);
   const [boites, setBoites] = useState<{ id: string; email: string }[]>([]);
   const [disponible, setDisponible] = useState(false);
   const [boiteId, setBoiteId] = useState('');
@@ -53,15 +54,10 @@ export function SendMailDialog({ docs, onClose, onDone }: SendMailDialogProps) {
   );
   const overDocLimit = docs.length > BOITE_BROUILLON_MAX_DOCS;
   const overSizeLimit = totalBytes > BOITE_BROUILLON_MAX_BYTES;
-  const demo = user?.role === 'demo';
 
   useEffect(() => {
+    if (demo) return;
     let cancelled = false;
-    if (demo) {
-      setLoadingBoites(false);
-      setDisponible(false);
-      return;
-    }
     void listBoites()
       .then((list) => {
         if (cancelled) return;
